@@ -205,3 +205,19 @@ main.reception, main.room { min-height: 0; overflow: clip; padding: 0; }
   .modes svg { display: none; }
   .response .portrait { display: none; }
 }
+
+.visit[hidden] { display: none; }
+.leaving {
+  position: relative;
+  place-self: end center;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: 8px 8px 8px 18px;
+  border-radius: var(--panel);
+  background: #102e32eb;
+  color: white;
+  box-shadow: var(--float);
+}
+.leaving h1 { font-size: 16px; }
+.leaving button { white-space: nowrap; }

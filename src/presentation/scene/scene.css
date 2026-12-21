@@ -4,10 +4,14 @@
 .view-switch {
   position: absolute;
   top: 0;
-  right: 0;
+  left: 0;
+  padding: 4px;
+  border-radius: calc(var(--radius) + 4px);
+  background: #fffffff2;
+  box-shadow: var(--float);
   display: flex;
   flex-wrap: wrap;
-  justify-content: end;
+  justify-content: start;
   max-width: 100%;
   gap: 6px;
 }
@@ -17,9 +21,8 @@
   min-height: 38px;
   padding: 5px 12px;
   color: var(--deep);
-  background: #fffffff2;
-  border-color: #ffffffa6;
-  box-shadow: 0 2px 10px #16383327;
+  background: #eaf3f2;
+  border-color: transparent;
 }
 .walk-stick {
   position: absolute;
@@ -48,4 +51,16 @@
 @media (max-height: 500px) {
   .field:has(.response) .space { bottom: 36px; }
   .field:has(.response) .walk-stick { bottom: -36px; }
+}
+
+/* 診察の画角は左上の操作と下の字幕の間に収める。 */
+[data-exam="true"] .field:has(.response) {
+  --caption: 106px;
+  --toolbar: 50px;
+}
+[data-exam="true"] .field:has(.response) .space { inset-block: var(--toolbar) var(--caption); }
+[data-exam="true"] .field:has(.response) .walk-stick { bottom: calc(-1 * var(--caption)); }
+[data-exam="true"] .field:has(.response) .view-switch { top: calc(-1 * var(--toolbar)); }
+@media (max-height: 500px) {
+  [data-exam="true"] .field:has(.response) { --caption: 80px; --toolbar: 44px; }
 }

@@ -1,5 +1,8 @@
 import { MathUtils, type PerspectiveCamera } from 'three'
+import type { Animation } from '../../domain/case.ts'
+import { examView } from './examView.ts'
 import { chair, door, move, nearDoor, views, type View } from './motion.ts'
+import type { People } from './people/people.ts'
 import type { Clinic } from './world.ts'
 
 const clamp = MathUtils.clamp
@@ -15,6 +18,9 @@ export type Display = {
 }
 export class Navigation {
   clinic: Clinic
+  people?: People
+  private following = false
+  private autoClose = false
   update: (display: Display) => void
   wake = () => {}
   keys = new Set<string>()
@@ -65,8 +71,33 @@ export class Navigation {
     this.resetPointer()
   }
 
+  start(reception: boolean, returning: boolean) {
+    this.visit(reception ? '受付' : '医師席')
+    const arrival = this.people?.arrival
+    if (arrival && !reception) {
+      arrival.called = true
+      if (returning || this.reduced.matches) arrival.advance(0, this, true)
+      this.following = arrival.entering
+    }
+  }
+
+  play(action: Animation, kind?: 'answer' | 'finding') {
+    if (!this.people) return
+    const { arrival, exam } = this.people
+    // 入室中の選択はその場で着席カットへ切り替え、字幕と動きをそろえる。
+    if (kind && arrival.entering) this.people.seatPatient(this)
+    exam.play(action, kind)
+    this.wake()
+  }
+
+  private manual() {
+    this.following = false
+    if (this.people) this.people.exam.focusing = false
+  }
+
   visit(view: View | '全体') {
     this.cancel()
+    this.manual()
     if (view === '全体') {
       this.overhead = true
       this.roof = false
@@ -85,17 +116,20 @@ export class Navigation {
   }
 
   firstPerson() {
+    this.manual()
     this.cancel()
     this.overhead = false
     this.notify()
   }
 
   toggleRoof() {
+    this.manual()
     this.roof = !this.roof
     this.notify()
   }
 
   toggleSeat() {
+    this.manual()
     if (this.sitting) {
       this.sitting = false
       this.x = chair.x + rise
@@ -121,6 +155,7 @@ export class Navigation {
   }
 
   rotate(dx: number, dy: number) {
+    this.manual()
     if (this.overhead) {
       this.map.angle -= dx * .008
       this.map.tilt = clamp(this.map.tilt + dy * .007, .38, 1.56)
@@ -132,6 +167,7 @@ export class Navigation {
   }
 
   pan(dx: number, dy: number, width: number) {
+    this.manual()
     const map = this.map
     const s = Math.sin(map.angle)
     const c = Math.cos(map.angle)
@@ -142,6 +178,7 @@ export class Navigation {
   }
 
   zoom(factor: number) {
+    this.manual()
     this.map.zoom = clamp(this.map.zoom * factor, .29, 1.92)
     this.wake()
   }
@@ -162,6 +199,7 @@ export class Navigation {
     const right = this.stickX + this.axis('KeyD', 'ArrowRight') - this.axis('KeyA', 'ArrowLeft')
     const back = this.stickY + this.axis('KeyS', 'ArrowDown') - this.axis('KeyW', 'ArrowUp')
     if (right || back) {
+      this.manual()
       if (this.sitting) this.toggleSeat()
       if (this.stand >= 1) {
         const length = speed * time / Math.max(1, Math.hypot(right, back))
@@ -182,8 +220,22 @@ export class Navigation {
     const x = this.stand < 1 ? chair.x + up * rise : this.x
     camera.position.set(x, 1.21 + up * .39, this.z)
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
+  }
+
+  private doorway() {
+    const arrival = this.people?.arrival
     const close = nearDoor(this, 1.64)
-    const canClose = !nearDoor(this, .34)
+    const canClose = !nearDoor(this, .34) && !arrival?.atDoor
+    if (arrival?.atDoor) {
+      this.autoClose = true
+      if (!this.opened) this.toggleDoor()
+    } else if (this.autoClose && canClose) {
+      this.autoClose = false
+      if (this.opened) {
+        this.opened = false
+        this.notify()
+      }
+    }
     if (close !== this.close || canClose !== this.canClose) {
       this.close = close
       this.canClose = canClose
@@ -197,16 +249,26 @@ export class Navigation {
     const roof = model.roof.visible
     const seat = model.seat.visible
     const slide = this.slide
-    model.roof.visible = !this.overhead || this.roof
+    const people = this.people
+    const focus = people?.exam.focusing && people.arrival.seated && !people.arrival.exiting
+    model.roof.visible = focus || !this.overhead || this.roof
     model.seat.visible = this.overhead || (this.stand === 1 && !this.sitting)
-    // 医師席の左に机、正面に患者の椅子が入る水平画角を保つ。
-    const fov = this.overhead ? 44 : clamp(2 * Math.atan(1.07 / camera.aspect) * 180 / Math.PI, 57, 84)
+    // 医師席の右に机、正面に患者の椅子が入る水平画角を保つ。
+    let fov = this.overhead ? 44 : clamp(2 * Math.atan((this.sitting ? 1.36 : 1.07) / camera.aspect) * 180 / Math.PI, 57, 88)
+    if (this.overhead) this.overview(camera)
+    else this.advance(time, camera)
+    const changed = people?.frame(time, this, this.reduced.matches, this.overhead && !focus, this.sitting, this.yaw)
+    if (people) {
+      const { arrival, exam } = people
+      if (arrival.exiting || (this.following && arrival.entering)) arrival.follow(camera)
+      else if (focus) fov = examView(camera, people)
+      if (people.breathing || (changed && (arrival.entering || exam.playing || (arrival.exiting && !arrival.gone)))) this.wake()
+    }
     if (camera.fov !== fov) {
       camera.fov = fov
       camera.updateProjectionMatrix()
     }
-    if (this.overhead) this.overview(camera)
-    else this.advance(time, camera)
+    this.doorway()
     const target = Number(this.opened)
     if (this.slide !== target) {
       this.slide = this.reduced.matches ? target : this.slide + clamp(target - this.slide, -time * 2.4, time * 2.4)
@@ -214,6 +276,9 @@ export class Navigation {
       this.clinic.panel.x = door.x + model.panel.position.x
       this.wake()
     }
-    return roof !== model.roof.visible || seat !== model.seat.visible || slide !== this.slide
+    people?.guide(this.slide)
+    const occupied = model.occupied.visible
+    model.occupied.visible = !!people?.arrival.inside
+    return !!changed || occupied !== model.occupied.visible || roof !== model.roof.visible || seat !== model.seat.visible || slide !== this.slide
   }
 }

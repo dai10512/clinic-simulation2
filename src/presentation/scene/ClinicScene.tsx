@@ -4,28 +4,47 @@ import { PerspectiveCamera } from 'three'
 import { useGame } from '../../application/gameStore'
 import { connect } from './input'
 import { Navigation, type Display } from './navigation'
+import { connectPlayback } from './playback'
+import { People } from './people/people'
 import { createClinic } from './world'
 import { ViewControls } from './ViewControls'
 import './scene.css'
 
-type StageProps = { nav: Navigation; fail: () => void; reception: boolean; field: RefObject<HTMLDivElement | null> }
+type StageProps = { finish?: () => void; nav: Navigation; fail: () => void; reception: boolean; field: RefObject<HTMLDivElement | null> }
 
-function Stage({ nav, fail, reception, field }: StageProps) {
+function Stage({ nav, fail, reception, field, finish }: StageProps) {
   const { camera, gl, invalidate, size } = useThree()
   const model = nav.clinic.model
   const small = matchMedia('(pointer: coarse)').matches
   useLayoutEffect(() => {
     nav.setWake(invalidate)
     const disconnect = connect(nav, gl.domElement, camera, fail)
+    const timer = window.setInterval(() => {
+      if (!nav.reduced.matches && !document.hidden && !nav.locked && !nav.people?.arrival.paused) {
+        nav.people?.breathe()
+        invalidate()
+      }
+    }, 5300)
     return () => {
+      clearInterval(timer)
       disconnect()
       nav.setWake(() => {})
       model.dispose()
     }
   }, [nav, model, camera, gl, invalidate, fail])
   useLayoutEffect(() => {
-    nav.visit(reception ? '受付' : '医師席')
+    nav.start(reception, useGame.getState().mode === 'chart')
   }, [nav, reception])
+  useLayoutEffect(() => {
+    if (!finish) return
+    nav.visit('医師席')
+    nav.people?.arrival.leave()
+    nav.wake()
+  }, [nav, finish])
+  useLayoutEffect(() => connectPlayback(nav, useGame), [nav])
+  // 初回案内の裏で呼び出しが終わらないようにする。
+  const onboarding = useGame(game => game.phase === 'room' && !game.onboardingSeen)
+  useLayoutEffect(() => { if (!onboarding) invalidate() }, [onboarding, invalidate])
   // 全画面に描きながら、操作欄の外に視線の中心を置く。
   useLayoutEffect(() => {
     const area = field.current
@@ -44,8 +63,9 @@ function Stage({ nav, fail, reception, field }: StageProps) {
   // 描画中の例外も外の境界に渡し、問診と診察を続けられるようにする。
   useFrame(({ scene, gl: renderer }, dt) => {
     try {
-      if (camera instanceof PerspectiveCamera && nav.frame(camera, dt)) renderer.shadowMap.needsUpdate = true
+      if (camera instanceof PerspectiveCamera && !onboarding && nav.frame(camera, dt)) renderer.shadowMap.needsUpdate = true
       renderer.render(scene, camera)
+      if (finish && nav.people?.arrival.gone) finish()
     } catch {
       fail()
     }
@@ -64,7 +84,7 @@ function Stage({ nav, fail, reception, field }: StageProps) {
   </>
 }
 
-export default function ClinicScene({ locked }: { locked: boolean }) {
+export default function ClinicScene({ locked, finish }: { locked: boolean; finish?: () => void }) {
   const field = useRef<HTMLDivElement>(null)
   const reception = useGame(game => game.phase === 'reception')
   const [failed, setFailed] = useState(false)
@@ -72,8 +92,11 @@ export default function ClinicScene({ locked }: { locked: boolean }) {
   const [display, update] = useState<Display>()
   const [nav] = useState(() => {
     const clinic = createClinic()
+    const navigation = new Navigation(clinic, update)
+    const { caseData, cases } = useGame.getState()
+    if (caseData) navigation.people = new People(clinic.model, caseData, cases)
     clinic.model.bake()
-    return new Navigation(clinic, update)
+    return navigation
   })
   useLayoutEffect(() => nav.setLocked(locked), [nav, locked])
   if (failed) throw new Error('3D の描画に失敗しました')
@@ -81,7 +104,7 @@ export default function ClinicScene({ locked }: { locked: boolean }) {
     <div className="viewport">
       <Canvas frameloop="demand" shadows={{ autoUpdate: false }} flat dpr={[1, matchMedia('(pointer: coarse)').matches ? 1 : 1.6]}
         camera={{ near: .035, far: 160, fov: 63 }}>
-        <Stage nav={nav} fail={fail} reception={reception} field={field} />
+        <Stage finish={finish} nav={nav} fail={fail} reception={reception} field={field} />
       </Canvas>
     </div>
     {!locked && display && <ViewControls nav={nav} display={display} />}

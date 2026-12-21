@@ -1,6 +1,7 @@
 import {
-  BoxGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh,
-  Object3D, PlaneGeometry, SphereGeometry, type BufferGeometry, type Matrix4,
+  BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
+  IcosahedronGeometry, InstancedMesh, LatheGeometry, Object3D, PlaneGeometry,
+  SphereGeometry, TorusGeometry, Vector2, type Matrix4,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Block } from './motion.ts'
@@ -15,13 +16,14 @@ export const half = Math.PI / 2
 
 type Batch = { geometry: BufferGeometry; surface: string; items: { matrix: Matrix4; tint: string }[] }
 
-// 屋根・引き戸・医師席だけ独立して扱い、同じ形と仕上げをまとめて描く。
+// 屋根・引き戸・医師席・人物の関節を独立して扱い、同じ形と仕上げをまとめて描く。
 export class Model {
   main = new Group()
   roof = new Group()
   panel = new Group()
   seat = new Group()
   switchPlate = new Group()
+  occupied = new Group()
   blocks: Block[] = []
   private current = this.main
   private batches = new Map<Group, Map<string, Batch>>()
@@ -31,13 +33,16 @@ export class Model {
   private origin = new Object3D()
 
   constructor() {
-    this.main.add(this.roof, this.panel, this.seat, this.switchPlate)
+    this.main.add(this.roof, this.panel, this.seat, this.switchPlate, this.occupied)
+    this.occupied.visible = false
   }
 
-  part(parent: Group, build: () => void) {
+  part<T>(parent: Group, build: () => T) {
+    const previous = this.current
     this.current = parent
-    build()
-    this.current = this.main
+    const result = build()
+    this.current = previous
+    return result
   }
 
   at(x: number, z: number, angle: number, build: () => void) {
@@ -83,6 +88,27 @@ export class Model {
 
   ball(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, ry = 0, rz = 0) {
     this.put('ball', () => new SphereGeometry(.5, 14, 10), tint, 'matte', x, y, z, w, h, d, ry, 0, rz)
+  }
+
+  // 高さごとの半径から、顔や服の丸みを作る。
+  contour(profile: number[][], depth: number, tint: string) {
+    this.put('輪郭' + profile.join(), () => new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 32),
+      tint, 'matte', 0, 0, 0, 1, 1, depth)
+  }
+
+  collar(tint: string) {
+    this.put('襟', () => {
+      const shape = new BufferGeometry()
+      const bands = [[.076, .481, .077], [.082, .461, .128], [.064, .42, .145], [.006, .317, .145]]
+      shape.setAttribute('position', new Float32BufferAttribute(bands.flatMap(([x, y, z]) => [-x, y, z, x, y, z]), 3))
+      shape.setIndex([0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5, 4, 6, 5, 5, 6, 7])
+      shape.computeVertexNormals()
+      return shape
+    }, tint, 'matte', 0, 0, 0, 1, 1, 1)
+  }
+
+  glasses(x: number, y: number, z: number, tint: string) {
+    this.put('眼鏡', () => new TorusGeometry(.039, .0038, 6, 28), tint, 'matte', x, y, z, 1, .79, 1)
   }
 
   bush(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, angle: number) {

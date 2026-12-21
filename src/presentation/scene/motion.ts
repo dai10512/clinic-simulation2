@@ -2,7 +2,12 @@ export type Block = { x: number; z: number; w: number; d: number }
 export type Point = { x: number; z: number }
 
 export const door = { x: 1.65, z: .6, w: 1.25, d: .1 }
-export const chair = { x: -.95, z: -1.25, w: .61, d: .61 }
+export const chair = { x: -.95, z: -2.98, w: .61, d: .61 }
+export const patientSeat = { x: chair.x, z: -1.25 }
+export const stand = .61
+export const aisle = { z: patientSeat.z - stand, near: .1, far: 1.85 }
+export const basket = { x: -.19, z: patientSeat.z }
+export const benches = { x: -7.117, front: .44, back: 2.31, spacing: .607 }
 export const radius = .25
 
 // 長方形の内側でも負の距離を返す。めり込んだら外へ向かう移動を許す。
@@ -36,12 +41,12 @@ export function nearDoor(p: Point, margin: number) {
 
 // 視点は x, z, 左向きの角度, 上向きの角度（ラジアン）。
 export const views = {
-  受付: [-4.65, 1.5, .34, -.115],
+  受付: [-5.45, .95, .15, -.112],
   待合: [-5.55, 5.25, .21, -.18],
-  廊下: [-3.65, 1.6, -Math.PI / 2, -.09],
-  診察室: [1.55, -.05, .54, -.22],
-  医師席: [chair.x, chair.z, .083, -.16],
-  ドア: [1.65, 2.14, 0, -.08],
+  廊下: [-3.65, 2.27, -1.41, -.09],
+  診察室: [1.95, -4.02, 2.32, -.24],
+  医師席: [chair.x, chair.z, Math.PI - .393, -.16],
+  ドア: [1.961, 2.204, .045, .098],
   お手洗い: [-.62, 3.05, -2.9, -.24],
   スタッフルーム: [3, 3.1, -1.88, -.21],
   検査室: [5.3, .02, -.34, -.18],

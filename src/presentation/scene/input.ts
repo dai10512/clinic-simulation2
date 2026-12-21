@@ -1,9 +1,12 @@
+import { AnimationSchema, type Animation } from '../../domain/case.ts'
 import { Raycaster, Vector2, type Camera } from 'three'
 import type { Navigation } from './navigation.ts'
 import { views, type View } from './motion.ts'
 
 declare global {
   interface Window {
+    __clinicPlay?: (name: Animation) => void
+    __clinicPause?: (paused: boolean) => void
     __clinicView?: (name: View | '全体') => void
   }
 }
@@ -43,7 +46,10 @@ export function connect(nav: Navigation, canvas: HTMLCanvasElement, camera: Came
     pointer.set((event.clientX - rect.left) * 2 / rect.width - 1, 1 - (event.clientY - rect.top) * 2 / rect.height)
     ray.setFromCamera(pointer, camera)
     const { main, seat, panel, switchPlate } = nav.clinic.model
-    const hit = ray.intersectObject(main).find(({ object }) => object.parent?.visible)
+    const hit = ray.intersectObject(main).find(({ object }) => {
+      for (let part = object.parent; part; part = part.parent) if (!part.visible) return false
+      return true
+    })
     if (hit?.object.parent === seat) nav.toggleSeat()
     if (hit?.object.parent === panel || hit?.object.parent === switchPlate) nav.toggleDoor()
   }
@@ -91,7 +97,17 @@ export function connect(nav: Navigation, canvas: HTMLCanvasElement, camera: Came
   if (import.meta.env.DEV) window.__clinicView = name => {
     if (name === '全体' || Object.hasOwn(views, name)) nav.visit(name)
   }
+  if (import.meta.env.DEV) window.__clinicPlay = name => {
+    if (nav.people?.arrival.called && AnimationSchema.safeParse(name).success) nav.play(name, 'finding')
+  }
+  if (import.meta.env.DEV) window.__clinicPause = paused => {
+    if (nav.people) nav.people.arrival.paused = paused
+    nav.wake()
+  }
+  nav.reduced.addEventListener('change', () => nav.wake(), { signal })
   return () => {
+    if (import.meta.env.DEV) delete window.__clinicPlay
+    if (import.meta.env.DEV) delete window.__clinicPause
     if (import.meta.env.DEV) delete window.__clinicView
     nav.cancel()
     abort.abort()

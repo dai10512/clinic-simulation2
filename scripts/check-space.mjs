@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { PerspectiveCamera } from 'three'
 import { createClinic } from '../src/presentation/scene/world.ts'
-import { chair, free, move, views } from '../src/presentation/scene/motion.ts'
+import { aisle, chair, free, patientSeat, move, views } from '../src/presentation/scene/motion.ts'
 import { Navigation } from '../src/presentation/scene/navigation.ts'
 
 const clinic = createClinic()
@@ -55,10 +55,12 @@ const open = reach()
 for (const [name, [x, z]] of Object.entries(views)) {
   if (name !== '医師席') assert.ok(open(x, z), name)
 }
-for (const [x, z] of [[-.3, -1.25], [7.4, 4], [-1, 4], [6, -2], [7, 1.6], [0, 15]]) {
+for (const [x, z] of [[chair.x + .63, chair.z], [7.4, 4], [-1, 4], [6, -2], [7, 1.6], [0, 15]]) {
   assert.ok(open(x, z), [x, z].join(','))
 }
-for (let i = 0; i <= 25; i++) assert.ok(free(blocks, -1.85 + i / 10, -3.6), '歩行診察の場所')
+assert.ok(chair.z < patientSeat.z && patientSeat.z < 0)
+assert.ok(aisle.far - aisle.near >= 1.4)
+for (let i = 0; i <= 25; i++) assert.ok(free(blocks, aisle.near + (aisle.far - aisle.near) * i / 25, aisle.z), '歩行診察の場所')
 nav.toggleDoor()
 frames(30)
 assert.ok(!display.open && !reach()(0, -2))
@@ -67,7 +69,7 @@ frames(1)
 assert.equal(camera.position.y, 1.21)
 nav.walk(0, -1)
 frames(80)
-assert.ok(!display.sitting && camera.position.y === 1.6 && nav.z < -2)
+assert.ok(!display.sitting && camera.position.y === 1.6 && nav.z > chair.z + .45)
 nav.visit('全体')
 frames(1)
 assert.ok(!clinic.model.roof.visible)

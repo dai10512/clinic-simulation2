@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useGame } from '../application/gameStore'
 import { Steps } from './Steps'
 import { DEV_BADGE, DISCLAIMER } from '../application/notices'
@@ -15,8 +15,16 @@ export function App() {
   const [help, setHelp] = useState(false)
   const showHelp = help || (phase === 'room' && !game.onboardingSeen)
   const content = useRef<HTMLElement>(null)
-  const screen = phase === 'room' ? mode : phase
-  const visiting = phase === 'reception' || phase === 'room'
+  const [leaving, setLeaving] = useState(false)
+  const finish = useCallback(() => setLeaving(false), [])
+  useLayoutEffect(() => {
+    if (!leaving) return
+    // 描画が止まっても結果へ進む。
+    const timer = window.setTimeout(finish, 4600)
+    return () => clearTimeout(timer)
+  }, [leaving, finish])
+  const screen = leaving ? 'leaving' : phase === 'room' ? mode : phase
+  const visiting = leaving || phase === 'reception' || phase === 'room'
   const guide = getGuide(game)
   // 未完了の項目を案内しながら、現在地は開いている画面に合わせる。
   const current = phase === 'room' ? { interview: 1, exam: 2, chart: 3 }[mode] : guide.current
@@ -24,6 +32,7 @@ export function App() {
   const [previous, setPrevious] = useState<number>()
   useLayoutEffect(() => useGame.subscribe((state, before) => {
     if (state.phase === 'result' && before.phase !== 'result' && state.caseData) {
+      setLeaving(!matchMedia('(prefers-reduced-motion: reduce)').matches)
       setPrevious(before.bestScores[state.caseData.id]?.score)
     }
   }), [])
@@ -42,9 +51,11 @@ export function App() {
 
   let page: ReactNode = <Title next={guide.next} />
   if (data) {
-    if (phase === 'result') page = <Result data={data} previous={previous} />
-    else if (phase === 'decision') page = <Decision data={data} />
-    else page = <Visit data={data} />
+    if (phase === 'result' && !leaving) page = <Result data={data} previous={previous} />
+    else page = <>
+      <Visit data={data} finish={finish} />
+      {phase === 'decision' && <Decision data={data} />}
+    </>
   }
 
   return <>
@@ -66,7 +77,7 @@ export function App() {
         <p aria-live="polite"><Icon name="next" size={17} />{guide.next}</p>
       </div>
     </div>}
-    <main ref={content} className={phase}>{page}</main>
+    <main ref={content} className={leaving ? 'room' : phase}>{page}</main>
     <footer className={visiting ? 'hud-footer' : undefined}><Icon name="info" size={16} />{DISCLAIMER}</footer>
     {showHelp && <Modal title="操作ガイド" close={closeHelp}>
       <p>ドラッグで見回し、W・A・S・D、矢印キーか左下のスティックで歩きます。E・スペースで立つ／座るを切り替えます。</p>

@@ -108,14 +108,18 @@ export function seat(m: Model, x: number, z: number, angle = 0, doctor = false) 
   })
 }
 
-export function monitor(m: Model, x: number, y: number, z: number) {
+export function monitor(m: Model, x: number, y: number, z: number, offset = 0) {
   m.soft(x, y + .014, z, .241, .028, .17, steel)
   m.box(x, y + .145, z, .063, .246, .048, ink)
   m.soft(x, y + .343, z + .03, .647, .394, .053, ink, .018)
   m.face(x, y + .348, z + .058, .612, .349, 'art')
-  m.box(x, y + .026, z + .283, .413, .029, .141, steel)
+  x += offset
+  m.box(x, y + .014, z + .283, .413, .028, .141, ink)
   for (let i = 0; i < 14; i++) for (let j = 0; j < 5; j++) {
-    m.box(x + (i - 6.5) * .028, y + .043, z + .233 + j * .025, .025, .013, .021, white)
+    if (j === 4 && i >= 4 && i <= 9) continue
+    m.box(x + (i - 6.5) * .028, y + .033, z + .233 + j * .025, .025, .013, .021, i === 13 ? mint : white)
   }
-  m.ball(x + .291, y + .024, z + .269, .07, .053, .116, white)
+  m.box(x, y + .033, z + .333, .164, .013, .021, white)
+  m.ball(x + .268, y + .023, z + .219, .07, .046, .116, ink)
+  m.ball(x + .268, y + .045, z + .199, .009, .011, .028, steel)
 }

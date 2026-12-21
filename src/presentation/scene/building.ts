@@ -40,6 +40,11 @@ function opening(m: Model, left: number, right: number, x: number, w: number, na
 
 function slidingDoor(m: Model) {
   const { x, z, w } = door
+  m.box(x - .982, 1.935, z + .136, .586, .25, .079, ink)
+  m.part(m.occupied, () => {
+    m.label('診察中', x - .982, 1.935, z + .177, .546, .214)
+    m.box(x - .982, 2.078, z + .143, .447, .035, .039, '#8bfcc5', 'light')
+  })
   m.part(m.switchPlate, () => {
     for (const side of [-1, 1]) {
       m.box(x - .81, 1.29, z + side * .115, .182, .218, .046, white)
@@ -51,8 +56,8 @@ function slidingDoor(m: Model) {
       m.oak(0, 1.1, 0, w, 2.19, .069)
       for (const s of [-1, 1]) {
         m.box(0, 1.43, s * .036, .24, 1.22, .009, '#bbe0d9')
-        m.box(-.49, 1.07, s * .054, .052, .4, .03, ink)
-        m.box(-.49, 1.07, s * .075, .018, .35, .016, white)
+        m.box(-.49, 1.07, s * .088, .052, .4, .112, ink)
+        m.box(-.49, 1.07, s * .149, .018, .35, .016, white)
       }
     })
   })
@@ -103,6 +108,14 @@ export function building(m: Model) {
   })
   m.at(0, 6, Math.PI, () => windowWall(m, -9.09, -1.1, -5.5, 4.1))
   slidingDoor(m)
+  // 廊下を歩く向きから読める両面の突出し札。
+  for (const [name, x, z] of [
+    ['診察室', .77, .949], ['検査室', 4.441, .949],
+    ['お手洗い', -1.49, 2.251], ['スタッフ', 2.149, 2.251],
+  ] as const) {
+    m.box(x, 2.254, z, .047, .228, .513, white)
+    for (const s of [-1, 1]) m.label(name, x + s * .025, 2.254, z, .467, .19, s * half)
+  }
   for (const z of [.72, 2.48]) {
     if (z > 1) m.oak(5, .9, z, 2, .085, .065)
     m.oak(7.46, .9, z, 2.59, .085, .065)

@@ -1,10 +1,13 @@
-import { half, ink, mint, Model, steel, teal, white } from './model.ts'
+import { breakRoom, cart, consultingDetails, washroom } from './equipment.ts'
+import { counter, waiting } from './lobby.ts'
+import { half, ink, Model, steel, teal, white } from './model.ts'
 import { art, bed, cabinet, monitor, plant, seat, shelf, sink } from './furniture.ts'
-import { chair } from './motion.ts'
+import { workstation } from './desk.ts'
+import { benches, chair, patientSeat } from './motion.ts'
 
 function consulting(m: Model) {
-  m.part(m.seat, () => seat(m, chair.x, chair.z, Math.PI, true))
-  seat(m, chair.x, -2.84)
+  m.part(m.seat, () => seat(m, chair.x, chair.z, 0, true))
+  seat(m, patientSeat.x, patientSeat.z, Math.PI)
   bed(m, 2.84, -2.73)
   sink(m, 2.69, -4.59)
   shelf(m, 1.48, -4.59)
@@ -21,13 +24,9 @@ function consulting(m: Model) {
       m.box(-.77, .17 + i * .211, .375, .492, .205, .03, white)
       m.box(-.77, .218 + i * .211, .397, .14, .014, .019, steel)
     }
-    plant(m, .925, -.389, .417, .774)
-    m.box(-.162, .792, .148, .29, .035, .38, '#507887')
-    m.box(-.162, .814, .148, .271, .013, .354, white)
-    m.rod(-.39, .836, .018, .095, .125, mint)
-    for (const dx of [-.024, .003, .023]) m.rod(-.39 + dx, .885, .018, .013, .16, ink, 0, -dx * 6)
   })
-  m.at(-2.042, -2.348, .865, () => monitor(m, 0, .774, 0))
+  workstation(m)
+  consultingDetails(m)
 }
 
 function reception(m: Model) {
@@ -48,13 +47,9 @@ function reception(m: Model) {
     for (let i = -23; i <= 23; i++) m.oak(i * .069, .555, .434, .047, .763, .028)
     m.soft(0, 1.062, 0, 3.67, .079, .895, white)
     m.label('受付', 0, .632, .453, 1.05, .466)
-    monitor(m, -.89, 1.102, -.16)
-    plant(m, 1.423, .012, .498, 1.102)
-    for (const x of [.666, .89]) {
-      m.box(x, 1.136, .126, .197, .067, .276, mint)
-      m.box(x, 1.174, .126, .198, .016, .277, white)
-    }
   })
+  counter(m)
+  waiting(m)
   m.part(m.roof, () => {
     for (const x of [-7.24, -5.96, -4.68]) {
       m.rod(x, 2.611, -2.53, .012, .579, ink)
@@ -65,16 +60,15 @@ function reception(m: Model) {
   })
   plant(m, -8.386, -2.19, 1.38)
   plant(m, -3.48, -2.39, 1.14)
-  m.at(-2.93, -.65, -half, () => art(m, 0, 0, 1.23))
   m.at(-2.93, 4.19, -half, () => art(m, 0, 0))
   plant(m, -3.46, 5.16, 1.2)
-  for (const z of [.44, 2.31]) {
-    m.at(-7.117, z, Math.PI, () => {
+  for (const z of [benches.front, benches.back]) {
+    m.at(benches.x, z, Math.PI, () => {
       m.block(0, 0, 2.506, .657)
       for (const x of [-1, 1]) for (const dz of [-.212, .212]) m.rod(x, .18, dz, .055, .36, steel)
       m.oak(0, .359, 0, 2.491, .099, .58)
       for (let i = 0; i < 4; i++) {
-        const x = (i - 1.5) * .607
+        const x = (i - 1.5) * benches.spacing
         const color = z < 1 ? '#63b5a5' : '#548f96'
         m.soft(x, .469, 0, .597, .147, .582, color, .055)
         m.soft(x, .727, -.257, .597, .57, .132, color, .061, -.12)
@@ -115,6 +109,9 @@ export function rooms(m: Model) {
   consulting(m)
   reception(m)
   staff(m)
+  cart(m)
+  breakRoom(m)
+  washroom(m)
   bed(m, 7.95, -2.82)
   cabinet(m, 6.152, -4.419, 2.1, 4)
   monitor(m, 6.152, .875, -4.515)

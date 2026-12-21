@@ -1,0 +1,213 @@
+import { Group, MathUtils, type Vector3 } from 'three'
+import type { Animation } from '../../../domain/case.ts'
+import { half, ink, type Model, teal, white } from '../model.ts'
+import { face, skin, type Appearance } from './face.ts'
+
+function joint(parent: Group, x: number, y: number, z = 0) {
+  const part = new Group()
+  part.position.set(x, y, z)
+  parent.add(part)
+  return part
+}
+
+function clothes(m: Model, { shirt, staff }: Appearance) {
+  m.contour([
+    [0, -.057], [.185, -.054], [.207, -.03], [.206, .032], [.187, .178], [.204, .35],
+    [.2, .413], [.176, .459], [.091, .486], [0, .488],
+  ], .69, shirt)
+  m.rod(0, .514, 0, .121, .146, '#edaa84')
+  m.ball(0, .48, 0, .19, .053, .158, staff ? ink : '#fff8e8')
+  // 開いた襟と前立て。職員には名札だけを付ける。
+  const trim = staff === '医師' ? teal : '#fff8ed'
+  m.collar(trim)
+  if (staff) {
+    m.box(.104, .326, .121, .086, .058, .012, white)
+    m.box(.104, .342, .129, .082, .016, .006, teal)
+    m.box(.104, .357, .126, .022, .023, .01, ink)
+  } else {
+    m.ball(0, .282, .139, .018, .018, .012, '#eadac8')
+    m.ball(0, .222, .133, .018, .018, .012, '#eadac8')
+  }
+}
+
+const thigh = .425
+const shin = .455
+const ankle = .092
+const standing = .968
+
+function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance) {
+  const pants = look.staff ? '#314558' : look.older ? '#5c5149' : '#384e64'
+  const shoe = look.staff ? '#eff4ee' : '#493d3c'
+  const hip = joint(hips, s * .096, 0)
+  const knee = joint(hip, 0, -thigh)
+  const foot = joint(knee, 0, -shin)
+  m.part(hip, () => {
+    m.ball(0, 0, 0, .186, .215, .207, pants)
+    m.rod(0, -thigh / 2, 0, .18, thigh, pants, 0, 0, .83)
+  })
+  m.part(knee, () => {
+    m.ball(0, 0, 0, .15, .152, .153, pants)
+    m.rod(0, -.211, 0, .148, .423, pants, 0, 0, .79)
+  })
+  m.part(foot, () => {
+    m.soft(0, -.073, .049, .139, .038, .266, look.staff ? '#829397' : '#d8bc99', .019)
+    m.ball(0, -.038, .054, .143, .098, .255, shoe)
+    m.ball(0, -.012, -.002, .14, .116, .156, shoe)
+  })
+
+  const shoulder = joint(chest, s * .193, .397)
+  const elbow = joint(shoulder, 0, -.267)
+  const hand = joint(elbow, 0, -.216)
+  m.part(shoulder, () => {
+    m.ball(0, 0, 0, .145, .151, .152, look.shirt)
+    m.rod(0, -.132, 0, .144, .267, look.shirt, 0, 0, .82)
+  })
+  m.part(elbow, () => {
+    m.ball(0, 0, 0, .12, .122, .12, look.shirt)
+    m.rod(0, -.103, 0, .12, .207, look.shirt, 0, 0, .78)
+    m.rod(0, -.196, 0, .097, .039, '#fff5e7')
+  })
+  m.part(hand, () => {
+    m.ball(0, -.052, 0, .088, .156, .072, skin)
+    m.ball(-s * .04, -.04, .012, .036, .078, .044, skin, 0, -s * .23)
+  })
+
+  // 片足が接地している半周期は、体の前進距離と同じ分だけ足を後ろへ送る。
+  function step(height: number, sit: number, phase: number, walk: number, shuffle: boolean) {
+    const cycle = (phase + (s > 0 ? .5 : 0)) % 1
+    const swing = Math.max(0, 2 * cycle - 1)
+    const reach = cycle < .5 ? .25 - cycle : .5 * MathUtils.smoothstep(swing, 0, 1) - .25
+    const z = .45 * sit + walk * reach * (shuffle ? .24 : 1)
+    const down = height - ankle - (shuffle ? .014 : .103) * Math.sin(Math.PI * swing) * walk
+    // 足首を床に合わせて、腰・膝の角度を逆算する。
+    const bend = Math.acos(MathUtils.clamp((z * z + down * down - thigh ** 2 - shin ** 2) / (2 * thigh * shin), -1, 1))
+    hip.rotation.x = -Math.atan2(z, down) - Math.atan2(shin * Math.sin(bend), thigh + shin * Math.cos(bend))
+    knee.rotation.x = bend
+    foot.rotation.x = -bend - hip.rotation.x
+    const swingArm = shuffle ? (s < 0 ? .12 : .48) : 1.4
+    shoulder.rotation.set(.09 - .34 * sit + swingArm * reach * walk, -s * .31 * sit, s * .095, 'ZXY')
+    elbow.rotation.set(-.24 - .905 * sit, 0, 0)
+    hand.rotation.set(.15 - .24 * sit, 0, 0)
+  }
+
+  // 毎回、座った基本姿勢から各関節の角度を決める。
+  function examine(action: Animation, t: number, amount: number) {
+    if (action === 'rest_tremor' && s < 0) {
+      const beat = t * 10 * Math.PI
+      hand.rotation.z = .21 * Math.sin(beat)
+      hand.rotation.x += .09 * Math.cos(beat)
+      elbow.rotation.z = .026 * Math.sin(beat)
+    }
+    if (action === 'arms_forward_tremor') {
+      const beat = t * 16 * Math.PI + s * .53
+      shoulder.rotation.set(-half * amount - .25 * (1 - amount), -s * .31 * (1 - amount), s * .095 * (1 - amount), 'ZXY')
+      elbow.rotation.x = -1.145 * (1 - amount) + .029 * Math.sin(beat) * amount
+      hand.rotation.x = .155 * Math.sin(beat) * amount
+      hand.rotation.z = .095 * Math.cos(beat) * amount
+    }
+    if (action === 'arm_flex' && s < 0) {
+      const bend = .5 - .5 * Math.cos(t * half)
+      shoulder.rotation.y *= 1 - .75 * amount
+      shoulder.rotation.z -= .16 * amount
+      elbow.rotation.x -= 1.29 * bend
+    }
+    if (action === 'reflex_normal') {
+      const kick = (t + (s > 0 ? 1.6 : 0)) % 3.2
+      if (kick < .35) knee.rotation.x -= .44 * Math.sin(Math.PI * kick / .35) ** 2
+    }
+  }
+
+  function call(amount: number) {
+    shoulder.rotation.z += s * .9 * amount
+    shoulder.rotation.x -= .55 * amount
+    elbow.rotation.z = s * 1.7 * amount
+    hand.rotation.z = s * .48 * amount
+  }
+  // 上腕と前腕を作業姿勢に。入力、引き戸、荷物で同じ関節を使う。
+  function reach(upper: number, lower: number, outward = .095) {
+    shoulder.rotation.set(upper, 0, s * outward, 'ZXY')
+    elbow.rotation.set(lower, 0, 0)
+    hand.rotation.set(0, 0, 0)
+  }
+
+  return { step, examine, call, hand, reach }
+}
+
+export function figure(m: Model, look: Appearance) {
+  const root = joint(m.main, 0, 0)
+  const hips = joint(root, 0, standing)
+  const chest = joint(hips, 0, 0)
+  const head = joint(chest, 0, .677, .011)
+  chest.scale.setScalar(look.woman ? .934 : look.older ? .971 : 1)
+  m.part(root, () => m.face(0, .012, .035, .86, .69, 'shade', 0, -half))
+  m.part(hips, () => m.ball(0, -.008, 0, .352, .198, .24, '#384653'))
+  m.part(chest, () => clothes(m, look))
+  const expression = m.part(head, () => face(m, head, look))
+  const left = limbs(m, hips, chest, 1, look)
+  const right = limbs(m, hips, chest, -1, look)
+
+  function pose(sit: number, seat = .5, distance = 0, walk = 0, shuffle = false, lean = 0, crouch = 0) {
+    const phase = distance / (shuffle ? .24 : 1)
+    const height = MathUtils.lerp(standing, seat + .109, sit) - crouch - walk * (shuffle ? .006 : .036) * (1 + Math.cos(4 * Math.PI * phase))
+    hips.position.y = height
+    chest.rotation.z = 0
+    chest.rotation.x = sit * .035 + .33 * Math.sin(Math.PI * sit)
+    chest.rotation.x += .18 * lean
+    chest.rotation.y = (shuffle ? .018 : .066) * walk * Math.sin(2 * Math.PI * phase)
+    head.rotation.x = -.75 * chest.rotation.x
+    left.step(height, sit, phase, walk, shuffle)
+    right.step(height, sit, phase, walk, shuffle)
+  }
+
+  function idle(breath: number, turn: number) {
+    chest.position.y = .006 * breath
+    head.rotation.y = turn
+  }
+  function react(action: Animation, t: number, answering: boolean) {
+    pose(1)
+    const amount = MathUtils.smootherstep(t, 0, .52)
+    const talk = answering ? Math.sin(Math.PI * Math.min(1, t / 1.8)) : 0
+    head.rotation.x += .18 * Math.sin(t * 6) * talk
+    expression(action, amount, talk * Math.sin(t * 13) ** 2)
+    left.examine(action, t, amount)
+    right.examine(action, t, amount)
+  }
+
+  function call(amount: number) {
+    pose(0)
+    left.call(amount)
+    expression('none', 0, amount * Math.sin(6 * amount) ** 2)
+  }
+
+  function holdDoor(amount: number) {
+    expression('none', 0, 0)
+    left.reach(-.12 * amount, -.24 - 1.18 * amount)
+  }
+
+  function wait(amount: number, seated: boolean) {
+    if (seated) {
+      head.rotation.x = -.026 - .176 * amount
+    } else {
+      chest.rotation.z = .089 * amount
+      head.rotation.z = -.06 * amount
+    }
+  }
+
+  function typeKeys(t: number) {
+    left.reach(-.41, -1.28 + .044 * Math.sin(17 * t), -.16)
+    right.reach(-.41, -1.28 + .044 * Math.cos(19 * t), -.16)
+    head.rotation.x = .186 - .164 * Math.sin(t * 1.45)
+  }
+
+  function carry(point: Vector3, sit: number, bend: number, exiting: boolean) {
+    const arm = exiting ? right : left
+    chest.rotation.z = (exiting ? 1 : -1) * .468 * bend
+    head.rotation.x += .412 * bend
+    arm.reach(-.95 * sit, -.39 * sit, .272 + .681 * bend)
+    arm.hand.localToWorld(point.set(0, -.07, 0))
+  }
+
+  pose(0)
+  return { root, pose, idle, react, call, carry, holdDoor, typeKeys, wait }
+}
+export type Figure = ReturnType<typeof figure>

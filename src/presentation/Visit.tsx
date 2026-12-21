@@ -66,11 +66,13 @@ function Response({ data }: CaseProps) {
   </div>
 }
 
-export function Visit({ data }: CaseProps) {
+export function Visit({ data, finish }: CaseProps & { finish: () => void }) {
   const { phase, mode, cases, askedHistory, doneExams } = useGame()
   const [folded, setFolded] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const reception = phase === 'reception'
+  const leaving = phase === 'result'
+  const decision = phase === 'decision'
   const chart = mode === 'chart' && !folded
   const title = reception ? '受付' : { interview: '問診', exam: '診察', chart: 'カルテ' }[mode]
 
@@ -82,12 +84,16 @@ export function Visit({ data }: CaseProps) {
     if (!folded) heading.current?.focus({ preventScroll: true })
   }, [folded])
 
-  return <div className="visit" data-folded={folded} data-chart={chart}>
+  return <div className="visit" hidden={decision} data-folded={folded || leaving} data-chart={chart && !leaving}
+    data-exam={mode === 'exam'}>
     <section className="field">
-      <SceneSlot data={data} locked={chart} />
+      <SceneSlot data={data} locked={chart || decision || leaving} finish={leaving ? finish : undefined} />
       {!folded && !reception && !chart && <Response data={data} />}
     </section>
-    <section className="dock" aria-label="操作欄">
+    {leaving ? <div className="leaving">
+      <h1 tabIndex={-1}>患者さんが退室しています</h1>
+      <button onClick={finish}>飛ばす<Icon name="next" /></button>
+    </div> : !decision && <section className="dock" aria-label="操作欄">
       <div className="dock-head">
         <h1 ref={heading} tabIndex={-1}>{chart ? 'カルテ（SOAP）' : title}</h1>
         {reception ? <span className="case-id">症例 {cases.indexOf(data) + 1}</span>
@@ -103,6 +109,6 @@ export function Visit({ data }: CaseProps) {
         {!reception && mode !== 'chart' && <Modes />}
         {reception ? <Reception data={data} /> : mode === 'chart' ? <Chart data={data} /> : <Actions data={data} />}
       </div>
-    </section>
+    </section>}
   </div>
 }
