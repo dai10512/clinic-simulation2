@@ -1,0 +1,76 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useGame } from '../application/gameStore'
+import { Steps } from './Steps'
+import { DEV_BADGE, DISCLAIMER } from '../application/notices'
+import { getGuide, useShortcuts } from './game'
+import { Icon } from './Icon'
+import { Title } from './Title'
+import { Visit } from './Visit'
+import { Chart } from './Chart'
+import { Decision, Result } from './Review'
+import { Modal } from './Modal'
+
+export function App() {
+  const game = useGame()
+  const { phase, mode, caseData: data } = game
+  const [help, setHelp] = useState(false)
+  const showHelp = help || (phase === 'room' && !game.onboardingSeen)
+  const content = useRef<HTMLElement>(null)
+  const screen = phase === 'room' ? mode : phase
+  const guide = getGuide(game)
+  // 未完了の項目を案内しながら、現在地は開いている画面に合わせる。
+  const current = phase === 'room' ? { interview: 1, exam: 2, chart: 3 }[mode] : guide.current
+  // 採点前の最高点を保持し、同点での再挑戦と区別する。
+  const [previous, setPrevious] = useState<number>()
+  useLayoutEffect(() => useGame.subscribe((state, before) => {
+    if (state.phase === 'result' && before.phase !== 'result' && state.caseData) {
+      setPrevious(before.bestScores[state.caseData.id]?.score)
+    }
+  }), [])
+  useLayoutEffect(() => {
+    const main = content.current
+    if (!main) return
+    main.scrollTop = 0
+    main.querySelector('h1')?.focus({ preventScroll: true })
+  }, [screen, data])
+  useShortcuts()
+
+  function closeHelp() {
+    setHelp(false)
+    if (phase === 'room') game.dismissOnboarding()
+  }
+
+  let page: ReactNode = <Title next={guide.next} />
+  if (data) {
+    if (phase === 'result') page = <Result data={data} previous={previous} />
+    else if (phase === 'decision') page = <Decision data={data} />
+    else if (screen === 'chart') page = <Chart data={data} />
+    else page = <Visit data={data} />
+  }
+
+  return <>
+    <header>
+      <div className="wrap masthead">
+        <div className="brand"><img src="./favicon.svg" width="34" height="34" alt="" />脳神経内科クリニック（架空）</div>
+        <span className="dev-badge">{DEV_BADGE}</span>
+        <button className="help" onClick={() => setHelp(true)} aria-label="操作ガイド">
+          <Icon name="help" /><span>操作ガイド</span>
+        </button>
+      </div>
+    </header>
+    {phase !== 'title' && <div className="progress">
+      <div className="wrap">
+        <Steps current={current} />
+        <p aria-live="polite"><Icon name="next" size={17} />{guide.next}</p>
+      </div>
+    </div>}
+    <main ref={content} className={phase}>{page}</main>
+    <footer><Icon name="info" size={16} />{DISCLAIMER}</footer>
+    {showHelp && <Modal title="操作ガイド" close={closeHelp}>
+      <p>「問診」と「診察」の項目を選ぶと、返答や所見がメモに残ります。数字キーでも選べます。</p>
+      <p>カルテでは、メモを S と O に振り分けます。問診・診察・カルテはいつでも行き来できます。</p>
+      <p>判断では数字で A、Z・X・C・V・B・N で P を選び、Enter で答え合わせができます。</p>
+      <button className="primary" onClick={closeHelp}>閉じる</button>
+    </Modal>}
+  </>
+}

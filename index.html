@@ -3,17 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/index.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>クリニック診察シミュレーション（学習用）</title>
   </head>
   <body>
     <div id="root">
-      <main class="startup-message">
+      <main class="startup">
+        <img src="/favicon.svg" width="44" height="44" alt="" />
         <h1>クリニック診察シミュレーション</h1>
-        <p class="dev-badge">開発版（サンプル）</p>
-        <p>学習用の簡略化で、医療行為の判断には使わないでください</p>
+        <span class="dev-badge">開発版（サンプル）</span>
+        <p role="status">読み込み中…</p>
         <noscript><p>遊ぶには JavaScript を有効にしてください。</p></noscript>
       </main>
+      <footer>学習用の簡略化で、医療行為の判断には使わないでください</footer>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
