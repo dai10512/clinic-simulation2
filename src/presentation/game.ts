@@ -40,6 +40,7 @@ export function useShortcuts() {
       const index = numberedOptionIndex(event)
       if (phase === 'room') {
         if (mode === 'chart' && event.key === 'Escape') game.setMode('interview')
+        else if (document.querySelector('.visit[data-moving="true"]')) return
         else if (index !== null && mode === 'interview' && data.history[index]) game.ask(data.history[index].id)
         else if (index !== null && mode === 'exam' && data.exams[index]) game.examine(data.exams[index].id)
         else return

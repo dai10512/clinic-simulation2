@@ -22,6 +22,7 @@ export class Model {
   roof = new Group()
   panel = new Group()
   seat = new Group()
+  computer = new Group()
   switchPlate = new Group()
   occupied = new Group()
   blocks: Block[] = []
@@ -33,7 +34,7 @@ export class Model {
   private origin = new Object3D()
 
   constructor() {
-    this.main.add(this.roof, this.panel, this.seat, this.switchPlate, this.occupied)
+    this.main.add(this.roof, this.panel, this.seat, this.computer, this.switchPlate, this.occupied)
     this.occupied.visible = false
   }
 

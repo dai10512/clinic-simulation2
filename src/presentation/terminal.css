@@ -1,0 +1,131 @@
+/* 四隅の射影に合わせる。文字と操作対象は拡縮しない。 */
+.tally progress, .chart + .actions kbd { display: none; }
+.terminal {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--base);
+  color: var(--ink);
+  line-height: 1.5;
+  --radius: 5px;
+}
+.terminal .dock-head {
+  padding: 6px 10px 6px 16px;
+  gap: var(--s2);
+  background: var(--ink);
+  color: var(--paper);
+  white-space: nowrap;
+}
+.terminal h1 { font-size: 17px; }
+.terminal .dock-head > svg { color: var(--soft); }
+.patient-record {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: var(--s2);
+  padding-left: var(--s4);
+  border-left: 1px solid #ffffff55;
+  font-size: 14px;
+}
+.patient-record strong { font-size: 16px; }
+.terminal .modes { background: transparent; padding: 0; width: min(33%, 330px); }
+.terminal .modes button, .terminal .fold {
+  min-height: 36px;
+  padding: 4px;
+  color: white;
+  font-size: 14px;
+  border-color: #ffffff42;
+  background: #ffffff10;
+}
+.terminal .fold { width: 36px; }
+.terminal .fold svg { transform: rotate(90deg); }
+.terminal .modes button[aria-pressed="true"], .terminal .dock-head button:hover {
+  background: var(--soft);
+  color: var(--deep);
+}
+.terminal .dock-head button:focus-visible { outline-color: white; }
+.terminal #visit-panel, .terminal .sheet { flex: 1; min-height: 0; }
+.terminal .sheet {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.terminal .sheet > :not(dialog) { margin: 0; }
+.terminal .tally {
+  flex: none;
+  gap: var(--s4);
+  padding: 2px var(--s4);
+  border-top: 0;
+  background: var(--soft);
+}
+.terminal .tally progress {
+  display: block;
+  height: 8px;
+  width: 18%;
+  margin-right: auto;
+  accent-color: var(--primary);
+}
+.terminal .sheet button { min-height: 34px; padding-block: 4px; font-size: 14px; }
+.terminal .chart {
+  flex: 1;
+  min-height: 0;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  grid-template-columns: 1.04fr 1fr;
+  grid-template-rows: minmax(0, 1fr);
+}
+.terminal .chart section {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  padding: 0 var(--s3) var(--s2);
+  border: 1px solid var(--line);
+  scroll-padding-block: 46px 6px;
+}
+.terminal .chart section[data-over="true"] { background: var(--soft); }
+.terminal .bins { grid-template-rows: 1fr 1fr auto; min-height: 0; gap: var(--s2); }
+.terminal .sheet h2 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 38px;
+  margin: 0 -12px 6px;
+  padding: 5px var(--s3);
+  color: var(--deep);
+  font-size: 15px;
+  background: var(--soft);
+  border-bottom: 1px solid var(--line);
+}
+.terminal .notes h2 { color: var(--ink); background: var(--base); }
+.terminal .notes p { margin-bottom: 6px; }
+.terminal .letter { width: 25px; height: 25px; border-radius: var(--radius); }
+.terminal .note { padding-block: 4px; gap: 5px; }
+.terminal .note button { width: 38px; }
+.terminal .placed { padding: 0; margin: 0; }
+.terminal .placed + .placed { border-top: 1px solid var(--line); }
+.terminal .sheet > .actions {
+  flex: none;
+  padding: 8px var(--s4);
+  background: var(--paper);
+}
+.terminal .actions button { min-height: 38px; }
+.terminal .actions kbd {
+  display: inline-block;
+  font: 600 12px/1.5 var(--font);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  padding-inline: 5px;
+  border-radius: 4px;
+}
+.terminal dialog { border-radius: var(--radius); }
+.terminal dialog h2 { position: static; margin: 0; background: transparent; padding: 0 0 8px; }
+@container (max-width: 865px) {
+  .terminal .dock-head { padding-inline: 10px; gap: 6px; }
+  .terminal .dock-head > svg, .terminal .modes svg, .terminal .note > svg { display: none; }
+  .terminal .chart { padding: 8px; gap: 8px; font-size: 14px; }
+  .patient-record { padding-left: 8px; margin-left: 0; }
+  .patient-record strong { font-size: 14px; }
+}

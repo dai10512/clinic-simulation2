@@ -44,7 +44,9 @@ function phone(m: Model) {
 
 export function workstation(m: Model) {
   // モニターの台はそのまま、正面と入力機器を窓側の医師へ向ける。
-  m.at(-2.042, -2.348, 1.98, () => monitor(m, 0, .774, 0))
+  m.computer.position.set(-2.042, .774, -2.348)
+  m.computer.rotation.y = 1.98
+  m.part(m.computer, () => monitor(m, 0, 0, 0, 0, true))
   m.at(-1.86, -1.79, 2.22, () => phone(m))
   m.at(-2.37, -1.85, 2.24, () => clock(m, 0, .89, 0, .232))
   m.at(-2.115, -1.56, half, () => {

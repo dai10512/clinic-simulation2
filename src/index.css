@@ -2,6 +2,7 @@
 @import './presentation/hud.css';
 @import './presentation/visit.css';
 @import './presentation/sheet.css';
+@import './presentation/terminal.css';
 
 :root {
   --font: "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", Meiryo, system-ui, sans-serif;

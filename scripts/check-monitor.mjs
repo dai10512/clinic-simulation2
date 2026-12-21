@@ -1,0 +1,121 @@
+// Node 24。描画なしで実際のモニターの面とカルテの四隅を照合する。
+import assert from 'node:assert/strict'
+import { Matrix4, PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three'
+import { createClinic } from '../src/presentation/scene/world.ts'
+import { MonitorView } from '../src/presentation/scene/monitorView.ts'
+import { door, chair } from '../src/presentation/scene/motion.ts'
+import { Navigation } from '../src/presentation/scene/navigation.ts'
+import { interaction } from '../src/presentation/scene/interaction.ts'
+
+globalThis.matchMedia = () => ({ matches: false })
+// 材質の作成時だけ必要なキャンバスの代役。色や文字の見た目は検査しない。
+globalThis.document = {
+  createElement() {
+    const gradient = { addColorStop() {} }
+    return {
+      getContext() {
+        return {
+          canvas: this, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, fill() {}, ellipse() {}, arc() {}, fillText() {},
+          createLinearGradient: () => gradient, createRadialGradient: () => gradient,
+        }
+      },
+    }
+  },
+}
+const clinic = createClinic()
+const { model } = clinic
+model.bake()
+model.main.updateMatrixWorld()
+const nav = new Navigation(clinic, () => {})
+nav.start(false, false)
+const camera = new PerspectiveCamera(63, 1, .035, 160)
+const monitor = new MonitorView(model.computer)
+const display = model.computer.children.find(mesh => mesh.geometry.type === 'PlaneGeometry')
+const matrix = new Matrix4()
+display.getMatrixAt(0, matrix)
+matrix.premultiply(display.matrixWorld)
+const center = new Vector3().setFromMatrixPosition(matrix)
+const ray = new Raycaster()
+let view = 'room'
+let calls = 0
+const actions = interaction(nav, camera, () => calls++)
+
+for (const [width, height, top, bottom] of [
+  [1280, 800, 89, 30], [900, 600, 79, 24], [1024, 768, 79, 24], [1920, 1080, 89, 30], [900, 1200, 79, 24],
+]) {
+  const canvas = { width, height, left: 0, top: 0 }
+  const area = { width, height: height - top - bottom, left: 0, top }
+  function frame(active, reduced = false) {
+    camera.setViewOffset(width * .65, area.height - 40, -20, -top - 20, width, height)
+    nav.frame(camera, 1 / 60)
+    monitor.frame(camera, canvas, area, 1 / 60, active, reduced, state => { view = state })
+    camera.updateMatrixWorld()
+  }
+
+  frame(false)
+  const initial = camera.matrixWorld.clone()
+  const coords = center.clone().project(camera)
+  // 受付中には押せない。入室後はクリックと照準のどちらでも開ける。
+  calls = 0
+  actions.click(coords.x, coords.y)
+  assert.equal(calls, 0)
+  nav.people = { arrival: { called: true }, exam: {} }
+  actions.click(coords.x, coords.y)
+  assert.equal(calls, 1)
+  if (width === 1280) {
+    nav.aim()
+    assert.equal(nav.target, 'カルテを開く')
+    actions.key()
+    assert.equal(calls, 2)
+    nav.setLocked(true)
+    nav.aim()
+    assert.equal(nav.target, undefined)
+    nav.setLocked(false)
+  }
+  nav.people = undefined
+  for (let i = 0; i < 6; i++) frame(true)
+  assert.equal(view, 'moving')
+  for (let i = 0; i < 10; i++) frame(false)
+  assert.equal(view, 'room')
+  assert.deepEqual(camera.matrixWorld, initial)
+  for (let i = 0; i < 32; i++) frame(true)
+  assert.ok(view.top > top && view.left > 0 && view.left + view.width < width && view.top + view.height < height - bottom)
+  for (const x of [-.5, .5]) for (const y of [-.5, .5]) {
+    const p = new Vector3(x, y, 0).applyMatrix4(matrix).project(camera)
+    assert.ok(Math.abs((1 + p.x) * width / 2 - view.left - (x + .5) * view.width) < .501)
+    assert.ok(Math.abs((1 - p.y) * height / 2 - view.top - (.5 - y) * view.height) < .501)
+    ray.setFromCamera(new Vector2(p.x * .999, p.y * .999), camera)
+    const hit = ray.intersectObject(model.main).find(h => h.object.parent.visible)
+    assert.ok(hit.object === display, 'モニターの手前に遮る物があります')
+  }
+  console.log(width, height, view)
+  frame(false, true)
+  assert.equal(view, 'room')
+  frame(true, true)
+  assert.equal(typeof view, 'object')
+  frame(false, true)
+}
+// 開閉と着席は同じ照準を共有し、遠くからは反応しない。
+function aim(x, y, z) {
+  camera.clearViewOffset()
+  camera.lookAt(x, y, z)
+  camera.updateMatrixWorld()
+  model.main.updateMatrixWorld()
+  nav.aim()
+  return nav.target
+}
+assert.equal(aim(door.x, 1.1, door.z), null)
+nav.visit('ドア')
+nav.frame(camera, 1 / 60)
+assert.equal(aim(door.x, 1.1, door.z), 'ドアを開ける')
+actions.key()
+for (let i = 0; i < 30; i++) nav.frame(camera, 1 / 60)
+assert.equal(aim(door.x - .81, 1.29, door.z + .14), 'ドアを閉める')
+nav.visit('医師席')
+nav.toggleSeat()
+for (let i = 0; i < 60; i++) nav.frame(camera, 1 / 60)
+assert.equal(aim(chair.x, .79, chair.z - .23), '座る')
+actions.key()
+assert.ok(nav.sitting)
+model.dispose()
+console.log('照準・クリック・寄せ引き・四隅の射影を確認')

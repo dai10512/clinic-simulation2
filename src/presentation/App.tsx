@@ -80,11 +80,11 @@ export function App() {
     <main ref={content} className={leaving ? 'room' : phase}>{page}</main>
     <footer className={visiting ? 'hud-footer' : undefined}><Icon name="info" size={16} />{DISCLAIMER}</footer>
     {showHelp && <Modal title="操作ガイド" close={closeHelp}>
-      <p>ドラッグで見回し、W・A・S・D、矢印キーか左下のスティックで歩きます。E・スペースで立つ／座るを切り替えます。</p>
-      <p>丸い印の付いた医師の椅子やドアのボタンは、クリックやタップで操作できます。</p>
+      <p>ドラッグで見回し、W・A・S・D、矢印キーか左下のスティックで歩きます。スペースで立つ／座るを切り替えます。</p>
+      <p>中央の点を椅子・ドア・モニターに合わせ、案内が出たら E を押します。丸い印のクリックやタップでも使えます。</p>
       <p>「全体」ではドラッグで回し、右ドラッグで移動、ホイールで拡大できます。タッチでは2本指で移動・拡大できます。</p>
       <p>「問診」と「診察」の項目を選ぶと、返答や所見がメモに残ります。数字キーでも選べます。</p>
-      <p>カルテでは、メモを S と O に振り分けます。問診・診察・カルテはいつでも行き来できます。</p>
+      <p>カルテでは、メモを S と O に振り分けます。問診・診察・カルテはいつでも行き来できます。Esc でカルテを閉じます。</p>
       <p>判断では数字で A、Z・X・C・V・B・N で P を選び、Enter で答え合わせができます。</p>
       <button className="primary" onClick={closeHelp}>閉じる</button>
     </Modal>}

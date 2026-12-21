@@ -1,12 +1,12 @@
 /* 画面の上下に重ねる案内。中央の空きはドラッグできる。 */
 .hud-header, .hud-footer {
   z-index: 2;
-  background: #fffffff2;
+  background: #ffffffed;
   box-shadow: var(--shadow);
 }
 .hud-header .masthead {
   width: 100%;
-  min-height: 54px;
+  min-height: 48px;
   padding-inline: var(--s5);
   gap: var(--s3);
 }
@@ -14,7 +14,13 @@
 .hud-header .brand img { width: 28px; height: 28px; }
 .hud-header .steps { margin: auto; }
 .hud-header .steps li + li::before { width: clamp(8px, 1.2vw, 24px); }
-.hud-header .help { margin: 0; }
+.hud-header .help { margin: 0; min-height: 38px; }
+.hud-header .steps [aria-current] {
+  text-decoration: none;
+  padding: 3px 8px 3px 0;
+  background: linear-gradient(to left, var(--soft), transparent);
+  border-radius: 0 6px 6px 0;
+}
 .hud-guide {
   z-index: 1;
   display: flex;
@@ -22,11 +28,12 @@
   align-self: center;
   gap: 6px;
   max-width: calc(100% - 16px);
-  margin-top: var(--s3);
-  padding: 7px var(--s4);
-  border-radius: 20px;
+  margin-top: var(--s2);
+  padding: 6px var(--s3);
+  border-radius: 5px;
+  border-left: 3px solid #92ebd1;
   color: white;
-  background: #103f3ee8;
+  background: #18383bf2;
   box-shadow: var(--shadow);
   font-size: 14px;
   font-weight: 600;
@@ -56,7 +63,7 @@
   .hud-header .steps { order: 1; width: 100%; justify-content: space-between; }
   .hud-header .steps li { flex-direction: row; gap: 2px; }
   .hud-header .steps li + li::before { display: none; }
-  .hud-header .steps [aria-current] { text-underline-offset: 3px; }
+  .hud-header .steps [aria-current] { padding: 0; }
 }
 @media (max-width: 360px) {
   .hud-header .brand img { display: none; }

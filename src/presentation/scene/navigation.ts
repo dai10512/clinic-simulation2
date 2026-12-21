@@ -1,5 +1,6 @@
 import { MathUtils, type PerspectiveCamera } from 'three'
 import type { Animation } from '../../domain/case.ts'
+import type { Action } from './interaction.ts'
 import { examView } from './examView.ts'
 import { chair, door, move, nearDoor, views, type View } from './motion.ts'
 import type { People } from './people/people.ts'
@@ -15,6 +16,7 @@ export type Display = {
   close: boolean
   open: boolean
   canClose: boolean
+  target?: Action | null
 }
 export class Navigation {
   clinic: Clinic
@@ -27,6 +29,8 @@ export class Navigation {
   stickX = 0
   stickY = 0
   resetPointer = () => {}
+  aim = () => {}
+  target?: Action | null
   reduced = matchMedia('(prefers-reduced-motion: reduce)')
   locked = false
   overhead = false
@@ -55,9 +59,23 @@ export class Navigation {
   private notify() {
     this.update({
       overhead: this.overhead, roof: this.roof, sitting: this.sitting,
-      close: this.close, open: this.opened, canClose: this.canClose,
+      close: this.close, open: this.opened, canClose: this.canClose, target: this.target,
     })
     this.wake()
+  }
+
+  get canAim() {
+    return !this.overhead && !this.locked && !(this.following && this.people?.arrival.entering) && !this.people?.exam.focusing
+  }
+
+  get doorAction() {
+    return !this.opened ? 'ドアを開ける' : this.canClose ? 'ドアを閉める' : null
+  }
+
+  indicate(target?: Action | null) {
+    if (target === this.target) return
+    this.target = target
+    this.notify()
   }
 
   setLocked(locked: boolean) {

@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useEffect } from 'react'
 import type { CaseProps } from '../game'
+import type { MonitorProps } from './monitorView'
 import { Portrait } from '../Portrait'
 
 const ClinicScene = lazy(() => import('./ClinicScene'))
@@ -9,11 +10,15 @@ function SkipExit({ finish }: { finish: () => void }) {
   return null
 }
 
-export class SceneSlot extends Component<CaseProps & { locked: boolean; finish?: () => void }> {
+export class SceneSlot extends Component<CaseProps & MonitorProps & { failed: () => void; locked: boolean; finish?: () => void }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+
+  componentDidCatch() {
+    this.props.failed()
   }
 
   render() {
@@ -23,6 +28,9 @@ export class SceneSlot extends Component<CaseProps & { locked: boolean; finish?:
       {this.state.failed && <p className="scene-error" role="alert">3Dを表示できません。メニューから診察を続けられます。</p>}
     </div>
     if (this.state.failed) return placeholder
-    return <Suspense fallback={placeholder}><ClinicScene locked={this.props.locked} finish={this.props.finish} /></Suspense>
+    const { locked, finish, chart, project, onView, openChart } = this.props
+    return <Suspense fallback={placeholder}>
+      <ClinicScene locked={locked} finish={finish} chart={chart} project={project} onView={onView} openChart={openChart} />
+    </Suspense>
   }
 }

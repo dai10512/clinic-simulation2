@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useGame } from '../application/gameStore'
 import type { CaseProps } from './game'
 import { SceneSlot } from './scene/SceneSlot'
+import { useMonitor } from './useMonitor'
 import { Chart } from './Chart'
 import { Icon } from './Icon'
 import { Portrait } from './Portrait'
@@ -73,7 +74,15 @@ export function Visit({ data, finish }: CaseProps & { finish: () => void }) {
   const reception = phase === 'reception'
   const leaving = phase === 'result'
   const decision = phase === 'decision'
-  const chart = mode === 'chart' && !folded
+  const chart = mode === 'chart' && !folded && !leaving
+  const { moving, rect, scene } = useMonitor(chart)
+  const openChart = useCallback(() => {
+    if (useGame.getState().phase !== 'room') return
+    setFolded(false)
+    useGame.getState().setMode('chart')
+  }, [])
+  const dialogue = !chart && !folded && !reception
+  const panel = rect ? 'terminal' : dialogue ? 'dock dialogue' : 'dock'
   const title = reception ? '受付' : { interview: '問診', exam: '診察', chart: 'カルテ' }[mode]
 
   // たたんだまま数字キーで選んだときも、返答・所見を読めるようにする。
@@ -81,24 +90,28 @@ export function Visit({ data, finish }: CaseProps & { finish: () => void }) {
     if (state.mode !== before.mode || state.feedbackVersion !== before.feedbackVersion) setFolded(false)
   }), [])
   useLayoutEffect(() => {
-    if (!folded) heading.current?.focus({ preventScroll: true })
-  }, [folded])
+    if (moving || decision || leaving || document.querySelector('dialog[open]')) return
+    const target = folded ? heading.current?.parentElement?.querySelector('button.fold') : heading.current
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+  }, [folded, moving, decision, leaving, title])
 
-  return <div className="visit" hidden={decision} data-folded={folded || leaving} data-chart={chart && !leaving}
-    data-exam={mode === 'exam'}>
+  return <div className="visit" hidden={decision} data-folded={folded || leaving} data-chart={chart}
+    data-moving={moving && !decision} data-pc={scene.project} data-exam={mode === 'exam'}>
     <section className="field">
-      <SceneSlot data={data} locked={chart || decision || leaving} finish={leaving ? finish : undefined} />
-      {!folded && !reception && !chart && <Response data={data} />}
+      <SceneSlot data={data} {...scene} openChart={openChart} locked={chart || moving || decision || leaving} finish={leaving ? finish : undefined} />
+      {dialogue && !moving && !leaving && <Response data={data} />}
     </section>
     {leaving ? <div className="leaving">
       <h1 tabIndex={-1}>患者さんが退室しています</h1>
       <button onClick={finish}>飛ばす<Icon name="next" /></button>
-    </div> : !decision && <section className="dock" aria-label="操作欄">
+    </div> : !decision && !moving && <section className={panel} style={rect} aria-label="操作欄">
       <div className="dock-head">
+        {rect && <Icon name="chart" size={21} />}
         <h1 ref={heading} tabIndex={-1}>{chart ? 'カルテ（SOAP）' : title}</h1>
         {reception ? <span className="case-id">症例 {cases.indexOf(data) + 1}</span>
           : mode === 'interview' ? <b>質問済み {askedHistory.length} / {data.history.length}</b>
           : mode === 'exam' && <b>診察済み {doneExams.length} / {data.exams.length}</b>}
+        {rect && <div className="patient-record"><strong>{data.patient.name}</strong>{data.patient.age}歳 {data.patient.sex}</div>}
         {chart && <Modes />}
         <button className="fold" aria-expanded={!folded} aria-controls="visit-panel"
           aria-label={folded ? '操作欄を開く' : '操作欄をたたむ'} onClick={() => setFolded(!folded)}>

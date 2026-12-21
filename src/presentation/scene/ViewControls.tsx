@@ -40,7 +40,7 @@ function Stick({ nav }: { nav: Navigation }) {
 }
 
 export function ViewControls({ nav, display }: { nav: Navigation; display: Display }) {
-  const { overhead, roof, sitting, close, open, canClose } = display
+  const { overhead, roof, sitting, close, open, canClose, target } = display
   return <>
     <div className="view-switch">
       {overhead ? <>
@@ -58,6 +58,8 @@ export function ViewControls({ nav, display }: { nav: Navigation; display: Displ
         </button>
       </>}
     </div>
+    {!overhead && target !== undefined && <div className="reticle" data-active={!!target} aria-hidden="true" />}
+    {target && <div className="use-hint" aria-hidden="true"><kbd>E</kbd>{target}</div>}
     {!overhead && <Stick nav={nav} />}
   </>
 }

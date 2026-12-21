@@ -88,6 +88,25 @@ function grain(ctx: Paint, kind: string) {
 
 export function finish(kind: string) {
   if (kind === 'light') return new MeshBasicMaterial()
+  if (kind === 'desktop') {
+    const map = draw(1052, 600, ctx => {
+      const wash = ctx.createLinearGradient(0, 0, 1052, 600)
+      wash.addColorStop(0, '#18383b')
+      wash.addColorStop(1, '#076e64')
+      ctx.fillStyle = wash
+      ctx.fillRect(0, 0, 1052, 600)
+      for (const r of [72, 60, 24]) {
+        ctx.fillStyle = r === 60 ? '#076e64' : '#ffffff'
+        ctx.beginPath()
+        ctx.arc(526, 246, r, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.textAlign = 'center'
+      ctx.font = 'bold 60px sans-serif'
+      ctx.fillText('電子カルテ', 526, 420)
+    })
+    return new MeshBasicMaterial({ map })
+  }
   if (kind === 'mark') {
     const map = draw(128, 128, ctx => {
       for (const r of [62, 53, 21]) {

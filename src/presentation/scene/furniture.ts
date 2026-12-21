@@ -108,11 +108,13 @@ export function seat(m: Model, x: number, z: number, angle = 0, doctor = false) 
   })
 }
 
-export function monitor(m: Model, x: number, y: number, z: number, offset = 0) {
+export const screen = { height: .349, width: .612, rise: .348, front: .058 }
+
+export function monitor(m: Model, x: number, y: number, z: number, offset = 0, interactive = false) {
   m.soft(x, y + .014, z, .241, .028, .17, steel)
   m.box(x, y + .145, z, .063, .246, .048, ink)
   m.soft(x, y + .343, z + .03, .647, .394, .053, ink, .018)
-  m.face(x, y + .348, z + .058, .612, .349, 'art')
+  m.face(x, y + screen.rise, z + screen.front, screen.width, screen.height, interactive ? 'desktop' : 'art')
   x += offset
   m.box(x, y + .014, z + .283, .413, .028, .141, ink)
   for (let i = 0; i < 14; i++) for (let j = 0; j < 5; j++) {

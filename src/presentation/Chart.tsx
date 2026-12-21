@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type DragEvent } from 'react'
 import { useGame } from '../application/gameStore'
 import { memo, sectionKeys, sections, type CaseProps } from './game'
 import { Icon } from './Icon'
@@ -16,6 +16,14 @@ export function Chart({ data }: CaseProps) {
   const sorted = soapS.length + soapO.length
   const left = ids.length - sorted
   const next = ids.find(id => !soapS.includes(id) && !soapO.includes(id))
+
+  const bins = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    // モニターでは S・O が個別にスクロールする。追加したメモを欄内に収める。
+    const item = bins.current?.querySelector<HTMLElement>('.flash')
+    const area = item?.parentElement
+    if (item && area && area.scrollHeight > area.clientHeight) area.scrollTop = area.scrollHeight
+  }, [flash])
 
   function draggable(id: string) {
     return {
@@ -52,6 +60,7 @@ export function Chart({ data }: CaseProps) {
   return <article className="sheet">
     <div className="row tally">
       <b aria-live="polite">振り分け済み {sorted} / 全部 {ids.length}</b>
+      <progress aria-hidden="true" value={sorted} max={ids.length || 1} />
       <button className="quiet" disabled={!game.lastPlacement} onClick={game.undoPlacement}><Icon name="undo" size={17}/>1手戻す</button>
     </div>
     <div className="pair chart">
@@ -67,7 +76,7 @@ export function Chart({ data }: CaseProps) {
             onClick={() => toggleSoap(key, id)}>{key}</button>)}
         </div>)}
       </section>
-      <div className="bins">
+      <div className="bins" ref={bins}>
         {sectionKeys.map(key => {
           const placed = key === 'S' ? soapS : soapO
           return <section key={key} {...target(key)}>
@@ -84,7 +93,7 @@ export function Chart({ data }: CaseProps) {
       </div>
     </div>
     <div className="actions">
-      <button onClick={() => setMode('interview')}><Icon name="back" size={17}/>診察室に戻る</button>
+      <button onClick={() => setMode('interview')}><Icon name="back" size={17}/>診察室に戻る<kbd aria-hidden="true">Esc</kbd></button>
       <button className="primary" onClick={() => left ? setConfirm(true) : goDecision()}>判断へ進む<Icon name="next" size={17}/></button>
     </div>
     {!game.tutorialSeen && <Modal title="カルテの書き方" close={game.dismissTutorial}>
