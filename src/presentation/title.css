@@ -33,7 +33,7 @@ button.case {
 .case .case-id { letter-spacing: .04em; font-size: 14px; }
 .portrait { border-radius: 50%; }
 .case .portrait { width: 88px; justify-self: center; }
-.case-text { display: grid; align-self: start; gap: 6px; font-size: 14px; color: var(--muted); }
+.case-text { display: grid; align-self: start; gap: 6px; font-size: 14px; color: var(--muted); text-wrap: balance; }
 .case-text strong { color: var(--ink); font-size: clamp(16px, 1.48vw, 20px); line-height: 1.45; text-wrap: balance; }
 .case-bottom { border-top: 1px solid var(--line); margin-top: 6px; padding-block: var(--s4); font-size: 14px; }
 .case-bottom b, .case-bottom .best { color: var(--primary); }

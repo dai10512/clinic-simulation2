@@ -21,6 +21,8 @@
 .note .tag { margin-right: var(--s2); padding: 1px 6px; }
 .note button { width: 44px; padding: 0; }
 .note button[aria-pressed="true"] { background: var(--primary); color: white; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+/* 押した S・O の上にマウスが残っても、白い字が薄い地に埋もれないようにする */
+@media (hover: hover) { .note button[aria-pressed="true"]:enabled:hover { background-color: var(--deep); } }
 .bins { display: grid; gap: var(--s3); align-content: start; }
 .bins section, .summary, .score { background: var(--base); padding: var(--s4); border-radius: var(--radius); }
 .bins section { min-height: 114px; }

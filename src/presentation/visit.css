@@ -28,7 +28,7 @@
 .scene .portrait {
   position: absolute;
   bottom: 0;
-  height: 90%;
+  height: 74%; /* 顔が画面いっぱいに迫らないよう、窓と部屋が見える大きさにとどめる */
   width: 95%;
   border-radius: 0;
 }
