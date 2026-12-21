@@ -22,6 +22,7 @@ export class Navigation {
   stickY = 0
   resetPointer = () => {}
   reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  locked = false
   overhead = false
   roof = false
   sitting = false
@@ -51,6 +52,11 @@ export class Navigation {
       close: this.close, open: this.opened, canClose: this.canClose,
     })
     this.wake()
+  }
+
+  setLocked(locked: boolean) {
+    this.locked = locked
+    if (locked) this.cancel()
   }
 
   cancel() {

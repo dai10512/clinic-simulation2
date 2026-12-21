@@ -4,7 +4,7 @@ import { Portrait } from '../Portrait'
 
 const ClinicScene = lazy(() => import('./ClinicScene'))
 
-export class SceneSlot extends Component<CaseProps> {
+export class SceneSlot extends Component<CaseProps & { locked: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {
@@ -18,6 +18,6 @@ export class SceneSlot extends Component<CaseProps> {
       {this.state.failed && <p className="scene-error" role="alert">3Dを表示できません。メニューから診察を続けられます。</p>}
     </div>
     if (this.state.failed) return placeholder
-    return <Suspense fallback={placeholder}><ClinicScene /></Suspense>
+    return <Suspense fallback={placeholder}><ClinicScene locked={this.props.locked} /></Suspense>
   }
 }

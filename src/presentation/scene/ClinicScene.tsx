@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from 'react'
+import { useCallback, useLayoutEffect, useState, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { PerspectiveCamera } from 'three'
 import { useGame } from '../../application/gameStore'
@@ -8,10 +8,10 @@ import { createClinic } from './world'
 import { ViewControls } from './ViewControls'
 import './scene.css'
 
-type StageProps = { nav: Navigation; fail: () => void; reception: boolean }
+type StageProps = { nav: Navigation; fail: () => void; reception: boolean; field: RefObject<HTMLDivElement | null> }
 
-function Stage({ nav, fail, reception }: StageProps) {
-  const { camera, gl, invalidate } = useThree()
+function Stage({ nav, fail, reception, field }: StageProps) {
+  const { camera, gl, invalidate, size } = useThree()
   const model = nav.clinic.model
   const small = matchMedia('(pointer: coarse)').matches
   useLayoutEffect(() => {
@@ -26,6 +26,21 @@ function Stage({ nav, fail, reception }: StageProps) {
   useLayoutEffect(() => {
     nav.visit(reception ? '受付' : '医師席')
   }, [nav, reception])
+  // 全画面に描きながら、操作欄の外に視線の中心を置く。
+  useLayoutEffect(() => {
+    const area = field.current
+    if (!area || !(camera instanceof PerspectiveCamera)) return
+    const frameView = () => {
+      const rect = area.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+      camera.setViewOffset(rect.width, rect.height, size.left - rect.left, size.top - rect.top, size.width, size.height)
+      invalidate()
+    }
+    const observer = new ResizeObserver(frameView)
+    observer.observe(area)
+    frameView()
+    return () => observer.disconnect()
+  }, [camera, field, invalidate, size])
   // 描画中の例外も外の境界に渡し、問診と診察を続けられるようにする。
   useFrame(({ scene, gl: renderer }, dt) => {
     try {
@@ -49,7 +64,8 @@ function Stage({ nav, fail, reception }: StageProps) {
   </>
 }
 
-export default function ClinicScene() {
+export default function ClinicScene({ locked }: { locked: boolean }) {
+  const field = useRef<HTMLDivElement>(null)
   const reception = useGame(game => game.phase === 'reception')
   const [failed, setFailed] = useState(false)
   const fail = useCallback(() => setFailed(true), [])
@@ -59,14 +75,15 @@ export default function ClinicScene() {
     clinic.model.bake()
     return new Navigation(clinic, update)
   })
+  useLayoutEffect(() => nav.setLocked(locked), [nav, locked])
   if (failed) throw new Error('3D の描画に失敗しました')
-  return <div className="scene space" role="group" aria-label="クリニックの3D表示">
+  return <div ref={field} inert={locked} className="scene space" role="group" aria-label="クリニックの3D表示">
     <div className="viewport">
       <Canvas frameloop="demand" shadows={{ autoUpdate: false }} flat dpr={[1, matchMedia('(pointer: coarse)').matches ? 1 : 1.6]}
         camera={{ near: .035, far: 160, fov: 63 }}>
-        <Stage nav={nav} fail={fail} reception={reception} />
+        <Stage nav={nav} fail={fail} reception={reception} field={field} />
       </Canvas>
     </div>
-    {display && <ViewControls nav={nav} display={display} />}
+    {!locked && display && <ViewControls nav={nav} display={display} />}
   </div>
 }

@@ -1,13 +1,15 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useGame } from '../application/gameStore'
 import type { CaseProps } from './game'
 import { SceneSlot } from './scene/SceneSlot'
+import { Chart } from './Chart'
 import { Icon } from './Icon'
+import { Portrait } from './Portrait'
 
 function Reception({ data }: CaseProps) {
-  const { cases, enterRoom, backToTitle } = useGame()
+  const { enterRoom, backToTitle } = useGame()
   const { patient } = data
-  return <div className="controls">
-    <div className="row"><h1 tabIndex={-1}>受付</h1><span className="case-id">症例 {cases.indexOf(data) + 1}</span></div>
+  return <div className="controls intake">
     <h2>{data.title}</h2>
     <dl>
       <dt>患者名</dt><dd>{patient.name}</dd>
@@ -19,7 +21,7 @@ function Reception({ data }: CaseProps) {
   </div>
 }
 
-export function Modes() {
+function Modes() {
   const { mode, setMode } = useGame()
   return <nav className="modes" aria-label="診察室の操作">
     <button aria-pressed={mode === 'interview'} onClick={() => setMode('interview')}><Icon name="chat"/>問診</button>
@@ -34,11 +36,6 @@ function Actions({ data }: CaseProps) {
   const items = interview ? data.history : data.exams
   const done = interview ? askedHistory : doneExams
   return <div className="controls">
-    <Modes />
-    <div className="row">
-      <h1 tabIndex={-1}>{interview ? '問診' : '診察'}</h1>
-      <b>{interview ? '質問済み' : '診察済み'} {done.length} / {items.length}</b>
-    </div>
     <div className="options">
       {items.map(({ id, label }, i) => <button key={id} className={done.includes(id) ? 'done' : ''}
         onClick={() => interview ? ask(id) : examine(id)}>
@@ -52,22 +49,60 @@ function Actions({ data }: CaseProps) {
   </div>
 }
 
-export function Visit({ data }: CaseProps) {
-  const { phase, mode, feedback, feedbackVersion } = useGame()
+function Response({ data }: CaseProps) {
+  const { feedback, feedbackVersion } = useGame()
   const { patient } = data
-  return <div className="wrap visit panel">
-    <section className="visual">
-      <SceneSlot data={data} />
-      {phase === 'room' && <div className="response">
-        <div className="patient">{patient.name}　{patient.age}歳 {patient.sex}</div>
-        <div aria-live="polite" aria-atomic="true">
-          {feedback ? <div key={feedbackVersion} className="speech">
-            <b>{feedback.kind === 'answer' ? '患者の返答' : '診察所見'}</b>
-            <p>{feedback.text}</p>
-          </div> : <p>主訴「{patient.chiefComplaint}」</p>}
-        </div>
-      </div>}
+  return <div className="response">
+    <Portrait data={data} />
+    <div>
+      <div className="patient">{patient.name}　{patient.age}歳 {patient.sex}</div>
+      <div aria-live="polite" aria-atomic="true">
+        {feedback ? <div key={feedbackVersion} className="speech">
+          <b>{feedback.kind === 'answer' ? '患者の返答' : '診察所見'}</b>
+          {feedback.text}
+        </div> : <p>主訴「{patient.chiefComplaint}」</p>}
+      </div>
+    </div>
+  </div>
+}
+
+export function Visit({ data }: CaseProps) {
+  const { phase, mode, cases, askedHistory, doneExams } = useGame()
+  const [folded, setFolded] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const reception = phase === 'reception'
+  const chart = mode === 'chart' && !folded
+  const title = reception ? '受付' : { interview: '問診', exam: '診察', chart: 'カルテ' }[mode]
+
+  // たたんだまま数字キーで選んだときも、返答・所見を読めるようにする。
+  useLayoutEffect(() => useGame.subscribe((state, before) => {
+    if (state.mode !== before.mode || state.feedbackVersion !== before.feedbackVersion) setFolded(false)
+  }), [])
+  useLayoutEffect(() => {
+    if (!folded) heading.current?.focus({ preventScroll: true })
+  }, [folded])
+
+  return <div className="visit" data-folded={folded} data-chart={chart}>
+    <section className="field">
+      <SceneSlot data={data} locked={chart} />
+      {!folded && !reception && !chart && <Response data={data} />}
     </section>
-    {phase === 'reception' ? <Reception data={data}/> : <Actions key={mode} data={data}/>}
+    <section className="dock" aria-label="操作欄">
+      <div className="dock-head">
+        <h1 ref={heading} tabIndex={-1}>{chart ? 'カルテ（SOAP）' : title}</h1>
+        {reception ? <span className="case-id">症例 {cases.indexOf(data) + 1}</span>
+          : mode === 'interview' ? <b>質問済み {askedHistory.length} / {data.history.length}</b>
+          : mode === 'exam' && <b>診察済み {doneExams.length} / {data.exams.length}</b>}
+        {chart && <Modes />}
+        <button className="fold" aria-expanded={!folded} aria-controls="visit-panel"
+          aria-label={folded ? '操作欄を開く' : '操作欄をたたむ'} onClick={() => setFolded(!folded)}>
+          <Icon name="chevron" size={18} />{folded && title}
+        </button>
+      </div>
+      <div id="visit-panel" key={title} hidden={folded}>
+        {!reception && mode !== 'chart' && <Modes />}
+        {reception ? <Reception data={data} /> : mode === 'chart' ? <Chart data={data} /> : <Actions data={data} />}
+      </div>
+    </section>
   </div>
 }

@@ -1,6 +1,5 @@
 .sheet { padding: var(--space); }
 .sheet > * + * { margin-top: var(--s5); }
-.sheet-title .modes { width: min(360px, 100%); }
 .sheet h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: 17px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s6); }
 .pair > *, .chart section { min-width: 0; }
@@ -51,5 +50,4 @@
   .score > p:last-child { margin-left: 0; }
   .sheet h2 { font-size: 16px; }
   .note > svg { display: none; }
-  .sheet-title .modes { width: 100%; }
 }

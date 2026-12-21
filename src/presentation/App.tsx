@@ -6,7 +6,6 @@ import { getGuide, useShortcuts } from './game'
 import { Icon } from './Icon'
 import { Title } from './Title'
 import { Visit } from './Visit'
-import { Chart } from './Chart'
 import { Decision, Result } from './Review'
 import { Modal } from './Modal'
 
@@ -17,6 +16,7 @@ export function App() {
   const showHelp = help || (phase === 'room' && !game.onboardingSeen)
   const content = useRef<HTMLElement>(null)
   const screen = phase === 'room' ? mode : phase
+  const visiting = phase === 'reception' || phase === 'room'
   const guide = getGuide(game)
   // 未完了の項目を案内しながら、現在地は開いている画面に合わせる。
   const current = phase === 'room' ? { interview: 1, exam: 2, chart: 3 }[mode] : guide.current
@@ -44,28 +44,30 @@ export function App() {
   if (data) {
     if (phase === 'result') page = <Result data={data} previous={previous} />
     else if (phase === 'decision') page = <Decision data={data} />
-    else if (screen === 'chart') page = <Chart data={data} />
     else page = <Visit data={data} />
   }
 
   return <>
-    <header>
+    <header className={visiting ? 'hud-header' : undefined}>
       <div className="wrap masthead">
         <div className="brand"><img src="./favicon.svg" width="34" height="34" alt="" />脳神経内科クリニック（架空）</div>
         <span className="dev-badge">{DEV_BADGE}</span>
+        {visiting && <Steps current={current} />}
         <button className="help" onClick={() => setHelp(true)} aria-label="操作ガイド">
           <Icon name="help" /><span>操作ガイド</span>
         </button>
       </div>
     </header>
-    {phase !== 'title' && <div className="progress">
+    {visiting ? <p className="hud-guide" aria-live="polite">
+      <Icon name="next" size={17} />{guide.next}
+    </p> : phase !== 'title' && <div className="progress">
       <div className="wrap">
         <Steps current={current} />
         <p aria-live="polite"><Icon name="next" size={17} />{guide.next}</p>
       </div>
     </div>}
     <main ref={content} className={phase}>{page}</main>
-    <footer><Icon name="info" size={16} />{DISCLAIMER}</footer>
+    <footer className={visiting ? 'hud-footer' : undefined}><Icon name="info" size={16} />{DISCLAIMER}</footer>
     {showHelp && <Modal title="操作ガイド" close={closeHelp}>
       <p>ドラッグで見回し、W・A・S・D、矢印キーか左下のスティックで歩きます。E・スペースで立つ／座るを切り替えます。</p>
       <p>丸い印の付いた医師の椅子やドアのボタンは、クリックやタップで操作できます。</p>

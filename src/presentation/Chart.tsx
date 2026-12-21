@@ -3,7 +3,6 @@ import { useGame } from '../application/gameStore'
 import { memo, sectionKeys, sections, type CaseProps } from './game'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
-import { Modes } from './Visit'
 
 type Section = keyof typeof sections
 const dragType = 'application/x-clinic-memo'
@@ -50,8 +49,7 @@ export function Chart({ data }: CaseProps) {
     }
   }
 
-  return <article className="wrap sheet panel">
-    <div className="row sheet-title"><h1 tabIndex={-1}>カルテ（SOAP）</h1><Modes /></div>
+  return <article className="sheet">
     <div className="row tally">
       <b aria-live="polite">振り分け済み {sorted} / 全部 {ids.length}</b>
       <button className="quiet" disabled={!game.lastPlacement} onClick={game.undoPlacement}><Icon name="undo" size={17}/>1手戻す</button>

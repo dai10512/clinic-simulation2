@@ -12,7 +12,7 @@ export function connect(nav: Navigation, canvas: HTMLCanvasElement, camera: Came
   const abort = new AbortController()
   const signal = abort.signal
   const keys = /^(Key[WASD]|Arrow(Left|Right|Up|Down))$/
-  const blocked = () => !!document.querySelector('dialog[open]')
+  const blocked = () => nav.locked || !!document.querySelector('dialog[open]')
   window.addEventListener('keydown', e => {
     if (nav.overhead || blocked() || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return
     const el = e.target

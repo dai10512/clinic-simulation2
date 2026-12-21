@@ -1,0 +1,64 @@
+/* 画面の上下に重ねる案内。中央の空きはドラッグできる。 */
+.hud-header, .hud-footer {
+  z-index: 2;
+  background: #fffffff2;
+  box-shadow: var(--shadow);
+}
+.hud-header .masthead {
+  width: 100%;
+  min-height: 54px;
+  padding-inline: var(--s5);
+  gap: var(--s3);
+}
+.hud-header .brand { font-size: 15px; gap: var(--s2); }
+.hud-header .brand img { width: 28px; height: 28px; }
+.hud-header .steps { margin: auto; }
+.hud-header .steps li + li::before { width: clamp(8px, 1.2vw, 24px); }
+.hud-header .help { margin: 0; }
+.hud-guide {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  margin-top: var(--s3);
+  padding: 7px var(--s4);
+  border-radius: 20px;
+  color: white;
+  background: #103f3ee8;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.hud-guide svg { color: #98ead5; }
+.hud-footer { min-height: 30px; padding: 4px 8px; font-size: 12px; text-align: center; }
+
+@media (max-width: 1130px), (max-height: 500px) {
+  .hud-header .masthead { padding-inline: 10px; min-height: 42px; gap: 6px; }
+  .hud-header .brand { gap: 5px; font-size: 13px; letter-spacing: 0; }
+  .hud-header .brand img { width: 24px; height: 24px; }
+  .hud-header .dev-badge { font-size: 11px; padding-inline: 4px; }
+  .hud-header .help { min-height: 38px; padding: 4px; }
+  .hud-header .help span { display: none; }
+  .hud-header .steps { font-size: 12px; }
+  .hud-header .steps span { width: 20px; height: 20px; font-size: 12px; }
+  .hud-header .steps li { gap: 4px; }
+  .hud-header .steps li + li::before { margin: 0 0 0 5px; width: 8px; }
+  .hud-guide { margin-top: 6px; padding: 5px 10px; }
+  .hud-footer { min-height: 24px; padding-block: 2px; gap: 4px; }
+}
+@media (max-width: 810px) {
+  .hud-header .masthead { flex-wrap: wrap; row-gap: 0; padding-bottom: 7px; }
+  .hud-header .help { margin-left: auto; }
+  .hud-header .steps { order: 1; width: 100%; justify-content: space-between; }
+  .hud-header .steps li { flex-direction: row; gap: 2px; }
+  .hud-header .steps li + li::before { display: none; }
+  .hud-header .steps [aria-current] { text-underline-offset: 3px; }
+}
+@media (max-width: 360px) {
+  .hud-header .brand img { display: none; }
+  .hud-header .steps li { flex-direction: column; }
+}
