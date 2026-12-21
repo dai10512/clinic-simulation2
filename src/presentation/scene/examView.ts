@@ -1,20 +1,20 @@
-import { MathUtils, Vector3, type PerspectiveCamera } from 'three'
-import { aisle, patientSeat } from './motion.ts'
+import { Vector3, type PerspectiveCamera } from 'three'
+import { aisle, chair, patientSeat } from './motion.ts'
 import type { People } from './people/people.ts'
 
 const target = new Vector3()
 
 // 診察専用の構図。医師の位置・向きは書き換えず、解除したフレームから元の視点を使う。
 export function examView(camera: PerspectiveCamera, people: People) {
-  const { exam, arrival } = people
+  const { exam } = people
   const { x, z } = patientSeat
   let height: number
   let width: number
   if (exam.onFoot) {
-    const center = MathUtils.clamp(arrival.body.x + .9, -.1, 1)
-    camera.position.set(center, 1.07, aisle.z - 2.3)
+    const center = (aisle.near + aisle.far) / 2
+    camera.position.set(chair.x + .095, 1.015, chair.z + .415)
     target.set(center, .9, aisle.z)
-    height = 2.24
+    height = 2.66
     width = 2.91
   } else {
     switch (exam.action) {

@@ -8,7 +8,7 @@ const { x: seatX, z: seatZ } = patientSeat
 const { near, far } = aisle
 const half = Math.PI / 2
 
-// 椅子の前で立ち、机とベッドの間を横切る。途中で選び直しても現在地から向きを変える。
+// 椅子の前で立ち、診察台の足側を往復する。途中で選び直しても現在地から向きを変える。
 export class Examination {
   private patient: Figure
   private arrival: Arrival

@@ -79,7 +79,7 @@ export function bed(m: Model, x: number, z: number) {
 }
 
 // 椅子はローカルの +z を向く。
-export function seat(m: Model, x: number, z: number, angle = 0, doctor = false) {
+export function seat(m: Model, x: number, z: number, angle = 0, doctor = false, active = false) {
   m.at(x, z, angle, () => {
     m.block(0, 0, doctor ? chair.w : .51, doctor ? chair.d : .53)
     const color = doctor ? ink : teal
@@ -95,8 +95,10 @@ export function seat(m: Model, x: number, z: number, angle = 0, doctor = false) 
       }
     }
     if (!doctor) return
-    m.mark(0, .792, -.18)
-    m.mark(0, .792, -.296, Math.PI)
+    if (active) {
+      m.mark(0, .792, -.18)
+      m.mark(0, .792, -.296, Math.PI)
+    }
     m.rod(0, .235, 0, .087, .361, steel)
     for (let i = 0; i < 5; i++) {
       const a = i * Math.PI * .4

@@ -47,11 +47,13 @@ export class Model {
   }
 
   at(x: number, z: number, angle: number, build: () => void) {
+    const parent = this.origin.matrix.clone()
     this.origin.position.set(x, 0, z)
     this.origin.rotation.y = angle
     this.origin.updateMatrix()
+    this.origin.matrix.premultiply(parent)
     build()
-    this.origin.matrix.identity()
+    this.origin.matrix.copy(parent)
   }
 
   private put(key: string, create: () => BufferGeometry, tint: string, surface: string,

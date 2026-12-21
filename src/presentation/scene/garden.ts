@@ -38,10 +38,10 @@ function car(m: Model, x: number, tint: string) {
   })
 }
 
-export function garden(m: Model) {
+function grounds(m: Model) {
   m.box(0, -.159, 0, 230, .281, 230, '#a3c487')
   m.box(0, -.071, 12.5, 23, .13, 13, '#8c9a9e', 'wall')
-  m.box(0, -.031, 6.848, 18.33, .061, 1.557, '#e7e2d5', 'tile')
+  m.box(0, -.031, 6.848, 16.99, .061, 1.557, '#e7e2d5', 'tile')
   m.box(-5.81, -.025, 12.96, 3.6, .048, 10.63, '#e7e2d5', 'tile')
   for (let i = 0; i < 5; i++) {
     m.box(-2.6 + i * 2.767, -.003, 10.194, .091, .005, 5.1, white)
@@ -53,7 +53,7 @@ export function garden(m: Model) {
   m.box(-5.8, 2.854, 7.235, 6.369, .172, 2.293, white)
   m.box(-5.8, 2.847, 8.39, 6.39, .151, .063, teal)
   m.label('脳神経内科クリニック（架空）', -5.8, 2.748, 8.435, 4.61, .476)
-  for (const x of [-8.418, -3.182]) {
+  for (const x of [-8.21, -3.182]) {
     m.block(x, 7.912, .186, .186)
     m.box(x, 1.384, 7.912, .186, 2.768, .186, white)
     for (let i = -2; i <= 2; i++) m.oak(x + i * .109, 1.376, 6.15, .079, 2.752, .12)
@@ -61,7 +61,11 @@ export function garden(m: Model) {
   m.box(-.867, 1.629, 6.112, 1.137, 1.137, .064, white)
   m.box(-.867, 1.629, 6.175, .265, .897, .068, teal)
   m.box(-.867, 1.629, 6.179, .897, .265, .068, teal)
+}
 
+export function garden(m: Model) {
+  m.at(0, -1, 0, () => grounds(m))
+  tree(m, 7.27, 4.47, .9)
   for (let i = 0; i < 8; i++) {
     tree(m, -11.66, -7 + 3.36 * i, .89 + .16 * (i % 3))
     tree(m, 11.64, -6 + 3.16 * i, 1.18 - .16 * (i % 3))

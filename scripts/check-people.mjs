@@ -5,6 +5,7 @@ import { PerspectiveCamera, Vector3 } from 'three'
 import { parseCase } from '../src/domain/case.ts'
 import { createClinic } from '../src/presentation/scene/world.ts'
 import { basket, benches, chair, door, free, move, patientSeat, views } from '../src/presentation/scene/motion.ts'
+import { screen } from '../src/presentation/scene/furniture.ts'
 import { People } from '../src/presentation/scene/people/people.ts'
 import { Navigation } from '../src/presentation/scene/navigation.ts'
 
@@ -68,7 +69,7 @@ for (const data of cases) {
       frames(nav, 1)
       assert.equal(nav.clinic.panel.x, door.x + door.w)
       // 戸口で停止しても、医師が横を通れる。
-      const doctor = { x: 2, z: -.25 }
+      const doctor = { x: -.035, z: -.035 }
       move(blocks, doctor, 0, 1.8)
       assert.ok(doctor.z > 1.5)
     }
@@ -81,7 +82,7 @@ for (const data of cases) {
   assert.ok(chair.z < legs.z && legs.z < body.z && body.z < door.z)
   camera.updateMatrixWorld()
   const face = new Vector3(body.x, 1.29, body.z).project(camera)
-  const monitor = new Vector3(-2.042, 1.12, -2.348).project(camera)
+  const monitor = nav.clinic.model.computer.localToWorld(new Vector3(0, screen.rise, screen.front)).project(camera)
   assert.ok(face.x > -1 && face.x < 0 && monitor.x > 0 && monitor.x < 1)
   assert.ok(Math.abs(face.y) < 1 && Math.abs(monitor.y) < 1)
   nav.people.breathe()
@@ -96,6 +97,7 @@ for (const data of cases) {
 const nav = setup(cases[0])
 nav.start(false, false)
 nav.visit('ドア')
+nav.x = door.x
 nav.z = door.z
 frames(nav, 600)
 const { arrival } = nav.people

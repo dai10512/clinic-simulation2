@@ -3,17 +3,23 @@ import { counter, waiting } from './lobby.ts'
 import { half, ink, Model, steel, teal, white } from './model.ts'
 import { art, bed, cabinet, monitor, plant, seat, shelf, sink } from './furniture.ts'
 import { workstation } from './desk.ts'
-import { benches, chair, patientSeat } from './motion.ts'
+import { bedside, benches, chair, patientSeat, roomWidth } from './motion.ts'
 
-function consulting(m: Model) {
-  m.part(m.seat, () => seat(m, chair.x, chair.z, 0, true))
+function consulting(m: Model, active: boolean) {
+  m.part(active ? m.seat : m.main, () => seat(m, chair.x, chair.z, 0, true, active))
   seat(m, patientSeat.x, patientSeat.z, Math.PI)
-  bed(m, 2.84, -2.73)
-  sink(m, 2.69, -4.59)
-  shelf(m, 1.48, -4.59)
-  plant(m, -2.28, -4.47, 1.19)
-  plant(m, 3.02, -.63, .91)
-  m.at(3.47, -2.81, -half, () => art(m, 0, 0))
+  bed(m, bedside.x, bedside.z)
+  sink(m, -2.2, -3.54)
+  m.at(-2.07, .19, Math.PI, () => shelf(m, 0, 0))
+  m.at(-2.67, -1.49, half, () => art(m, 0, 0))
+  // 戸を開けたとき、患者の横顔を隠す腰板付きのついたて。
+  m.at(-.49, -.125, half, () => {
+    m.block(0, 0, 1.25, .08)
+    m.oak(0, .46, 0, 1.25, .92, .074)
+    m.box(0, 1.382, 0, 1.25, .924, .044, '#d0e6e0')
+    for (const x of [-.59, .59]) m.oak(x, 1.382, 0, .07, .924, .074)
+    m.oak(0, 1.863, 0, 1.25, .038, .08)
+  })
   m.at(-2.115, -1.56, half, () => {
     m.block(0, 0, 2.33, 1.1)
     m.oak(0, .741, 0, 2.33, .065, 1.1)
@@ -25,11 +31,11 @@ function consulting(m: Model) {
       m.box(-.77, .218 + i * .211, .397, .14, .014, .019, steel)
     }
   })
-  workstation(m)
+  workstation(m, active)
   consultingDetails(m)
 }
 
-function reception(m: Model) {
+function receptionDesk(m: Model) {
   m.at(-5.96, -4.85, 0, () => {
     m.oak(0, 1.45, 0, 3.55, 2.9, .09)
     for (let i = -22; i <= 22; i++) m.oak(i * .079, 1.45, .067, .051, 2.9, .047, '#fff3dd')
@@ -49,7 +55,6 @@ function reception(m: Model) {
     m.label('受付', 0, .632, .453, 1.05, .466)
   })
   counter(m)
-  waiting(m)
   m.part(m.roof, () => {
     for (const x of [-7.24, -5.96, -4.68]) {
       m.rod(x, 2.611, -2.53, .012, .579, ink)
@@ -58,10 +63,13 @@ function reception(m: Model) {
       m.ball(x, 2.135, -2.53, .209, .147, .209, '#fff7da')
     }
   })
-  plant(m, -8.386, -2.19, 1.38)
+  plant(m, -7.89, -1.72, 1.38)
   plant(m, -3.48, -2.39, 1.14)
-  m.at(-2.93, 4.19, -half, () => art(m, 0, 0))
-  plant(m, -3.46, 5.16, 1.2)
+}
+
+function reception(m: Model) {
+  m.at(0, 1.05, 0, () => receptionDesk(m))
+  waiting(m)
   for (const z of [benches.front, benches.back]) {
     m.at(benches.x, z, Math.PI, () => {
       m.block(0, 0, 2.506, .657)
@@ -82,12 +90,12 @@ function reception(m: Model) {
 }
 
 function staff(m: Model) {
-  m.at(2.36, 5.59, Math.PI, () => {
+  m.at(.26, 3.6, half, () => {
     cabinet(m, 0, 0, 2.2, 4)
-    plant(m, .66, 0, .54, .875)
+    plant(m, -.59, 0, .54, .875)
   })
-  m.at(8.605, 4.314, -half, () => {
-    for (let i = -2; i <= 2; i++) {
+  m.at(4.705, 3.6, -half, () => {
+    for (let i = -1.5; i <= 1.5; i++) {
       const x = i * .543
       m.block(x, 0, .543, .569)
       m.box(x, 1, 0, .543, 2, .54, '#afc0c1')
@@ -96,34 +104,37 @@ function staff(m: Model) {
       for (let j = 0; j < 3; j++) m.box(x, 1.727 + j * .039, .289, .245, .014, .005, steel)
     }
   })
-  m.block(5.56, 4.29, 2.037, .853)
-  m.oak(5.56, .72, 4.29, 2.037, .075, .853)
-  for (const s of [-1, 1]) {
-    for (const dx of [-.86, .86]) m.rod(5.56 + dx, .344, 4.29 + s * .333, .058, .688, ink)
-    for (const dx of [-.52, .52]) seat(m, 5.56 + dx, 4.29 + s * .744, s > 0 ? Math.PI : 0)
-  }
-  plant(m, 5.56, 4.29, .35, .758)
+  // 机の北側を空け、入口からロッカーまで通れるようにする。
+  m.at(2.78, 3.726, 0, () => {
+    m.block(0, 0, 2.037, .853)
+    m.oak(0, .72, 0, 2.037, .075, .853)
+    for (const s of [-1, 1]) {
+      for (const dx of [-.86, .86]) m.rod(dx, .344, s * .333, .058, .688, ink)
+      seat(m, .52 * s, .744, Math.PI)
+    }
+    plant(m, 0, 0, .35, .758)
+  })
 }
 
 export function rooms(m: Model) {
-  consulting(m)
+  consulting(m, true)
+  m.at(roomWidth, 0, 0, () => consulting(m, false))
   reception(m)
   staff(m)
   cart(m)
   breakRoom(m)
   washroom(m)
-  bed(m, 7.95, -2.82)
-  cabinet(m, 6.152, -4.419, 2.1, 4)
-  monitor(m, 6.152, .875, -4.515)
-  shelf(m, 4.351, -4.419)
-  seat(m, 6.152, -3.415, Math.PI)
-  plant(m, 8.4, -.201)
-  m.at(3.73, -2.18, half, () => art(m, 0, 0))
-  m.at(8.87, -2.83, -half, () => art(m, 0, 0))
-  m.at(8.87, 1.56, -half, () => plant(m, 0, .504, 1.183))
+  bed(m, 7.78, -2.67)
+  cabinet(m, 6.27, -3.48, 2.1, 4)
+  monitor(m, 6.27, .875, -3.575)
+  m.at(5.51, -2.29, half, () => shelf(m, 0, 0))
+  seat(m, 6.27, -2.52, Math.PI)
+  plant(m, 7.83, .015)
+  m.at(5.23, -.69, half, () => art(m, 0, 0))
+  m.at(8.22, -2.73, -half, () => art(m, 0, 0))
   // お手洗いの手洗い台、便座と手すり
-  m.at(-2.39, 4.45, half, () => sink(m, 0, 0))
-  m.at(-.09, 5.451, Math.PI, () => {
+  m.at(-2.39, 3.68, half, () => sink(m, 0, 0))
+  m.at(-1.19, 4.451, Math.PI, () => {
     m.block(0, 0, .54, .896)
     m.soft(0, .525, -.295, .521, .858, .276, white, .065)
     m.rod(0, .953, -.295, .071, .014, steel)

@@ -1,7 +1,7 @@
 import { dispenser } from './desk.ts'
-import { seat, shelf } from './furniture.ts'
+import { seat } from './furniture.ts'
 import { half, ink, mint, type Model, steel, teal, white } from './model.ts'
-import { basket } from './motion.ts'
+import { basket, bedside } from './motion.ts'
 
 function pedalBin(m: Model, x: number, z: number) {
   m.block(x, z, .274, .31)
@@ -11,12 +11,14 @@ function pedalBin(m: Model, x: number, z: number) {
   m.box(x, .032, z + .114, .107, .035, .111, steel)
 }
 
-// レールを足元まで回し、手前の半分だけ布を引いておく。
+// 枕元と足元に布を分け、医師席に面したレールの中央を開けておく。
 function curtain(m: Model) {
-  m.box(2.22, 2.66, -2.67, .036, .042, 2.42, white)
-  m.box(2.815, 2.66, -1.46, 1.226, .042, .036, white)
-  for (const x of [2.22, 3.39]) for (const z of [-1.46, -3.88]) {
-    if (x === 2.22 || z === -1.46) m.rod(x, 2.786, z, .019, .228, steel)
+  const rail = bedside.x - .53
+  const foot = bedside.z + 1.13
+  m.box(rail, 2.66, bedside.z, .036, .042, 2.26, white)
+  m.box(rail + .47, 2.66, foot, .976, .042, .036, white)
+  for (const x of [rail, rail + .93]) for (const z of [foot, foot - 2.26]) {
+    if (x === rail || z === foot) m.rod(x, 2.786, z, .019, .228, steel)
   }
   function folds(n: number) {
     const width = .108 * n
@@ -33,13 +35,13 @@ function curtain(m: Model) {
       }
     }
   }
-  m.at(2.22, -1.46, half, () => folds(8))
-  m.at(2.24, -1.46, 0, () => folds(10))
+  m.at(rail, foot - 2.19, -half, () => folds(8))
+  m.at(rail + .108, foot, 0, () => folds(8))
 }
 
 export function consultingDetails(m: Model) {
   curtain(m)
-  seat(m, -1.78, .045, Math.PI - .34)
+  seat(m, -1.103, .19, Math.PI - .18)
   m.at(basket.x, basket.z, 0, () => {
     m.block(0, 0, .37, .454)
     m.box(0, .068, 0, .365, .052, .449, '#bf9367')
@@ -55,19 +57,19 @@ export function consultingDetails(m: Model) {
       for (const z of [-.17, .17]) m.rod(s * .146, .024, z, .038, .048, ink)
     }
   })
-  pedalBin(m, 3.32, -4.53)
-  m.soft(3.307, 1.545, -4.812, .347, .309, .15, white)
-  m.box(3.307, 1.435, -4.733, .255, .025, .012, ink)
-  m.box(3.307, 1.38, -4.724, .196, .113, .008, '#edf5ed')
-  m.box(3.307, 1.608, -4.733, .044, .085, .012, mint)
-  dispenser(m, 2.995, .97, -4.677)
-  m.soft(3.307, 1.196, -4.821, .138, .212, .126, white, .021)
-  m.box(3.307, 1.186, -4.754, .07, .103, .012, mint)
-  m.rod(3.307, 1.085, -4.792, .037, .036, steel)
+  pedalBin(m, -1.55, -3.495)
+  m.soft(-1.57, 1.545, -3.762, .347, .309, .15, white)
+  m.box(-1.57, 1.435, -3.683, .255, .025, .012, ink)
+  m.box(-1.57, 1.38, -3.674, .196, .113, .008, '#edf5ed')
+  m.box(-1.57, 1.608, -3.683, .044, .085, .012, mint)
+  dispenser(m, -1.895, .97, -3.627)
+  m.soft(-1.57, 1.196, -3.771, .138, .212, .126, white, .021)
+  m.box(-1.57, 1.186, -3.704, .07, .103, .012, mint)
+  m.rod(-1.57, 1.085, -3.742, .037, .036, steel)
 }
 
 export function cart(m: Model) {
-  m.at(7.06, -1.63, -.26, () => {
+  m.at(7.1, -.952, -.26, () => {
     m.block(0, 0, .614, .406)
     for (const s of [-1, 1]) for (const z of [-.17, .17]) {
       m.rod(s * .276, .495, z, .025, .874, steel)
@@ -83,11 +85,11 @@ export function cart(m: Model) {
     m.box(-.11, .72, 0, .332, .026, .331, white)
     for (let i = 0; i < 3; i++) m.box(.092, .899 + i * .035, 0, .27, .034, .23, i === 1 ? mint : white)
   })
-  m.block(6.62, -2.49, .43, .43)
-  m.rod(6.62, .031, -2.49, .416, .062, steel)
-  m.rod(6.62, .28, -2.49, .066, .46, steel)
-  m.rod(6.62, .51, -2.49, .39, .092, teal)
-  m.at(8.88, -2.8, -half, () => {
+  m.block(6.899, -1.947, .43, .43)
+  m.rod(6.899, .031, -1.947, .416, .062, steel)
+  m.rod(6.899, .28, -1.947, .066, .46, steel)
+  m.rod(6.899, .51, -1.947, .39, .092, teal)
+  m.at(8.23, -2.8, -half, () => {
     m.box(0, .425, 0, .276, .145, .044, white)
     for (const x of [-.09, 0, .09]) for (const dx of [-.014, .014]) {
       m.box(x + dx, .425, .024, .01, .041, .008, ink)
@@ -96,7 +98,7 @@ export function cart(m: Model) {
 }
 
 export function breakRoom(m: Model) {
-  m.at(7.59, 5.48, Math.PI, () => {
+  m.at(1.03, 4.492, Math.PI, () => {
     m.block(0, 0, .741, .76)
     m.soft(0, .837, 0, .72, 1.674, .652, '#c4d3d3')
     for (const [y, h] of [[.368, .62], [1.17, .955]]) {
@@ -104,7 +106,7 @@ export function breakRoom(m: Model) {
       m.box(-.27, y, .404, .039, .399, .046, steel)
     }
   })
-  m.at(2.83, 5.54, Math.PI, () => {
+  m.at(.31, 3.13, half, () => {
     m.soft(0, 1.039, 0, .533, .328, .391, white)
     m.box(-.045, 1.042, .197, .394, .266, .013, ink)
     m.box(-.067, 1.042, .205, .282, .194, .008, '#455e64')
@@ -117,8 +119,7 @@ export function breakRoom(m: Model) {
     m.rod(.673, 1.025, 0, .023, .129, ink)
     for (const y of [.965, 1.087]) m.rod(.626, y, 0, .023, .108, ink, 0, half)
   })
-  m.at(1.53, 3.867, half, () => shelf(m, 0, 0))
-  m.at(6.65, 2.736, 0, () => {
+  m.at(3.36, 2.336, 0, () => {
     m.box(0, 1.555, 0, 1.57, .988, .064, steel)
     m.box(0, 1.555, .034, 1.52, .943, .013, white)
     m.box(0, 1.066, .064, 1.53, .021, .115, steel)
@@ -128,7 +129,7 @@ export function breakRoom(m: Model) {
       m.box(.19 + .164 * i, 1.087, .082, .134, .02, .021, [ink, teal, '#c15c49'][i])
     }
   })
-  m.at(8, 2.79, 0, () => {
+  m.at(2.156, 2.39, 0, () => {
     m.rod(0, 2, 0, .05, .22, steel, half)
     m.soft(0, 1.481, .084, .413, .932, .105, white)
     m.box(0, 1.458, .139, .011, .867, .009, '#cededb')
@@ -141,8 +142,8 @@ export function breakRoom(m: Model) {
 }
 
 export function washroom(m: Model) {
-  pedalBin(m, .688, 5.49)
-  m.at(-.73, 5.82, Math.PI, () => {
+  pedalBin(m, -.512, 4.49)
+  m.at(-1.83, 4.82, Math.PI, () => {
     m.box(0, .855, 0, .211, .232, .137, steel)
     m.rod(0, .855, .116, .158, .155, white, 0, half)
     m.box(0, .773, .192, .152, .166, .009, white)
@@ -150,6 +151,6 @@ export function washroom(m: Model) {
     m.box(0, 2.322, 0, .422, .416, .128, white)
     for (let i = -4; i <= 4; i++) m.box(0, 2.322 + i * .04, .065, .34, .018, .007, steel)
   })
-  m.rod(.931, 1.682, 3.88, .032, .133, steel, 0, half)
-  m.rod(.872, 1.724, 3.88, .032, .102, steel)
+  m.rod(-.319, 1.682, 3.18, .032, .133, steel, 0, half)
+  m.rod(-.378, 1.724, 3.18, .032, .102, steel)
 }

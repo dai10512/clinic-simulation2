@@ -1,5 +1,5 @@
 import { half, ink, Model, steel, teal, white } from './model.ts'
-import { door } from './motion.ts'
+import { door, hall, roomWidth } from './motion.ts'
 
 const height = 2.9
 const plaster = '#fffcf3'
@@ -38,33 +38,36 @@ function opening(m: Model, left: number, right: number, x: number, w: number, na
   m.label(name, x, 2.53, side * .096, name.length * .167 + .13, .25, side < 0 ? Math.PI : 0)
 }
 
-function slidingDoor(m: Model) {
+function slidingDoor(m: Model, active: boolean) {
   const { x, z, w } = door
   m.box(x - .982, 1.935, z + .136, .586, .25, .079, ink)
-  m.part(m.occupied, () => {
+  m.part(active ? m.occupied : m.main, () => {
     m.label('診察中', x - .982, 1.935, z + .177, .546, .214)
     m.box(x - .982, 2.078, z + .143, .447, .035, .039, '#8bfcc5', 'light')
   })
-  m.part(m.switchPlate, () => {
-    for (const side of [-1, 1]) {
-      m.box(x - .81, 1.29, z + side * .115, .182, .218, .046, white)
-      m.mark(x - .81, 1.29, z + side * .14, side < 0 ? Math.PI : 0)
-    }
+  if (active) m.part(m.switchPlate, () => {
+    // 室内のスイッチはついたてで隠れないよう、戸口の脇の壁に付ける。
+    m.box(x - .91, 1.29, z + .115, .182, .218, .046, white)
+    m.mark(x - .91, 1.29, z + .14)
+    m.at(1.035, .252, -half, () => {
+      m.box(0, 1.29, 0, .182, .218, .046, white)
+      m.mark(0, 1.29, .025)
+    })
   })
-  m.part(m.panel, () => {
+  m.part(active ? m.panel : m.main, () => {
     m.at(x, z, 0, () => {
       m.oak(0, 1.1, 0, w, 2.19, .069)
       for (const s of [-1, 1]) {
         m.box(0, 1.43, s * .036, .24, 1.22, .009, '#bbe0d9')
-        m.box(-.49, 1.07, s * .088, .052, .4, .112, ink)
-        m.box(-.49, 1.07, s * .149, .018, .35, .016, white)
+        m.box(-.49, 1.07, s * .041, .068, .4, .012, ink)
+        m.box(-.49, 1.07, s * .05, .018, .35, .008, white)
       }
     })
   })
 }
 
 function entrance(m: Model) {
-  wall(m, -9.09, -8.1)
+  wall(m, -8.54, -8.1)
   wall(m, -3.5, -2.8)
   m.box(-5.8, 2.655, 0, 4.6, .49, .18, plaster, 'wall')
   m.box(-5.8, 2.36, 0, 4.6, .1, .2, ink)
@@ -78,55 +81,82 @@ function entrance(m: Model) {
   m.label('玄関', -5.8, 2.64, -.095, .63, .25, Math.PI)
 }
 
+// 待合側の袖壁の北端を回って廊下に入る。正面に戸口を見せない。
+function partition(m: Model) {
+  m.at(-3.84, 1.62, half, () => {
+    wall(m, -1.04, 1.04)
+    for (const x of [-1.04, 1.04]) m.oak(x, 1.45, 0, .046, 2.9, .215)
+    m.label('診察室', 0, 1.73, -.101, .772, .246, Math.PI)
+    for (let i = -6; i <= 6; i++) m.oak(i * .145, .682, -.103, .087, 1.22, .026)
+  })
+}
+
+function roof(m: Model) {
+  m.part(m.roof, () => {
+    // 検査室前の廊下で折れる L 字の屋根。
+    for (const [y, h, edge, color] of [[3, .2, .35, '#fafbf5'], [3.16, .12, .37, teal], [3.24, .04, .22, '#c5d8d7']] as const) {
+      m.box(-1.675, y, .525, 13.55 + 2 * edge, h, 8.95 + 2 * edge, color)
+      m.box(6.725 + edge, y, -.875, 3.25, h, 6.15 + 2 * edge, color)
+    }
+    for (const x of [-5.7, -.825, 3.125, 6.725]) {
+      for (const z of [-2.84, -.54, 1.4, 3.56]) {
+        if (x > 6 && z > 3) continue
+        m.box(x, 2.866, z, 1.43, .067, .45, steel)
+        m.box(x, 2.828, z, 1.37, .015, .39, '#fffef4', 'light')
+      }
+    }
+  })
+}
+
 export function building(m: Model) {
-  // 床材は境界の壁の下で突き合わせ、遠景でも面が重ならないようにする。
-  m.box(-5.94, -.06, .5, 6.28, .12, 11.16, '#fff6e9', 'boards')
-  m.box(3.14, -.06, -1.24, 11.88, .12, 7.68, '#edf0df', 'tile')
-  m.box(-.85, -.06, 4.34, 3.9, .12, 3.48, '#edf0df', 'tile')
-  m.box(5.09, -.06, 4.34, 7.98, .12, 3.48, white, 'boards')
-  m.at(0, -5, 0, () => {
-    wall(m, -9.09, -2.8)
-    windowWall(m, -2.8, 3.6, -.84, 3.21)
-    windowWall(m, 3.6, 9.09, 6, 3)
+  const { west, east, north, south } = hall
+  const middle = west + roomWidth
+  const lab = west + roomWidth * 2
+  // 床材は壁の下で突き合わせる。
+  m.box(-5.665, -.06, .525, 5.73, .12, 9.11, '#fff6e9', 'boards')
+  m.box(2.815, -.06, -.875, 11.23, .12, 6.31, '#edf0df', 'tile')
+  m.box(-1.475, -.06, 3.68, 2.65, .12, 2.8, '#edf0df', 'tile')
+  m.box(2.515, -.06, 3.68, 5.33, .12, 2.8, white, 'boards')
+  m.at(0, -3.95, 0, () => {
+    wall(m, -8.54, west)
+    windowWall(m, west, middle, -.792, 1.15)
+    windowWall(m, middle, lab, -.792 + roomWidth, 1.15)
+    windowWall(m, lab, east + .09, 6.54, 1.68)
   })
-  m.at(-9, 0, half, () => windowWall(m, -5.91, 4.91, -.6, 5.9))
-  m.at(9, 0, -half, () => windowWall(m, -4.91, 5.91, 1.56, 1.49))
-  m.at(-2.8, 0, half, () => opening(m, -5.91, 4.91, -1.6, 1.79, '待合'))
-  m.at(3.6, 0, half, () => wall(m, -.51, 4.91))
-  m.at(1.1, 0, half, () => wall(m, -5.91, -2.69))
-  m.at(0, .6, 0, () => {
-    opening(m, -2.71, 3.6, door.x, door.w, '診察室')
-    opening(m, 3.6, 8.91, 5.3, 1.25, '検査室')
+  m.at(-8.45, 0, half, () => windowWall(m, -4.91, 3.86, -.69, 4.56))
+  m.at(east, 0, -half, () => windowWall(m, -3.86, 2.11, 1.4, 1.06))
+  m.at(west, 0, half, () => opening(m, -4.91, 3.86, -1.4, 1.34, '待合'))
+  for (const x of [middle, lab]) m.at(x, 0, half, () => wall(m, -.51, 3.86))
+  for (const x of [-.15, lab]) m.at(x, 0, half, () => wall(m, -4.91, -2.29))
+  m.at(0, north, 0, () => {
+    opening(m, west + .09, middle, door.x, door.w, '診察室 1')
+    opening(m, middle, lab, door.x + roomWidth, door.w, '診察室 2')
+    opening(m, lab, east - .09, 6.12, 1.13, '検査室')
   })
-  m.at(0, 2.6, 0, () => {
-    opening(m, -2.71, 1.1, -.62, 1.18, 'お手洗い', -1)
-    opening(m, 1.1, 8.91, 3, 1.25, 'スタッフルーム', -1)
+  slidingDoor(m, true)
+  m.at(roomWidth, 0, 0, () => {
+    slidingDoor(m, false)
+    m.block(door.x, door.z, door.w, door.d, false)
   })
-  m.at(0, 6, 0, () => {
+  m.at(0, south, 0, () => {
+    opening(m, west + .09, -.15, -1.61, 1.06, 'お手洗い', -1)
+    opening(m, -.15, lab, 1.02, 1.12, 'スタッフルーム', -1)
+    wall(m, lab, east + .09)
+    m.oak(3.34, .9, -.12, 3.1, .085, .065)
+    m.oak(6.63, .9, -.12, 2.97, .085, .065)
+  })
+  m.at(0, 5, 0, () => {
     entrance(m)
-    wall(m, -2.8, 1.1)
+    wall(m, west, -.15)
   })
-  m.at(0, 6, Math.PI, () => windowWall(m, -9.09, -1.1, -5.5, 4.1))
-  slidingDoor(m)
-  // 廊下を歩く向きから読める両面の突出し札。
+  m.at(0, 5, Math.PI, () => windowWall(m, -lab - .09, .15, -3.4, 1.76))
+  partition(m)
   for (const [name, x, z] of [
-    ['診察室', .77, .949], ['検査室', 4.441, .949],
-    ['お手洗い', -1.49, 2.251], ['スタッフ', 2.149, 2.251],
+    ['診察室 1', -.59, .949], ['診察室 2', -.59 + roomWidth, .949], ['検査室', 5.32, .949],
+    ['お手洗い', -2.43, 1.851], ['スタッフ', .218, 1.851],
   ] as const) {
     m.box(x, 2.254, z, .047, .228, .513, white)
     for (const s of [-1, 1]) m.label(name, x + s * .025, 2.254, z, .467, .19, s * half)
   }
-  for (const z of [.72, 2.48]) {
-    if (z > 1) m.oak(5, .9, z, 2, .085, .065)
-    m.oak(7.46, .9, z, 2.59, .085, .065)
-  }
-  m.part(m.roof, () => {
-    m.box(0, 3, .5, 18.7, .2, 11.7, '#fafbf5')
-    m.box(0, 3.16, .5, 18.74, .12, 11.74, teal)
-    m.box(0, 3.24, .5, 18.45, .04, 11.45, '#c5d8d7')
-    for (const x of [-6, .3, 6.4]) for (const z of [-3.4, -.8, 1.6, 4.4]) {
-      m.box(x, 2.866, z, 1.43, .067, .45, steel)
-      m.box(x, 2.828, z, 1.37, .015, .39, '#fffef4', 'light')
-    }
-  })
+  roof(m)
 }

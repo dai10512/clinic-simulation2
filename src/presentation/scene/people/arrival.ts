@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, MathUtils, type PerspectiveCamera, Vector3 } from 'three'
-import { aisle, basket, benches, chair, door, stand, patientSeat, views, type Point } from '../motion.ts'
+import { aisle, basket, benches, chair, door, hall, stand, patientSeat, views, type Point } from '../motion.ts'
 import type { Model } from '../model.ts'
 import { bag } from './bag.ts'
 import type { Figure } from './figure.ts'
@@ -8,10 +8,10 @@ const benchX = benches.x + 1.5 * benches.spacing
 const front = aisle.z
 // 右端の席からベンチを回り、廊下は看護師の前、戸口は片側を空けて通る。
 const path = new CatmullRomCurve3([
-  [benchX, benches.front - stand], [benchX + .085, -.46], [-5.77, -.595],
-  [-5.23, -.256], [-4.35, 1.14], [-3.57, 1.6], [-2.65, 1.63],
-  [.29, 1.72], [1.125, 1.5], [1.44, 1.03], [1.46, .28], [1.21, -.75],
-  [.85, -1.52], [.36, front], [basket.x, front], [patientSeat.x, front],
+  [benchX, benches.front - stand], [benchX + .1, -.42], [-5.42, -.51],
+  [-4.33, -.25], [-3.68, .04], [-3.36, .46], [-3.326, 1.089],
+  [-3.056, 1.308], [-2.5, 1.32], [-.29, 1.32], [.24, 1.159],
+  [.52, .62], [.551, -.45], [.415, -.967], [basket.x, front], [patientSeat.x, front],
 ].map(([x, z]) => new Vector3(x, 0, z)))
 const length = path.getLength()
 const callTime = 1.15
@@ -45,11 +45,11 @@ export class Arrival {
 
   get calling() { return this.entering && this.time < callTime }
   get signal() { return this.calling ? Math.sin(Math.PI * this.time / callTime) : 0 }
-  get gone() { return this.exiting && this.body.z >= 1.36 }
+  get gone() { return this.exiting && this.body.z >= 1.22 }
   get seated() { return this.time === end }
   get entering() { return this.called && !this.seated && !this.exiting }
-  get inside() { return this.body.x > -2.7 && this.body.z < door.z }
-  get atDoor() { return this.body.x > .69 && this.body.z > (this.exiting ? -.48 : .04) }
+  get inside() { return this.body.x > hall.west && this.body.z < door.z }
+  get atDoor() { return this.body.x > door.x - 1.05 && this.body.z > door.z - (this.exiting ? 1.45 : .53) }
 
   leave() {
     this.exiting = true
@@ -66,28 +66,30 @@ export class Arrival {
   follow(camera: PerspectiveCamera) {
     const { x, z } = this.body
     if (this.time >= drop - .45 && this.time < drop + duration + .35) {
-      // 体の陰にかごが隠れないよう、戸口から手元と足元を一緒に映す。
-      camera.position.set(-.64, 1.58, .245)
-      camera.lookAt(basket.x, .823, (front + basket.z) / 2)
-    } else if (this.exiting) {
-      if (x < -.44) camera.position.set(1.27, 1.39, -2.61)
-      else camera.position.set(-.43, 1.44, -3.89)
-      camera.lookAt(x, 1, z)
+      // 戸口側から、ついたての右に手元とかごを収める。
+      camera.position.set(.785, 1.54, .324)
+      camera.lookAt(basket.x, .83, (front + basket.z) / 2)
     } else if (this.calling) {
-      camera.position.set(.82, 1.51, 2.28)
-      camera.lookAt(2.65, 1.31, 1.06)
-    } else if (x < -4) {
-      camera.position.set(-3.48, 1.52, -1.44)
-      camera.lookAt(x, .98, z)
-    } else if (x > .67 && z > -.28) {
-      camera.position.set(.07, 1.52, 2.328)
-      camera.lookAt(1.77, 1.18, z)
-    } else if (z > .78) {
-      camera.position.set(3.64, 1.53, 2.23)
+      camera.position.set(-.575, 1.51, 1.945)
+      camera.lookAt(door.x + .99, 1.31, door.z + .45)
+    } else if (x < -3.57) {
+      camera.position.set(-3.117, 1.52, -.895)
       camera.lookAt(x, 1.02, z)
+    } else if (x < -2.93) {
+      camera.position.set(-3.343, 1.56, 2.852)
+      camera.lookAt(x, 1.02, z)
+    } else if (x < -.79 && z > door.z) {
+      camera.position.set(.841, 1.53, 1.926)
+      camera.lookAt(x, 1.02, z)
+    } else if (z > -.05) {
+      camera.position.set(-1.61, 1.49, 1.976)
+      camera.lookAt(x, 1.102, Math.max(door.z, z))
+    } else if (this.exiting) {
+      camera.position.set(-.69, 1.49, -3.218)
+      camera.lookAt(x, 1, z)
     } else {
       const sit = MathUtils.smootherstep(this.time, lower, end)
-      camera.position.set(chair.x, 1.21, chair.z - .67 * (1 - sit))
+      camera.position.set(chair.x, 1.21, chair.z - .36 * (1 - sit))
       const yaw = Math.PI + Math.atan2(x - chair.x, z - camera.position.z)
       camera.rotation.set(MathUtils.lerp(-.155, views.医師席[3], sit),
         MathUtils.lerp(yaw, views.医師席[2], sit), 0, 'YXZ')

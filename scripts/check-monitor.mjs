@@ -3,25 +3,12 @@ import assert from 'node:assert/strict'
 import { Matrix4, PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three'
 import { createClinic } from '../src/presentation/scene/world.ts'
 import { MonitorView } from '../src/presentation/scene/monitorView.ts'
-import { door, chair } from '../src/presentation/scene/motion.ts'
+import { bedside, benches, chair, door, patientSeat, roomWidth } from '../src/presentation/scene/motion.ts'
 import { Navigation } from '../src/presentation/scene/navigation.ts'
 import { interaction } from '../src/presentation/scene/interaction.ts'
+import { obstructed } from './visibility.mjs'
 
 globalThis.matchMedia = () => ({ matches: false })
-// 材質の作成時だけ必要なキャンバスの代役。色や文字の見た目は検査しない。
-globalThis.document = {
-  createElement() {
-    const gradient = { addColorStop() {} }
-    return {
-      getContext() {
-        return {
-          canvas: this, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, fill() {}, ellipse() {}, arc() {}, fillText() {},
-          createLinearGradient: () => gradient, createRadialGradient: () => gradient,
-        }
-      },
-    }
-  },
-}
 const clinic = createClinic()
 const { model } = clinic
 model.bake()
@@ -110,7 +97,30 @@ nav.frame(camera, 1 / 60)
 assert.equal(aim(door.x, 1.1, door.z), 'ドアを開ける')
 actions.key()
 for (let i = 0; i < 30; i++) nav.frame(camera, 1 / 60)
-assert.equal(aim(door.x - .81, 1.29, door.z + .14), 'ドアを閉める')
+assert.equal(aim(door.x - .91, 1.29, door.z + .14), 'ドアを閉める')
+// 開いた戸の正面と左右から患者の顔、診察台の中央、枕元を隠す。
+for (const x of [-1.8, -.6, .3, .85, 1.6]) {
+  const eye = new Vector3(x, 1.6, 1.4)
+  assert.ok(obstructed(model, eye, new Vector3(patientSeat.x, 1.29, patientSeat.z)))
+  for (const z of [bedside.z, bedside.z - .744]) {
+    assert.ok(obstructed(model, eye, new Vector3(bedside.x, .9, z)))
+  }
+}
+for (const z of [benches.front, benches.back]) {
+  for (const dx of [-1.5, -.5, .5, 1.5]) {
+    const eye = new Vector3(benches.x + dx * benches.spacing, 1.31, z)
+    for (const offset of [-.55, 0, .55]) {
+      assert.ok(obstructed(model, eye, new Vector3(door.x + offset, 1.4, door.z)), '待合から戸口が見えます')
+    }
+  }
+}
+nav.x = door.x + roomWidth
+nav.frame(camera, 1 / 60)
+assert.equal(aim(nav.x, 1.1, door.z), null, '診察室 2 の戸が反応しました')
+nav.x = .26
+nav.z = -.05
+nav.frame(camera, 1 / 60)
+assert.equal(aim(1.01, 1.29, .252), 'ドアを閉める')
 nav.visit('医師席')
 nav.toggleSeat()
 for (let i = 0; i < 60; i++) nav.frame(camera, 1 / 60)
@@ -118,4 +128,4 @@ assert.equal(aim(chair.x, .79, chair.z - .23), '座る')
 actions.key()
 assert.ok(nav.sitting)
 model.dispose()
-console.log('照準・クリック・寄せ引き・四隅の射影を確認')
+console.log('照準・クリック・寄せ引き・四隅の射影・待合と廊下の目隠しを確認')

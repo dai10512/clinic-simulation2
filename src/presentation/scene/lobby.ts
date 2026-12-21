@@ -17,6 +17,9 @@ function timetable(m: Model) {
 export function counter(m: Model) {
   // アクリル板の下は書類を渡せる高さまで開ける。
   m.at(-5.96, -2.53, 0, () => {
+    // 会計と受付の手元を分ける不透明な側板。
+    m.soft(-.68, 1.382, .26, .034, .56, .37, '#a8d0ca', .012)
+    m.oak(-.68, 1.667, .26, .039, .017, .37)
     m.box(0, 1.638, .118, 1.473, .799, .012, '#a7dbe0', 'glass')
     for (const x of [-.73, .73]) {
       m.box(x, 1.57, .118, .021, .937, .024, steel)
@@ -52,7 +55,7 @@ export function counter(m: Model) {
   m.at(-4.94, -2.588, Math.PI, () => monitor(m, 0, 1.102, 0, .218))
   m.at(-7.244, -4.689, 0, () => clock(m, 0, 2.048, 0, .574))
   m.at(-4.704, -4.67, 0, () => timetable(m))
-  m.at(-7.886, -2.287, .23, () => {
+  m.at(-7.784, -2.287, .23, () => {
     for (const x of [-.305, .305]) m.rod(x, 2.708, 0, .014, .384, steel)
     m.soft(0, 2.306, 0, .997, .464, .068, ink)
     m.label('呼び出し番号', 0, 2.428, .036, .898, .147)
@@ -87,8 +90,8 @@ function noticeBoard(m: Model) {
 }
 
 export function waiting(m: Model) {
-  m.at(-2.94, -.745, -half, () => noticeBoard(m))
-  m.at(-8.327, 5.498, 0, () => {
+  m.at(-2.94, 3.68, -half, () => noticeBoard(m))
+  m.at(-7.912, 4.498, 0, () => {
     m.block(0, 0, .64, .326)
     m.box(0, .035, 0, .631, .07, .31, ink)
     for (const s of [-1, 1]) {
@@ -105,9 +108,9 @@ export function waiting(m: Model) {
       m.rod(x + .078, .831, 0, .02, .066, ink)
     }
   })
-  m.block(-3.894, 5.51, .36, .36)
-  m.rod(-3.894, .034, 5.51, .36, .068, ink)
-  m.rod(-3.894, .513, 5.51, .039, .892, steel)
-  m.box(-3.894, .954, 5.51, .301, .031, .29, teal)
-  m.at(-3.894, 5.51, -half, () => dispenser(m, 0, .97, 0))
+  m.block(-3.894, 4.51, .36, .36)
+  m.rod(-3.894, .034, 4.51, .36, .068, ink)
+  m.rod(-3.894, .513, 4.51, .039, .892, steel)
+  m.box(-3.894, .954, 4.51, .301, .031, .29, teal)
+  m.at(-3.894, 4.51, -half, () => dispenser(m, 0, .97, 0))
 }

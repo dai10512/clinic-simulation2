@@ -5,10 +5,11 @@ import { registerHooks } from 'node:module'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { AnimationSchema, parseCase } from '../src/domain/case.ts'
 import { createClinic } from '../src/presentation/scene/world.ts'
-import { door, free, patientSeat } from '../src/presentation/scene/motion.ts'
+import { aisle, door, free, patientSeat } from '../src/presentation/scene/motion.ts'
 import { People } from '../src/presentation/scene/people/people.ts'
 import { Navigation } from '../src/presentation/scene/navigation.ts'
 import { connectPlayback } from '../src/presentation/scene/playback.ts'
+import { obstructed } from './visibility.mjs'
 
 // ストア内の拡張子なしの参照を Node で読む。
 const hook = registerHooks({
@@ -30,6 +31,9 @@ for (const data of cases) {
   assert.equal(game().phase, 'title')
   game().startCase(data)
   const clinic = createClinic()
+  // 人物を組み込む前に建物を確定し、患者自身を視線の障害物から除く。
+  clinic.model.bake()
+  clinic.model.main.updateMatrixWorld()
   const nav = new Navigation(clinic, () => {})
   const people = new People(clinic.model, data, cases)
   nav.people = people
@@ -75,6 +79,13 @@ for (const data of cases) {
       for (let i = 0; i < 900; i++) {
         frames(1)
         assert.ok(free(obstacles, body.x, body.z))
+        if (body.z === aisle.z && i % 12 === 0) {
+          // 画面内でもカーテンやついたてに隠れていないか、両側の頭から足まで確認。
+          for (const dx of [-.26, .26]) for (const y of [.08, .9, 1.73]) {
+            const p = new Vector3(body.x + dx, y, body.z)
+            assert.ok(!obstructed(clinic.model, camera.position, p), '歩行が家具に隠れました')
+          }
+        }
         peak = Math.max(peak, body.x)
         if (peak - body.x > 1.4) returned = true
         for (const y of [0, 1.81]) {
@@ -126,6 +137,7 @@ for (const data of cases) {
   assert.ok(!clinic.model.occupied.visible)
   assert.ok(clinic.model.main.getObjectByName('患者の手荷物').position.z > door.z)
   disconnect()
+  clinic.model.dispose()
   game().backToTitle()
   console.log(data.id, '問診・診察・カルテ・判断・退室・結果を確認')
 }

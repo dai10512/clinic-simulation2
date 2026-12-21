@@ -1,7 +1,7 @@
 import { MathUtils } from 'three'
 import type { CaseData } from '../../../domain/case.ts'
 import { type Model, teal, white } from '../model.ts'
-import { benches, type Point } from '../motion.ts'
+import { benches, door, type Point } from '../motion.ts'
 import { Examination } from './examination.ts'
 import { Arrival } from './arrival.ts'
 import type { Appearance } from './face.ts'
@@ -44,9 +44,9 @@ export class People {
       m.block(x, seated ? z - .38 : z, .52, seated ? .49 : .39, false)
       return person
     }
-    this.clerk = place({ ...staff, staff: '受付' }, -5.42, -3.156, .759)
+    this.clerk = place({ ...staff, staff: '受付' }, -5.42, -2.106, .759)
     this.clerk.typeKeys(0)
-    this.nurse = place({ ...staff, staff: '看護師', shirt: '#5ca3bb' }, 2.64, 1.05, -1.33)
+    this.nurse = place({ ...staff, staff: '看護師', shirt: '#5ca3bb' }, door.x + .99, door.z + .45, -1.33)
     this.doctor = figure(m, { ...staff, staff: '医師', woman: false, shirt: white })
     this.doctor.root.visible = false
     const visitors = cases.filter(c => c.id !== data.id)
@@ -55,7 +55,7 @@ export class People {
         i === 0 ? benches.front : benches.back, Math.PI, true))
     }
     this.standing = place({ woman: false, hair: '#564139', shirt: '#bc843f', older: false },
-      -7.95, 3.84, 2.45)
+      -7.65, 3.26, 2.45)
     this.patient = figure(m, appearance(data.patient))
     this.arrival = new Arrival(m, this.patient)
     this.exam = new Examination(this.patient, this.arrival)
