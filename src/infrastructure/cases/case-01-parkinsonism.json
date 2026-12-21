@@ -1,0 +1,105 @@
+{
+  "id": "case-01-parkinsonism",
+  "title": "手のふるえと歩きにくさ",
+  "patient": {
+    "name": "仲村 清（架空）",
+    "age": 72,
+    "sex": "男性",
+    "chiefComplaint": "右手がふるえる",
+    "persona": "穏やか、口数は少なめ"
+  },
+  "history": [
+    {
+      "id": "symptoms",
+      "label": "どんな症状ですか",
+      "answer": "右手がふるえて、歩きにくくなってきました",
+      "memo": "右手のふるえと歩きにくさ",
+      "required": true
+    },
+    {
+      "id": "onset",
+      "label": "いつからですか",
+      "answer": "半年くらい前からです",
+      "memo": "半年くらい前から",
+      "required": true
+    },
+    {
+      "id": "meds",
+      "label": "飲んでいる薬はありますか",
+      "answer": "血圧の薬だけです",
+      "memo": "飲んでいる薬は血圧の薬だけ",
+      "required": true,
+      "why": "薬の副作用で似た症状が出ることがある"
+    }
+  ],
+  "exams": [
+    {
+      "id": "gait",
+      "label": "歩いてもらう",
+      "animation": "gait_shuffling",
+      "finding": "小刻みに歩き、右腕の振りが小さい",
+      "abnormal": true,
+      "required": true
+    },
+    {
+      "id": "hand",
+      "label": "手を見る（じっとしている時）",
+      "animation": "rest_tremor",
+      "finding": "じっとしている時に右手がふるえる",
+      "abnormal": true,
+      "required": true
+    },
+    {
+      "id": "arm",
+      "label": "腕を曲げ伸ばしする",
+      "animation": "arm_flex",
+      "finding": "曲げ伸ばしのときに抵抗がある（こわばり）",
+      "abnormal": true,
+      "required": true
+    },
+    {
+      "id": "patellar",
+      "label": "膝の反射を見る",
+      "animation": "reflex_normal",
+      "finding": "膝の反射は左右差なし",
+      "abnormal": false,
+      "required": false
+    }
+  ],
+  "soap": {
+    "S": ["symptoms", "onset", "meds"],
+    "O": ["gait", "hand", "arm"]
+  },
+  "assessment": [
+    { "id": "parkinson", "label": "パーキンソン病の疑い", "correct": true },
+    { "id": "essential", "label": "本態性振戦の疑い", "correct": false },
+    { "id": "bell", "label": "顔面神経麻痺（ベル麻痺）", "correct": false }
+  ],
+  "decision": [
+    {
+      "id": "refer",
+      "label": "検査ができる病院へ紹介する",
+      "correct": true,
+      "explanation": "ふるえ・筋肉のこわばり・動作の遅さを確かめたうえで、詳しい検査は検査ができる病院へ紹介します。"
+    },
+    {
+      "id": "wait",
+      "label": "様子を見る",
+      "correct": false,
+      "explanation": "この症例では、詳しい検査のために病院へ紹介します。"
+    },
+    {
+      "id": "review-meds",
+      "label": "薬を見直す",
+      "correct": false,
+      "explanation": "似た症状は薬の副作用でも出るため、飲んでいる薬を聞くことは大事です。この症例では、詳しい検査のために病院へ紹介します。"
+    },
+    {
+      "id": "ambulance",
+      "label": "救急車を呼ぶ",
+      "correct": false,
+      "explanation": "この症例では、詳しい検査のために病院へ紹介します。"
+    }
+  ],
+  "reviewedBy": null
+}

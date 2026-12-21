@@ -1,0 +1,108 @@
+{
+  "id": "case-02-essential-tremor",
+  "title": "字を書くと手がふるえる",
+  "patient": {
+    "name": "大城 和子（架空）",
+    "age": 58,
+    "sex": "女性",
+    "chiefComplaint": "字を書くときに手がふるえる",
+    "persona": "はきはき話す、少し心配性"
+  },
+  "history": [
+    {
+      "id": "symptoms",
+      "label": "どんな症状ですか",
+      "answer": "字を書いたり、お茶を飲んだりするときに、両手がふるえます",
+      "memo": "字を書く・湯のみを持つときに両手がふるえる",
+      "required": true
+    },
+    {
+      "id": "onset",
+      "label": "いつからですか",
+      "answer": "何年も前からで、少しずつ目立ってきました",
+      "memo": "数年前から少しずつ",
+      "required": true
+    },
+    {
+      "id": "family",
+      "label": "家族に同じ症状の人はいますか",
+      "answer": "母も手がふるえていました",
+      "memo": "母にも手のふるえ",
+      "required": true,
+      "why": "家族に同じふるえがあることが多い"
+    },
+    {
+      "id": "meds",
+      "label": "飲んでいる薬はありますか",
+      "answer": "特にありません",
+      "memo": "飲んでいる薬はない",
+      "required": false,
+      "why": "薬の副作用で似た症状が出ることがある"
+    }
+  ],
+  "exams": [
+    {
+      "id": "hand",
+      "label": "手を見る（じっとしている時）",
+      "animation": "none",
+      "finding": "じっとしている時は、手はふるえない",
+      "abnormal": false,
+      "required": true,
+      "why": "じっとしている時のふるえがないことが、手のふるえの種類を見分ける手がかり"
+    },
+    {
+      "id": "posture",
+      "label": "両腕を前に伸ばしてもらう",
+      "animation": "arms_forward_tremor",
+      "finding": "腕を前に伸ばすと、両手が細かくふるえる",
+      "abnormal": true,
+      "required": true
+    },
+    {
+      "id": "arm",
+      "label": "腕を曲げ伸ばしする",
+      "animation": "arm_flex",
+      "finding": "曲げ伸ばしの抵抗はない（こわばりなし）",
+      "abnormal": false,
+      "required": true
+    },
+    {
+      "id": "gait",
+      "label": "歩いてもらう",
+      "animation": "gait_normal",
+      "finding": "歩き方はふつう、腕の振りも左右同じ",
+      "abnormal": false,
+      "required": false
+    }
+  ],
+  "soap": {
+    "S": ["symptoms", "onset", "family"],
+    "O": ["hand", "posture", "arm"]
+  },
+  "assessment": [
+    { "id": "essential", "label": "本態性振戦の疑い", "correct": true },
+    { "id": "parkinson", "label": "パーキンソン病の疑い", "correct": false },
+    { "id": "stroke", "label": "脳卒中の疑い", "correct": false }
+  ],
+  "decision": [
+    {
+      "id": "explain",
+      "label": "説明し、生活で困るなら薬の治療を相談する",
+      "correct": true,
+      "explanation": "動かす時のふるえで、こわばりや歩き方の変化はありません。病気の性質を説明し、生活で困る程度に応じて薬の治療を相談します。"
+    },
+    {
+      "id": "refer",
+      "label": "検査ができる病院へ紹介する",
+      "correct": false,
+      "explanation": "この症例では、こわばりや歩き方の変化がなく、まずは説明と、困り具合に応じた治療の相談をします。"
+    },
+    {
+      "id": "ambulance",
+      "label": "救急車を呼ぶ",
+      "correct": false,
+      "explanation": "何年も前からゆっくり進んだふるえで、急ぐ症状ではありません。"
+    }
+  ],
+  "reviewedBy": null
+}

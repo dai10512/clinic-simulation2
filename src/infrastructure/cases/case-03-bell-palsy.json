@@ -1,0 +1,108 @@
+{
+  "id": "case-03-bell-palsy",
+  "title": "朝起きたら顔の片側が動かない",
+  "patient": {
+    "name": "比嘉 健太（架空）",
+    "age": 41,
+    "sex": "男性",
+    "chiefComplaint": "右の顔が動かしにくい",
+    "persona": "不安そう、早口"
+  },
+  "history": [
+    {
+      "id": "symptoms",
+      "label": "どんな症状ですか",
+      "answer": "右の目が閉じにくくて、口から水がこぼれます",
+      "memo": "右目が閉じにくい、口から水がこぼれる",
+      "required": true
+    },
+    {
+      "id": "onset",
+      "label": "いつからですか",
+      "answer": "昨日の朝、起きたら急にこうなっていました",
+      "memo": "昨日の朝、急に",
+      "required": true,
+      "why": "急に始まったかどうかで、急ぐ病気かを考える"
+    },
+    {
+      "id": "limbs",
+      "label": "手足のしびれや、話しにくさはありますか",
+      "answer": "手足は大丈夫です。しゃべるのも、口が動きにくいだけです",
+      "memo": "手足のしびれ・話しにくさはない",
+      "required": true,
+      "why": "手足や言葉の症状があれば、脳卒中を考えて急ぐ"
+    },
+    {
+      "id": "ear",
+      "label": "耳の痛みや、できものはありますか",
+      "answer": "右耳の後ろが少し痛いです。できものはありません",
+      "memo": "右耳の後ろが少し痛い、できものはない",
+      "required": false
+    }
+  ],
+  "exams": [
+    {
+      "id": "forehead",
+      "label": "おでこにしわを寄せてもらう",
+      "animation": "face_forehead_palsy_right",
+      "finding": "右のおでこにしわが寄らない",
+      "abnormal": true,
+      "required": true,
+      "why": "おでこまで動かないときは、脳ではなく顔の神経そのものの麻痺を考える"
+    },
+    {
+      "id": "eyes",
+      "label": "目をぎゅっと閉じてもらう",
+      "animation": "face_eyes_palsy_right",
+      "finding": "右の目が閉じきらない",
+      "abnormal": true,
+      "required": true
+    },
+    {
+      "id": "arm",
+      "label": "腕の力を見る",
+      "animation": "arm_flex",
+      "finding": "腕の力は左右差なし",
+      "abnormal": false,
+      "required": true
+    },
+    {
+      "id": "gait",
+      "label": "歩いてもらう",
+      "animation": "gait_normal",
+      "finding": "歩き方はふつう、ふらつきなし",
+      "abnormal": false,
+      "required": false
+    }
+  ],
+  "soap": {
+    "S": ["symptoms", "onset", "limbs"],
+    "O": ["forehead", "eyes", "arm"]
+  },
+  "assessment": [
+    { "id": "bell", "label": "顔面神経麻痺（ベル麻痺）の疑い", "correct": true },
+    { "id": "stroke", "label": "脳卒中の疑い", "correct": false },
+    { "id": "parkinson", "label": "パーキンソン病の疑い", "correct": false }
+  ],
+  "decision": [
+    {
+      "id": "treat-early",
+      "label": "早めに薬の治療を始める",
+      "correct": true,
+      "explanation": "おでこまで動かず、手足や言葉の症状はありません。顔の神経の麻痺を考え、早めに薬の治療を始めます。目が閉じにくいので、目を守る工夫も伝えます。"
+    },
+    {
+      "id": "ambulance",
+      "label": "救急車を呼ぶ",
+      "correct": false,
+      "explanation": "手足の力や言葉に異常がなく、おでこまで動かないことから、脳卒中より顔の神経の麻痺を考えます。"
+    },
+    {
+      "id": "wait",
+      "label": "様子を見る",
+      "correct": false,
+      "explanation": "この症例では、早めに治療を始めることが大事です。"
+    }
+  ],
+  "reviewedBy": null
+}
