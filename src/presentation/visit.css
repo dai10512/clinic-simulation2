@@ -5,7 +5,7 @@
   overflow: hidden;
 }
 .visual { display: flex; flex-direction: column; background: #e2f2ee; }
-.scene, .scene-error {
+.scene {
   position: relative;
   display: grid;
   place-items: center;
@@ -14,7 +14,7 @@
   min-height: 200px;
   background: linear-gradient(164deg, #ecf8f6, #c7e1d8);
 }
-.scene-error { padding: var(--s5); }
+.scene-error { position: absolute; inset: auto 0 0; padding: var(--s2) var(--s3); background: #fffffff0; font-size: 14px; }
 .window {
   position: absolute;
   inset: -10% 10% 25% 10%;
@@ -57,24 +57,29 @@
   .modes button { gap: 4px; padding-inline: 6px; }
 }
 @media (max-width: 720px) {
-  .visit { display: block; }
-  .scene, .scene-error { flex: none; min-height: 0; height: 145px; }
-  .room .visual { flex-direction: row; align-items: stretch; }
-  .room .scene, .room .scene-error { width: 30%; height: auto; min-height: 124px; }
-  .room .scene-error { font-size: 14px; padding: 4px; width: 40%; }
-  .response { min-height: 128px; padding: var(--s3); flex: 1; }
+  .visit { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .visual { flex: none; }
+  .scene { flex: none; min-height: 0; height: clamp(148px, 27dvh, 280px); }
+  .response { min-height: 0; max-height: 17dvh; overflow: auto; padding: var(--s2) var(--s3); }
   .speech { padding: 6px 10px; }
   .speech p { font-size: 14px; }
   .patient { margin-bottom: 4px; }
-  .controls { gap: var(--s3); }
+  .controls { gap: var(--s3); overflow: auto; justify-content: start; }
+  .controls > * { flex: none; }
   .options button { min-height: 46px; }
 }
 @media (max-height: 500px) and (min-width: 721px) {
   .visit { min-height: 0; height: 100%; grid-template-rows: minmax(0, 1fr); }
   .controls, .visual { overflow: auto; justify-content: start; }
-  .scene, .scene-error { min-height: 80px; }
-  .response { min-height: 0; flex: none; padding: 6px 12px; }
+  .scene { min-height: 130px; }
+  .controls > * { flex: none; }
+  .response { min-height: 0; max-height: 38%; overflow: auto; flex: none; padding: 6px 12px; }
   .speech { padding: 4px 8px; }
   .speech p { font-size: 14px; }
   .patient { margin-bottom: 2px; }
+}
+
+@media (max-width: 720px) and (max-height: 640px) {
+  .visit { height: auto; }
+  .response { max-height: none; }
 }

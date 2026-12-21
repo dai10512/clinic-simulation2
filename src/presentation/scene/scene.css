@@ -1,0 +1,44 @@
+.space { isolation: isolate; container-type: size; }
+.viewport { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+.viewport:active { cursor: grabbing; }
+.viewport canvas { outline: none; touch-action: none; }
+.view-switch {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+}
+.view-switch button {
+  gap: 5px;
+  font-size: 14px;
+  min-height: 38px;
+  padding: 5px 12px;
+  color: var(--deep);
+  background: #fffffff2;
+  border-color: #ffffffa6;
+  box-shadow: 0 2px 10px #16383327;
+}
+.walk-stick {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  width: clamp(65px, 36cqh, 88px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #ffffffe0;
+  box-shadow: 0 2px 10px #19353426;
+  background: #18383b66;
+  touch-action: none;
+  cursor: move;
+  user-select: none;
+  display: grid;
+  place-items: center;
+}
+.walk-stick svg { position: absolute; width: 100%; stroke: white; stroke-width: 2; fill: none; }
+.walk-stick span { width: 39%; aspect-ratio: 1; background: white; border-radius: 50%; box-shadow: var(--shadow); }
+@container (width < 430px) or (height < 235px) {
+  .view-switch { right: 6px; top: 6px; gap: 4px; }
+  .view-switch button { min-height: 34px; padding: 4px 7px; font-size: 13px; }
+  .walk-stick { left: 8px; bottom: 8px; }
+}

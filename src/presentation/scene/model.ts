@@ -1,0 +1,148 @@
+import {
+  BoxGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh,
+  Object3D, PlaneGeometry, SphereGeometry, type BufferGeometry, type Matrix4,
+} from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import type { Block } from './motion.ts'
+import { finish } from './finishes.ts'
+
+export const white = '#ffffff'
+export const teal = '#197b74'
+export const steel = '#839b9b'
+export const ink = '#27454b'
+export const mint = '#8acac1'
+export const half = Math.PI / 2
+
+type Batch = { geometry: BufferGeometry; surface: string; items: { matrix: Matrix4; tint: string }[] }
+
+// 屋根・引き戸・医師席だけ独立して扱い、同じ形と仕上げをまとめて描く。
+export class Model {
+  main = new Group()
+  roof = new Group()
+  panel = new Group()
+  seat = new Group()
+  switchPlate = new Group()
+  blocks: Block[] = []
+  private current = this.main
+  private batches = new Map<Group, Map<string, Batch>>()
+  private materials = new Map<string, ReturnType<typeof finish>>()
+  private shapes = new Map<string, BufferGeometry>()
+  private shape = new Object3D()
+  private origin = new Object3D()
+
+  constructor() {
+    this.main.add(this.roof, this.panel, this.seat, this.switchPlate)
+  }
+
+  part(parent: Group, build: () => void) {
+    this.current = parent
+    build()
+    this.current = this.main
+  }
+
+  at(x: number, z: number, angle: number, build: () => void) {
+    this.origin.position.set(x, 0, z)
+    this.origin.rotation.y = angle
+    this.origin.updateMatrix()
+    build()
+    this.origin.matrix.identity()
+  }
+
+  private put(key: string, create: () => BufferGeometry, tint: string, surface: string,
+    x: number, y: number, z: number, w: number, h: number, d: number, ry = 0, rx = 0, rz = 0) {
+    const obj = this.shape
+    obj.position.set(x, y, z)
+    obj.scale.set(w, h, d)
+    obj.rotation.set(rx, ry, rz, 'YXZ')
+    obj.updateMatrix()
+    const matrix = obj.matrix.clone().premultiply(this.origin.matrix)
+    let list = this.batches.get(this.current)
+    if (!list) this.batches.set(this.current, list = new Map())
+    const id = key + '/' + surface
+    let batch = list.get(id)
+    if (!batch) {
+      let geometry = this.shapes.get(key)
+      if (!geometry) this.shapes.set(key, geometry = create())
+      list.set(id, batch = { geometry, surface, items: [] })
+    }
+    batch.items.push({ matrix, tint })
+  }
+
+  box(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, surface = 'matte', angle = 0) {
+    this.put('box', () => new BoxGeometry(), tint, surface, x, y, z, w, h, d, angle)
+  }
+
+  oak(x: number, y: number, z: number, w: number, h: number, d: number, tint = white) {
+    this.box(x, y, z, w, h, d, tint, 'oak')
+  }
+
+  soft(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, radius = .035, rx = 0) {
+    this.put([w, h, d, radius].join(','), () => new RoundedBoxGeometry(w, h, d, 2, radius),
+      tint, 'matte', x, y, z, 1, 1, 1, 0, rx)
+  }
+
+  ball(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, ry = 0, rz = 0) {
+    this.put('ball', () => new SphereGeometry(.5, 14, 10), tint, 'matte', x, y, z, w, h, d, ry, 0, rz)
+  }
+
+  bush(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, angle: number) {
+    this.put('bush', () => new IcosahedronGeometry(.5, 1), tint, 'matte', x, y, z, w, h, d, angle)
+  }
+
+  rod(x: number, y: number, z: number, diameter: number, height: number, tint: string, rx = 0, rz = 0, taper = 1) {
+    this.put('rod' + taper, () => new CylinderGeometry(.5, .5 * taper, 1, 24), tint, 'matte',
+      x, y, z, diameter, height, diameter, 0, rx, rz)
+  }
+
+  face(x: number, y: number, z: number, w: number, h: number, surface: string, angle = 0, rx = 0) {
+    this.put('face', () => new PlaneGeometry(), white, surface, x, y, z, w, h, 1, angle, rx)
+  }
+
+  mark(x: number, y: number, z: number, angle = 0) {
+    this.face(x, y, z, .139, .139, 'mark', angle)
+  }
+
+  label(text: string, x: number, y: number, z: number, w: number, h: number, angle = 0) {
+    this.face(x, y, z, w, h, 'sign:' + text, angle)
+  }
+
+  // 当たり判定は水平な床に沿った、家具の外寸で取る。
+  block(x: number, z: number, w: number, d: number, shadow = true) {
+    const m = this.origin.matrix.elements
+    this.blocks.push({
+      x: m[0] * x + m[8] * z + m[12], z: m[2] * x + m[10] * z + m[14],
+      w: Math.abs(m[0] * w) + Math.abs(m[8] * d), d: Math.abs(m[2] * w) + Math.abs(m[10] * d),
+    })
+    if (shadow) this.face(x, .009, z, w * 1.55 + .2, d * 1.55 + .2, 'shade', 0, -half)
+  }
+
+  bake() {
+    const color = new Color()
+    for (const [parent, batches] of this.batches) {
+      for (const { geometry, surface, items } of batches.values()) {
+        let material = this.materials.get(surface)
+        if (!material) this.materials.set(surface, material = finish(surface))
+        const mesh = new InstancedMesh(geometry, material, items.length)
+        mesh.castShadow = !material.transparent && !('isMeshBasicMaterial' in material)
+        mesh.receiveShadow = !material.transparent
+        items.forEach(({ matrix, tint }, i) => {
+          mesh.setMatrixAt(i, matrix)
+          mesh.setColorAt(i, color.set(tint))
+        })
+        parent.add(mesh)
+      }
+    }
+    this.batches.clear()
+  }
+
+  dispose() {
+    this.main.traverse(obj => {
+      if (obj instanceof InstancedMesh) obj.dispose()
+    })
+    for (const shape of this.shapes.values()) shape.dispose()
+    for (const material of this.materials.values()) {
+      material.map?.dispose()
+      material.dispose()
+    }
+  }
+}

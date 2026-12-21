@@ -1,0 +1,63 @@
+import { useCallback, useEffect, useRef, type PointerEvent } from 'react'
+import type { Display, Navigation } from './navigation'
+
+function Stick({ nav }: { nav: Navigation }) {
+  const nub = useRef<HTMLSpanElement>(null)
+  const pointer = useRef<number | null>(null)
+  const reset = useCallback(() => {
+    pointer.current = null
+    nav.walk(0, 0)
+    if (nub.current) nub.current.style.transform = ''
+  }, [nav])
+  useEffect(() => {
+    window.addEventListener('blur', reset)
+    return () => {
+      window.removeEventListener('blur', reset)
+      reset()
+    }
+  }, [reset])
+  function move(e: PointerEvent) {
+    if (pointer.current !== e.pointerId) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const dx = e.clientX - rect.left - rect.width / 2
+    const dy = e.clientY - rect.top - rect.height / 2
+    const r = rect.width * .31
+    const distance = Math.max(r, Math.hypot(dx, dy))
+    nav.walk(dx / distance, dy / distance)
+    if (nub.current) nub.current.style.transform = `translate(${dx * r / distance}px,${dy * r / distance}px)`
+  }
+  return <div className="walk-stick" role="group" aria-label="動きたい方向にドラッグ" onPointerDown={e => {
+    if (pointer.current !== null) return
+    pointer.current = e.pointerId
+    e.currentTarget.setPointerCapture(e.pointerId)
+    move(e)
+  }} onPointerMove={move} onLostPointerCapture={reset} onPointerCancel={reset} onPointerUp={reset}>
+    <svg viewBox="0 0 80 80" aria-hidden="true">
+      <path d="M35 12l5-5 5 5M35 68l5 5 5-5M12 35l-5 5 5 5M68 35l5 5-5 5"/>
+    </svg>
+    <span ref={nub}/>
+  </div>
+}
+
+export function ViewControls({ nav, display }: { nav: Navigation; display: Display }) {
+  const { overhead, roof, sitting, close, open, canClose } = display
+  return <>
+    <div className="view-switch">
+      {overhead ? <>
+        <button onClick={() => nav.toggleRoof()}>{roof ? '屋根を外す' : '屋根を戻す'}</button>
+        <button onClick={() => nav.firstPerson()}>一人称に戻る</button>
+      </> : <>
+        {close && <button disabled={open && !canClose} onClick={() => nav.toggleDoor()}>
+          {open ? 'ドアを閉める' : 'ドアを開ける'}
+        </button>}
+        <button onClick={() => nav.toggleSeat()}>{sitting ? '立つ' : '医師席に座る'}</button>
+        <button onClick={() => nav.visit('全体')}>
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M2 4l5-2 6 2 5-2v14l-5 2-6-2-5 2zM7 2v14m6-12v14" fill="none" stroke="currentColor" strokeWidth="1.6"/>
+          </svg>全体
+        </button>
+      </>}
+    </div>
+    {!overhead && <Stick nav={nav} />}
+  </>
+}
