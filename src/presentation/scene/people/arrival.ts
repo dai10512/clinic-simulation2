@@ -1,22 +1,24 @@
 import { CatmullRomCurve3, MathUtils, type PerspectiveCamera, Vector3 } from 'three'
-import { aisle, basket, benches, chair, door, hall, stand, patientSeat, views, type Point } from '../motion.ts'
+import { basket, benches, chair, door, front, hall, stand, patientSeat, seatAngle, views, type Point } from '../motion.ts'
 import type { Model } from '../model.ts'
 import { bag } from './bag.ts'
 import type { Figure } from './figure.ts'
 
 const benchX = benches.x + 1.5 * benches.spacing
-const front = aisle.z
+const seatedYaw = Math.PI + seatAngle
 // 右端の席からベンチを回り、廊下は看護師の前、戸口は片側を空けて通る。
 const path = new CatmullRomCurve3([
   [benchX, benches.front - stand], [benchX + .1, -.42], [-5.42, -.51],
   [-4.33, -.25], [-3.68, .04], [-3.36, .46], [-3.326, 1.089],
   [-3.056, 1.308], [-2.5, 1.32], [-.29, 1.32], [.24, 1.159],
-  [.52, .62], [.551, -.45], [.415, -.967], [basket.x, front], [patientSeat.x, front],
+  [.52, .62], [.325, .132], [-.087, -.281], [-.178, -.917], [-.256, -1.423],
+  [-.53, front.z], [basket.x, front.z], [front.x, front.z],
 ].map(([x, z]) => new Vector3(x, 0, z)))
+path.arcLengthDivisions = 1000
 const length = path.getLength()
 const callTime = 1.15
 const rise = callTime + 1.03
-const stop = length - (basket.x - patientSeat.x)
+const stop = length - (basket.x - front.x)
 const duration = 1.28
 
 function timing(speed: number) {
@@ -76,9 +78,9 @@ export class Arrival {
     const { x, z } = this.body
     const { drop, lower, end } = this.timing
     if (this.time >= drop - .45 && this.time < drop + duration + .35) {
-      // 戸口側から、ついたての右に手元とかごを収める。
-      camera.position.set(.785, 1.54, .324)
-      camera.lookAt(basket.x, .83, (front + basket.z) / 2)
+      // ついたての内側から、手元とかごを横に見る。
+      camera.position.set(-.068, 1.22, -.786)
+      camera.lookAt(basket.x, .84, front.z + .26)
     } else if (this.calling) {
       camera.position.set(-.575, 1.51, 1.945)
       camera.lookAt(door.x + .99, 1.31, door.z + .45)
@@ -95,7 +97,7 @@ export class Arrival {
       camera.position.set(-1.61, 1.49, 1.976)
       camera.lookAt(x, 1.102, Math.max(door.z, z))
     } else if (this.exiting) {
-      camera.position.set(-.69, 1.49, -3.218)
+      camera.position.set(-.63, 1.49, -3.218)
       camera.lookAt(x, 1, z)
     } else {
       const sit = MathUtils.smootherstep(this.time, lower, end)
@@ -120,19 +122,22 @@ export class Arrival {
       p.set(benchX, 0, benches.front - stand * (1 - sit))
     } else if (time >= turn) {
       sit = MathUtils.smootherstep(time, lower, end)
-      yaw = Math.PI + (this.exiting ? -1 : 1) * Math.PI / 2 * (1 - MathUtils.smoothstep(time, turn, lower))
-      p.set(patientSeat.x, 0, front + stand * sit)
+      const from = (this.exiting ? 1 : 3) * Math.PI / 2
+      yaw = MathUtils.lerp(from, seatedYaw, MathUtils.smoothstep(time, turn, lower))
+      p.set(MathUtils.lerp(front.x, patientSeat.x, sit), 0, MathUtils.lerp(front.z, patientSeat.z, sit))
     } else {
       path.getPointAt(distance / length, p)
       path.getPointAt(Math.min(1, (distance + .13) / length), this.ahead)
       path.getPointAt(Math.max(0, (distance - .13) / length), this.behind)
       yaw = Math.atan2(this.ahead.x - this.behind.x, this.ahead.z - this.behind.z) + (this.exiting ? Math.PI : 0)
     }
-    const footZ = p.z - sit * .41
+    const footX = p.x + Math.sin(yaw) * sit * .41
+    const footZ = p.z + Math.cos(yaw) * sit * .41
     if (doctor && (Math.hypot(p.x - doctor.x, p.z - doctor.z) < .59 ||
-        Math.hypot(p.x - doctor.x, footZ - doctor.z) < .52)) return false
+        Math.hypot(footX - doctor.x, footZ - doctor.z) < .52)) return false
 
-    this.body.x = this.legs.x = p.x
+    this.body.x = p.x
+    this.legs.x = footX
     this.body.z = p.z
     this.legs.z = footZ
     this.time = time

@@ -2,7 +2,7 @@ import { interior } from './palette.ts'
 import { dispenser } from './desk.ts'
 import { seat } from './furniture.ts'
 import { half, ink, mint, type Model, steel, teal, white } from './model.ts'
-import { basket, bedside } from './motion.ts'
+import { basket, bedside, roomX } from './motion.ts'
 
 function pedalBin(m: Model, x: number, z: number) {
   m.block(x, z, .274, .31)
@@ -13,12 +13,13 @@ function pedalBin(m: Model, x: number, z: number) {
 }
 
 // 枕元と足元に布を分け、医師席に面したレールの中央を開けておく。
-function curtain(m: Model) {
-  const rail = bedside.x - .53
+function curtain(m: Model, active: boolean) {
+  const side = active ? 1 : -1
+  const rail = roomX(bedside.x - .53, active)
   const foot = bedside.z + 1.13
   m.box(rail, 2.66, bedside.z, .036, .042, 2.26, white)
-  m.box(rail + .47, 2.66, foot, .976, .042, .036, white)
-  for (const x of [rail, rail + .93]) for (const z of [foot, foot - 2.26]) {
+  m.box(rail + side * .47, 2.66, foot, .976, .042, .036, white)
+  for (const x of [rail, rail + side * .93]) for (const z of [foot, foot - 2.26]) {
     if (x === rail || z === foot) m.rod(x, 2.786, z, .019, .228, steel)
   }
   function folds(n: number) {
@@ -37,13 +38,13 @@ function curtain(m: Model) {
     }
   }
   m.at(rail, foot - 2.19, -half, () => folds(8))
-  m.at(rail + .108, foot, 0, () => folds(8))
+  m.at(rail + side * .108, foot, active ? 0 : Math.PI, () => folds(8))
 }
 
-export function consultingDetails(m: Model) {
-  curtain(m)
-  seat(m, -1.103, .19, Math.PI - .18)
-  m.at(basket.x, basket.z, 0, () => {
+export function consultingDetails(m: Model, active: boolean) {
+  curtain(m, active)
+  seat(m, active ? -1.113 : 4.60, active ? .19 : -.66, Math.PI + (active ? -.18 : .18))
+  m.at(roomX(basket.x, active), basket.z, 0, () => {
     m.block(0, 0, .37, .454)
     m.box(0, .068, 0, .365, .052, .449, '#96765d')
     for (const s of [-1, 1]) {
@@ -58,15 +59,16 @@ export function consultingDetails(m: Model) {
       for (const z of [-.17, .17]) m.rod(s * .146, .024, z, .038, .048, ink)
     }
   })
-  pedalBin(m, -1.55, -3.495)
-  m.soft(-1.57, 1.545, -3.762, .347, .309, .15, white)
-  m.box(-1.57, 1.435, -3.683, .255, .025, .012, ink)
-  m.box(-1.57, 1.38, -3.674, .196, .113, .008, '#edf5ed')
-  m.box(-1.57, 1.608, -3.683, .044, .085, .012, mint)
-  dispenser(m, -1.895, .97, -3.627)
-  m.soft(-1.57, 1.196, -3.771, .138, .212, .126, white, .021)
-  m.box(-1.57, 1.186, -3.704, .07, .103, .012, mint)
-  m.rod(-1.57, 1.085, -3.742, .037, .036, steel)
+  const x = roomX(-1.57, active)
+  pedalBin(m, x, -3.495)
+  m.soft(x, 1.545, -3.762, .347, .309, .15, white)
+  m.box(x, 1.435, -3.683, .255, .025, .012, ink)
+  m.box(x, 1.38, -3.674, .196, .113, .008, '#edf5ed')
+  m.box(x, 1.608, -3.683, .044, .085, .012, mint)
+  dispenser(m, roomX(-1.895, active), .97, -3.627)
+  m.soft(x, 1.196, -3.771, .138, .212, .126, white, .021)
+  m.box(x, 1.186, -3.704, .07, .103, .012, mint)
+  m.rod(x, 1.085, -3.742, .037, .036, steel)
 }
 
 export function cart(m: Model) {

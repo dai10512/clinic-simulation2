@@ -2,12 +2,11 @@ import { MathUtils, type PerspectiveCamera } from 'three'
 import type { Animation } from '../../domain/case.ts'
 import type { Action } from './interaction.ts'
 import { examView } from './examView.ts'
-import { chair, door, move, nearDoor, views, type View } from './motion.ts'
+import { chair, door, move, nearDoor, riseOffset, views, type View } from './motion.ts'
 import type { People } from './people/people.ts'
 import type { Clinic } from './world.ts'
 
 const clamp = MathUtils.clamp
-const rise = .63
 const speed = 1.65
 export type Display = {
   overhead: boolean
@@ -154,7 +153,7 @@ export class Navigation {
     this.manual()
     if (this.sitting) {
       this.sitting = false
-      this.x = chair.x + rise
+      this.x = chair.x + riseOffset
       this.z = chair.z
       this.notify()
     } else {
@@ -239,7 +238,7 @@ export class Navigation {
       this.wake()
     }
     const up = MathUtils.smoothstep(this.stand, 0, 1)
-    const x = this.stand < 1 ? chair.x + up * rise : this.x
+    const x = this.stand < 1 ? chair.x + up * riseOffset : this.x
     camera.position.set(x, 1.21 + up * .39, this.z)
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
   }

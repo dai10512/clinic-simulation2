@@ -2,7 +2,7 @@ import { people } from '../palette.ts'
 import { MathUtils } from 'three'
 import type { CaseData } from '../../../domain/case.ts'
 import { type Model, teal, white } from '../model.ts'
-import { benches, door, type Point } from '../motion.ts'
+import { benches, door, seatAngle, type Point } from '../motion.ts'
 import { Examination } from './examination.ts'
 import { Arrival } from './arrival.ts'
 import type { Appearance } from './face.ts'
@@ -93,7 +93,7 @@ export class People {
     doctor.root.visible = overhead
     if (overhead) {
       doctor.root.position.set(player.x, 0, player.z)
-      doctor.root.rotation.y = sitting ? 0 : yaw + Math.PI
+      doctor.root.rotation.y = sitting ? seatAngle : yaw + Math.PI
       doctor.pose(Number(sitting))
     }
     if (this.remaining > 0) {

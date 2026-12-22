@@ -1,6 +1,6 @@
 import { interior } from './palette.ts'
 import { half, ink, Model, steel, teal, white } from './model.ts'
-import { door, hall, roomWidth } from './motion.ts'
+import { divider, door, hall, roomWidth } from './motion.ts'
 
 const height = 2.9
 const { plaster } = interior
@@ -50,7 +50,7 @@ function slidingDoor(m: Model, active: boolean) {
     // 室内のスイッチはついたてで隠れないよう、戸口の脇の壁に付ける。
     m.box(x - .91, 1.29, z + .115, .182, .218, .046, white)
     m.mark(x - .91, 1.29, z + .14)
-    m.at(1.035, .252, -half, () => {
+    m.at(divider.x - .0705, .252, -half, () => {
       m.box(0, 1.29, 0, .182, .218, .046, white)
       m.mark(0, 1.29, .025)
     })
@@ -64,6 +64,20 @@ function slidingDoor(m: Model, active: boolean) {
         m.box(-.49, 1.07, s * .05, .018, .35, .008, white)
       }
     })
+  })
+}
+
+// 患者の視線を遮る高さまで。窓側は診察台の頭を回って通れる。
+function examDivider(m: Model) {
+  const length = hall.north - .09 - divider.end
+  m.at(divider.x, divider.end + length / 2, half, () => {
+    m.block(0, 0, length, .14)
+    m.box(0, 1.13, 0, length, 2.26, .095, plaster, 'wall')
+    m.oak(0, .082, 0, length, .164, .123)
+    m.oak(0, 2.27, 0, length, .05, .14)
+    for (let i = 0; i <= 3; i++) {
+      m.oak((length - .05) * (i / 3 - .5), 1.207, 0, .05, 2.086, .118)
+    }
   })
 }
 
@@ -127,7 +141,8 @@ export function building(m: Model) {
   m.at(-8.45, 0, half, () => windowWall(m, -4.91, 3.86, -.69, 4.56))
   m.at(east, 0, -half, () => windowWall(m, -3.86, 2.11, 1.4, 1.06))
   m.at(west, 0, half, () => opening(m, -4.91, 3.86, -1.4, 1.34, '待合'))
-  for (const x of [middle, lab]) m.at(x, 0, half, () => wall(m, -.51, 3.86))
+  examDivider(m)
+  m.at(lab, 0, half, () => wall(m, -.51, 3.86))
   for (const x of [-.15, lab]) m.at(x, 0, half, () => wall(m, -4.91, -2.29))
   m.at(0, north, 0, () => {
     opening(m, west + .09, middle, door.x, door.w, '診察室 1')

@@ -1,7 +1,7 @@
 import { MathUtils } from 'three'
 import type { Animation } from '../../../domain/case.ts'
 import type { Model } from '../model.ts'
-import { aisle, stand, patientSeat, type Point } from '../motion.ts'
+import { aisle, front, seatAngle, patientSeat, type Point } from '../motion.ts'
 import type { Arrival } from './arrival.ts'
 import type { Figure } from './figure.ts'
 import { reflex, reflexDuration } from './reflex.ts'
@@ -11,7 +11,7 @@ const { near, far } = aisle
 const half = Math.PI / 2
 const faceDuration = 4.8
 
-// 椅子の前で立ち、診察台の足側を往復する。途中で選び直しても現在地から向きを変える。
+// 椅子の前で立ち、机と診察台の間を往復する。途中で選び直しても現在地から向きを変える。
 export class Examination {
   private patient: Figure
   private arrival: Arrival
@@ -91,17 +91,18 @@ export class Examination {
   private step(dt: number, player: Point) {
     const { body, legs } = this.arrival
     const { root } = this.patient
-    const goal = this.walking ? this.target : seatX
+    const goal = this.walking ? this.target : front.x
     const delta = goal - body.x
     const direction = Math.sign(delta)
     const yaw = root.rotation.y
-    const turn = this.rise === 1 ? (2 - direction) * half - yaw : 0
+    const facing = direction ? (2 - direction) * half : Math.PI + seatAngle
+    const turn = this.rise === 1 ? facing - yaw : 0
     let x = body.x
     let up = this.rise
     let stride = 0
     let angle = yaw
     const shuffle = this.walking && this.action === 'gait_shuffling' && up === 1
-    if (this.walking && up < 1) up = Math.min(1, up + dt / .86)
+    if (up < 1) up = MathUtils.clamp(up + (this.walking ? dt : -dt) / .86, 0, 1)
     else if (turn) angle += MathUtils.clamp(turn, -5 * dt, 5 * dt)
     else if (direction) {
       const speed = shuffle ? .44 : 1.1
@@ -110,14 +111,16 @@ export class Examination {
     } else if (!this.walking) up = Math.max(0, up - dt / .86)
 
     const sit = 1 - MathUtils.smootherstep(up, 0, 1)
-    const z = seatZ - (1 - sit) * stand
+    if (sit > 0 || this.rise < 1) x = MathUtils.lerp(front.x, seatX, sit)
+    const z = MathUtils.lerp(front.z, seatZ, sit)
     if (Math.hypot(player.x - x, player.z - z) < .59) return false
     if (angle !== yaw || up < 1) this.distance = 0
     this.distance += Math.abs(x - body.x)
     this.rise = up
-    body.x = legs.x = x
+    body.x = x
+    legs.x = x - sit * .41 * Math.sin(seatAngle)
     body.z = z
-    legs.z = z - sit * .41
+    legs.z = z - sit * .41 * Math.cos(seatAngle)
     root.position.set(x, 0, z)
     root.rotation.y = angle
     this.lean = MathUtils.clamp(this.lean + (shuffle ? 1 : -1) * dt * 3, 0, 1)

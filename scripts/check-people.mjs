@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { parseCase } from '../src/domain/case.ts'
 import { createClinic } from '../src/presentation/scene/world.ts'
-import { basket, benches, chair, door, free, move, patientSeat, views } from '../src/presentation/scene/motion.ts'
+import { basket, benches, chair, door, free, front, move, patientSeat, seatAngle, views } from '../src/presentation/scene/motion.ts'
 import { screen } from '../src/presentation/scene/furniture.ts'
 import { People } from '../src/presentation/scene/people/people.ts'
 import { Navigation } from '../src/presentation/scene/navigation.ts'
@@ -31,7 +31,19 @@ for (const data of cases) {
   const { arrival } = nav.people
   const { body, legs } = arrival
   const { blocks, main, occupied } = nav.clinic.model
-  const bag = main.getObjectByName('患者の手荷物').position
+  const tote = main.getObjectByName('患者の手荷物')
+  const bag = tote.position
+  const screenBlock = blocks.find(b => b.x < 0 && b.x > -1 && b.d > 1 && b.w < .1)
+  assert.ok(screenBlock)
+  function checkBag() {
+    // ついたてを曲がるとき、手に提げたかばんの四隅も通れること。
+    if (body.z > door.z || body.z < -1.3 || body.x < -1) return
+    for (const x of [-.07, .07]) for (const z of [-.143, .143]) {
+      const corner = tote.localToWorld(new Vector3(x, -.2, z))
+      assert.ok(corner.z < screenBlock.z - screenBlock.d / 2 || corner.x > screenBlock.x + screenBlock.w / 2,
+        '手荷物がついたてに当たりました')
+    }
+  }
   // 座る場所のうち、立ち座り中だけは座面との重なりを許す。
   const obstacles = blocks.filter(b => b !== body && b !== legs)
   const bench = obstacles.find(b => b.x === benches.x && b.z === benches.front)
@@ -49,6 +61,7 @@ for (const data of cases) {
   for (let i = 0; i < 900; i++) {
     const previous = body.z
     frames(nav, 1)
+    checkBag()
     if (bag.x === basket.x && bag.z === basket.z) {
       assert.ok(bag.y < .5)
       if (!putDown) {
@@ -59,7 +72,9 @@ for (const data of cases) {
         putDown = true
       }
     } else assert.ok(!putDown)
-    const active = body.x === bench.x + 1.5 * benches.spacing ? leaving : body.x === seat.x ? sitting : obstacles
+    const lowering = body.x <= front.x && body.z >= front.z &&
+      Math.abs((body.x - front.x) * Math.cos(seatAngle) - (body.z - front.z) * Math.sin(seatAngle)) < .001
+    const active = body.x === bench.x + 1.5 * benches.spacing ? leaving : lowering ? sitting : obstacles
     assert.ok(free(active, body.x, body.z), '壁・家具・人と接触 ' + JSON.stringify(body))
     assert.ok(!free(blocks, body.x, body.z))
     if (previous >= door.z && body.z < door.z && Math.abs(body.x - door.x) < door.w / 2) {
@@ -85,12 +100,30 @@ for (const data of cases) {
   const monitor = nav.clinic.model.computer.localToWorld(new Vector3(0, screen.rise, screen.front)).project(camera)
   assert.ok(face.x > -1 && face.x < 0 && monitor.x > 0 && monitor.x < 1)
   assert.ok(Math.abs(face.y) < 1 && Math.abs(monitor.y) < 1)
+  assert.ok(Math.hypot(basket.x - body.x, basket.z - body.z) < .65)
+  const patient = main.getObjectByName('患者')
+  assert.equal(patient.rotation.y, Math.PI + seatAngle)
+  nav.visit('全体')
+  frames(nav, 1)
+  const doctor = main.children.find(part => part.position.x === chair.x && part.position.z === chair.z)
+  const knee = (person, side) => person.getObjectByName(side + 'の膝').getWorldPosition(new Vector3())
+  for (const [a, b] of [['左', '右'], ['右', '左']]) {
+    const gap = knee(doctor, a).distanceTo(knee(patient, b)) - .153
+    assert.ok(gap >= .5 && gap <= .8, '膝の間隔 ' + gap)
+  }
+  nav.visit('医師席')
   nav.people.breathe()
   frames(nav, 140)
   let redraws = 0
   nav.setWake(() => redraws++)
   frames(nav, 5)
   assert.equal(redraws, 0)
+  arrival.leave()
+  for (let i = 0; i < 270 && !arrival.gone; i++) {
+    frames(nav, 1)
+    checkBag()
+  }
+  assert.ok(arrival.gone && bag.z > door.z)
   console.log(data.id, '待合・入室・診察中の札・荷物・着席・描画の停止を確認')
 }
 

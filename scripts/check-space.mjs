@@ -1,8 +1,9 @@
 // Node 24 で、描画や外部通信なしに実際の間取りと移動処理を確かめる。
 import assert from 'node:assert/strict'
-import { PerspectiveCamera } from 'three'
+import { PerspectiveCamera, Vector3 } from 'three'
 import { createClinic } from '../src/presentation/scene/world.ts'
-import { aisle, bedside, chair, door, free, hall, patientSeat, move, roomWidth, views } from '../src/presentation/scene/motion.ts'
+import { obstructed } from './visibility.mjs'
+import { aisle, bedside, chair, divider, door, free, hall, patientSeat, move, riseOffset, roomWidth, roomX, views } from '../src/presentation/scene/motion.ts'
 import { Navigation } from '../src/presentation/scene/navigation.ts'
 
 const clinic = createClinic()
@@ -32,7 +33,7 @@ function reach() {
 }
 
 const closed = reach()
-assert.ok(!closed(aisle.near, aisle.z), '閉じたドアを通れました')
+assert.ok(!closed(aisle.far, aisle.z), '閉じたドアを通れました')
 assert.ok(!closed(chair.x, chair.z))
 assert.ok(!closed(-6, -1.48))
 const p = { x: -6, z: -.48 }
@@ -55,20 +56,39 @@ const open = reach()
 for (const [name, [x, z]] of Object.entries(views)) {
   if (name !== '医師席') assert.ok(open(x, z), name)
 }
-for (const [x, z] of [[chair.x + .63, chair.z], [1.4, 3.6], [4.1, 3.6], [-1.3, 3.5], [6.2, -1.6], [7, 1.4], [0, 15]]) {
+for (const [x, z] of [[chair.x + riseOffset, chair.z], [1.4, 3.6], [4.1, 3.6], [-1.3, 3.5], [6.2, -1.6], [7, 1.4], [0, 15]]) {
   assert.ok(open(x, z), [x, z].join(','))
 }
-assert.ok(!open(aisle.near + roomWidth, aisle.z), '診察室 2 の戸を通れました')
-assert.ok(open(door.x, door.z))
+assert.ok(!open(door.x + roomWidth, door.z), '診察室 2 の戸を通れました')
+assert.ok(open(door.x + roomWidth, door.z - .46), '奥から診察室 2 に行けません')
+assert.ok(!open(divider.x, aisle.z))
+const staff = { x: chair.x + riseOffset, z: chair.z }
+move(blocks, staff, 0, -.79)
+move(blocks, staff, 2 * (divider.x - staff.x), 0)
+move(blocks, staff, 0, .79)
+assert.ok(Math.abs(staff.x - roomX(chair.x + riseOffset, false)) < .01 && Math.abs(staff.z - chair.z) < .01)
+clinic.model.bake()
+clinic.model.main.updateMatrixWorld()
+for (const active of [true, false]) {
+  const eye = new Vector3(roomX(patientSeat.x, active), 1.29, patientSeat.z)
+  for (const { x, z } of [patientSeat, chair, bedside]) {
+    const target = new Vector3(roomX(x, !active), 1.29, z)
+    assert.ok(obstructed(clinic.model, eye, target), '隣の診察室が見えます')
+  }
+}
+assert.ok(open(door.x, door.z) && open(aisle.far, aisle.z))
 assert.ok(hall.south - hall.north - .2 >= 1.2 && hall.south - hall.north - .2 <= 1.5)
-assert.ok(bedside.x - .42 - chair.x < 1.2 && Math.abs(bedside.z - chair.z) < .5)
-assert.ok(open(bedside.x, aisle.z), '診察台の足側に通路がありません')
+for (const active of [true, false]) {
+  assert.ok(Math.abs(roomX(bedside.x, active) - divider.x) < .6)
+  assert.ok(!free(blocks, roomX(bedside.x, active), bedside.z))
+  assert.ok(open(roomX(bedside.x, active), divider.end - .5))
+}
 assert.ok(chair.z < patientSeat.z && patientSeat.z < 0)
 assert.ok(aisle.far - aisle.near >= 1.4)
 for (let i = 0; i <= 25; i++) assert.ok(free(blocks, aisle.near + (aisle.far - aisle.near) * i / 25, aisle.z), '歩行診察の場所')
 nav.toggleDoor()
 frames(30)
-assert.ok(!display.open && !reach()(aisle.near, aisle.z))
+assert.ok(!display.open && !reach()(aisle.far, aisle.z))
 nav.visit('医師席')
 frames(1)
 assert.equal(camera.position.y, 1.21)
@@ -84,4 +104,4 @@ assert.ok(clinic.model.roof.visible)
 nav.firstPerson()
 frames(1)
 assert.equal(camera.position.x, nav.x)
-console.log('診察室 2 の施錠、ほかの部屋と屋外への経路、衝突、引き戸、歩行場所、立ち座り、全体視点を確認しました。')
+console.log('職員通路・仕切り・診察室 2 の閉じた戸、ほかの部屋と屋外への経路、衝突、引き戸、歩行場所、立ち座り、全体視点を確認しました。')

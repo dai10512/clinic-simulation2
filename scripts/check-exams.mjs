@@ -148,6 +148,9 @@ for (const data of cases) {
         // 「なし」は座ったまま。動きがある項目は4秒を過ぎても変化を確認する。
         assert.equal(changed(before, sample), action !== 'none', `${action} の ${frame / 60} 秒（動きを減らす設定 ${reduced}）`)
         samples.push(sample)
+        if (action === 'arm_flex' || action.endsWith('tremor')) {
+          for (const name of [...joints, '右の手首']) inView(patient.getObjectByName(name))
+        }
       }
       if (action === 'reflex_normal') {
         const angles = knees.map((knee, i) => kneeBefore[i] - knee.rotation.x)
@@ -165,6 +168,10 @@ for (const data of cases) {
         }
         if (hammer.visible && frame % 6 === 0) {
           for (const part of [hammer, ...knees, ...feet]) inView(part)
+          for (const foot of feet) {
+            const toe = foot.localToWorld(new Vector3(0, -.092, .182)).project(camera)
+            assert.ok(Math.abs(toe.x) < 1 && Math.abs(toe.y) < 1, '靴先が画面外')
+          }
         }
       }
     }
@@ -208,6 +215,13 @@ for (const data of cases) {
     }
     assert.equal(game().doneExams.filter(id => id === item.id).length, 1)
     if (action.startsWith('gait_')) {
+      game().setMode('interview')
+      frames(360)
+      assert.ok(!exam.onFoot && body.x === patientSeat.x && body.z === patientSeat.z)
+      game().setMode('exam')
+      game().examine(item.id)
+      frames(105)
+      assert.ok(exam.onFoot)
       const seatedExam = data.exams.find(item => item.animation === 'arm_flex')
       const elbow = patient.getObjectByName('右の肘')
       game().examine(seatedExam.id)

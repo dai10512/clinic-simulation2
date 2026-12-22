@@ -2,16 +2,29 @@ export type Block = { x: number; z: number; w: number; d: number }
 export type Point = { x: number; z: number }
 
 export const door = { x: .3, z: .6, w: 1.24, d: .1 }
-export const chair = { x: -.95, z: -2.98, w: .61, d: .61 }
-export const patientSeat = { x: chair.x, z: -.57 }
+export const chair = { x: -1.02, z: -2.58, w: .61, d: .61 }
+export const patientSeat = { x: -1.41, z: -1.04 }
+export const seatAngle = Math.atan2(patientSeat.x - chair.x, patientSeat.z - chair.z)
+export const riseOffset = .72
 export const stand = .61
-export const aisle = { z: patientSeat.z - stand, near: -1.115, far: .345 }
-export const basket = { x: -.12, z: patientSeat.z }
+// 立ち上がった位置を、入退室と歩行診察の出発点に共用する。
+export const front = {
+  x: patientSeat.x - stand * Math.sin(seatAngle),
+  z: patientSeat.z - stand * Math.cos(seatAngle),
+}
+export const aisle = { z: front.z, near: -1.59, far: -.15 }
+export const basket = { x: -.84, z: front.z + stand }
 export const benches = { x: -6.75, front: .48, back: 2.04, spacing: .607 }
 export const roomWidth = 3.95
-export const bedside = { x: .61, z: -2.79 }
+export const bedside = { x: .64, z: -1.68 }
 export const hall = { west: -2.8, east: 8.35, north: door.z, south: 2.2 }
+export const divider = { x: hall.west + roomWidth, end: -2.82 }
 export const radius = .25
+
+// 診察室 2 の家具は中央の仕切りを軸に反転する。
+export function roomX(x: number, active: boolean) {
+  return active ? x : 2 * divider.x - x
+}
 
 // 長方形の内側でも負の距離を返す。めり込んだら外へ向かう移動を許す。
 function clearance(b: Block, x: number, z: number) {
@@ -47,9 +60,9 @@ export const views = {
   受付: [-4.63, .83, .48, -.125],
   待合: [-5.34, 4.39, .25, -.203],
   廊下: [-1.62, 1.94, -1.34, -.063],
-  診察室: [-.32, -3.49, 2.79, -.274],
-  医師席: [chair.x, chair.z, Math.PI - .393, -.16],
-  ドア: [.88, 1.91, .325, .104],
+  診察室: [-.34, -3.46, 2.84, -.33],
+  医師席: [chair.x, chair.z, Math.PI - .63, -.145],
+  ドア: [.862, 1.86, .395, .03],
   お手洗い: [-1.61, 2.63, -3.02, -.32],
   スタッフルーム: [1.02, 2.62, -2.12, -.23],
   検査室: [6.12, .13, -.35, -.205],

@@ -4,36 +4,28 @@ import { counter, waiting } from './lobby.ts'
 import { half, ink, Model, steel, teal, white } from './model.ts'
 import { art, bed, cabinet, monitor, plant, seat, shelf, sink } from './furniture.ts'
 import { workstation } from './desk.ts'
-import { bedside, benches, chair, patientSeat, roomWidth } from './motion.ts'
+import { bedside, benches, chair, patientSeat, roomX, seatAngle } from './motion.ts'
 
 function consulting(m: Model, active: boolean) {
-  m.part(active ? m.seat : m.main, () => seat(m, chair.x, chair.z, 0, true, active))
-  seat(m, patientSeat.x, patientSeat.z, Math.PI)
-  bed(m, bedside.x, bedside.z)
-  sink(m, -2.2, -3.54)
-  m.at(-2.07, .19, Math.PI, () => shelf(m, 0, 0))
-  m.at(-2.67, -1.49, half, () => art(m, 0, 0))
+  const side = active ? 1 : -1
+  const x = (value: number) => roomX(value, active)
+  m.part(active ? m.seat : m.main, () => seat(m, x(chair.x), chair.z, side * seatAngle, true, active))
+  seat(m, x(patientSeat.x), patientSeat.z, Math.PI + side * seatAngle)
+  bed(m, x(bedside.x), bedside.z)
+  sink(m, x(-2.2), -3.54)
+  m.at(active ? -2.07 : 2.05, .19, Math.PI, () => shelf(m, 0, 0))
+  m.at(x(-2.67), -1.49, side * half, () => art(m, 0, 0))
   // 戸を開けたとき、患者の横顔を隠す腰板付きのついたて。
-  m.at(-.49, -.125, half, () => {
-    m.block(0, 0, 1.25, .08)
-    m.oak(0, .46, 0, 1.25, .92, .074)
-    m.box(0, 1.382, 0, 1.25, .924, .044, interior.screen)
-    for (const x of [-.59, .59]) m.oak(x, 1.382, 0, .07, .924, .074)
-    m.oak(0, 1.863, 0, 1.25, .038, .08)
-  })
-  m.at(-2.115, -1.56, half, () => {
-    m.block(0, 0, 2.33, 1.1)
-    m.oak(0, .741, 0, 2.33, .065, 1.1)
-    m.box(0, .405, -.365, 2.17, .592, .05, white)
-    for (const dx of [-1.082, 1.082]) m.box(dx, .354, 0, .057, .708, .796, white)
-    m.box(-.77, .36, 0, .51, .7, .737, '#c7c9c7')
-    for (let i = 0; i < 3; i++) {
-      m.box(-.77, .17 + i * .211, .375, .492, .205, .03, white)
-      m.box(-.77, .218 + i * .211, .397, .14, .014, .019, steel)
-    }
+  const width = active ? 1.11 : 1.53
+  m.at(active ? -.68 : 4.225, active ? -.045 : -.306, active ? half : 0, () => {
+    m.block(0, 0, width, .08)
+    m.oak(0, .46, 0, width, .92, .074)
+    m.box(0, 1.382, 0, width, .924, .044, interior.screen)
+    for (const x of [-1, 1]) m.oak(x * (width / 2 - .035), 1.382, 0, .07, .924, .074)
+    m.oak(0, 1.863, 0, width, .038, .08)
   })
   workstation(m, active)
-  consultingDetails(m)
+  consultingDetails(m, active)
 }
 
 function receptionDesk(m: Model) {
@@ -119,7 +111,7 @@ function staff(m: Model) {
 
 export function rooms(m: Model) {
   consulting(m, true)
-  m.at(roomWidth, 0, 0, () => consulting(m, false))
+  consulting(m, false)
   reception(m)
   staff(m)
   cart(m)

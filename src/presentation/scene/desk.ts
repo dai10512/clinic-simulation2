@@ -1,4 +1,5 @@
 import { half, ink, mint, type Model, steel, teal, white } from './model.ts'
+import { roomX } from './motion.ts'
 import { monitor, plant } from './furniture.ts'
 
 export function dispenser(m: Model, x: number, y: number, z: number) {
@@ -31,42 +32,42 @@ export function clock(m: Model, x: number, y: number, z: number, size: number) {
   m.rod(x, y, z + .043, .079 * size, .012, '#d8764b', half)
 }
 
-function phone(m: Model) {
-  m.soft(0, .808, 0, .255, .068, .217, '#f7f5e9', .014)
-  m.box(.041, .843, -.059, .128, .005, .051, ink)
-  m.box(.041, .846, -.059, .113, .004, .036, mint)
-  for (let i = -1; i <= 1; i++) for (let j = 0; j < 4; j++) {
-    m.box(.041 + .038 * i, .848, -.009 + j * .028, .031, .012, .02, j === 3 ? teal : steel)
-  }
-  for (const z of [-.084, .084]) m.soft(-.079, .87, z, .071, .068, .068, ink, .022)
-  m.soft(-.079, .888, 0, .047, .038, .188, ink, .016)
-}
-
 export function workstation(m: Model, active: boolean) {
-  // モニターの台はそのまま、正面と入力機器を窓側の医師へ向ける。
+  const side = active ? 1 : -1
+  const pcX = roomX(-2.345, active)
+  const angle = side * 2.01
   if (active) {
-    m.computer.position.set(-2.042, .774, -2.348)
-    m.computer.rotation.y = 1.98
+    m.computer.position.set(pcX, .774, -1.965)
+    m.computer.rotation.y = angle
     m.part(m.computer, () => monitor(m, 0, 0, 0, 0, true))
   } else {
-    m.at(-2.042, -2.348, 1.98, () => monitor(m, 0, .774, 0))
+    m.at(pcX, -1.965, angle, () => monitor(m, 0, .774, 0))
   }
-  m.at(-1.86, -1.79, 2.22, () => phone(m))
-  m.at(-2.37, -1.85, 2.24, () => clock(m, 0, .89, 0, .232))
-  m.at(-2.115, -1.56, half, () => {
-    plant(m, -.91, -.34, .394, .774)
-    pens(m, .087, .774, .19)
-    dispenser(m, -.823, .774, .253)
+  // 手前の引き出しに書類を寄せ、医師側にキーボードとマウスの余白を取る。
+  m.at(roomX(-2.28, active), -1.95, side * half, () => {
+    m.block(0, 0, 1.94, .78)
+    m.oak(0, .741, 0, 1.94, .065, .78)
+    m.box(0, .405, -.313, 1.8, .592, .05, white)
+    for (const dx of [-.91, .91]) m.box(dx, .354, 0, .057, .708, .68, white)
+    m.box(-.61 * side, .36, 0, .51, .7, .643, '#c7c9c7')
+    for (let i = 0; i < 3; i++) {
+      m.box(-.61 * side, .17 + i * .211, .327, .492, .205, .03, white)
+      m.box(-.61 * side, .218 + i * .211, .349, .14, .014, .019, steel)
+    }
+    plant(m, -.795 * side, -.203, .394, .774)
+    pens(m, .695 * side, .774, .18)
+    dispenser(m, -.815 * side, .774, .21)
+    clock(m, .719 * side, .89, -.196, .232)
     // 二段の書類受け。上の用紙には色付きの見出しだけを置く。
     for (const y of [.78, .865]) {
-      m.box(-.4, y, -.109, .319, .012, .38, ink)
-      for (const s of [-1, 1]) m.box(-.4 + s * .155, y + .042, -.104, .009, .085, .39, teal)
-      m.box(-.4, y + .039, -.295, .305, .077, .011, teal)
-      m.box(-.4, y + .024, -.089, .274, .036, .342, white)
-      m.box(-.4, y + .044, -.218, .21, .003, .021, mint)
+      m.box(-.45 * side, y, -.109, .319, .012, .38, ink)
+      for (const s of [-1, 1]) m.box(-.45 * side + s * .155, y + .042, -.104, .009, .085, .39, teal)
+      m.box(-.45 * side, y + .039, -.295, .305, .077, .011, teal)
+      m.box(-.45 * side, y + .024, -.089, .274, .036, .342, white)
+      m.box(-.45 * side, y + .044, -.218, .21, .003, .021, mint)
     }
-    m.box(-.361, .782, .327, .31, .016, .386, '#507887')
-    m.box(-.361, .796, .327, .279, .012, .351, white)
-    m.box(-.361, .806, .168, .113, .012, .043, steel)
+    m.box(-.45 * side, .782, .229, .31, .016, .282, '#507887')
+    m.box(-.45 * side, .796, .229, .279, .012, .254, white)
+    m.box(-.45 * side, .806, .126, .113, .012, .043, steel)
   })
 }
