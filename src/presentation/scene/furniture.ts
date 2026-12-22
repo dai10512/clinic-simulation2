@@ -1,3 +1,4 @@
+import { interior } from './palette.ts'
 import { half, ink, Model, mint, steel, teal, white } from './model.ts'
 import { chair } from './motion.ts'
 
@@ -10,7 +11,7 @@ export function plant(m: Model, x: number, z: number, scale = 1, y = 0) {
     const r = (.22 - .012 * i) * scale
     const h = (.6 + i * .036) * scale
     m.ball(x + r * Math.cos(a), y + h, z - r * Math.sin(a), .093 * scale, .62 * scale,
-      .17 * scale, ['#397964', '#73ac68', '#46976d'][i % 3], a, -.95 + .051 * i)
+      .17 * scale, interior.plant[i % 3], a, -.95 + .051 * i)
   }
 }
 
@@ -23,7 +24,7 @@ export function art(m: Model, x: number, z: number, size = 1) {
 export function cabinet(m: Model, x: number, z: number, w: number, count: number) {
   m.block(x, z, w, .55)
   m.box(x, .06, z, w - .08, .12, .44, steel)
-  m.box(x, .46, z, w, .74, .5, '#bdc7c1')
+  m.box(x, .46, z, w, .74, .5, '#afb2b1')
   m.oak(x, .847, z, w + .024, .055, .56)
   for (let i = 0; i < count; i++) {
     const cx = x + w * ((i + .5) / count - .5)
@@ -34,15 +35,15 @@ export function cabinet(m: Model, x: number, z: number, w: number, count: number
 
 export function sink(m: Model, x: number, z: number) {
   cabinet(m, x, z, .88, 2)
-  m.soft(x, .915, z, .72, .108, .43, white)
-  m.ball(x, .962, z + .02, .58, .027, .345, '#ccdeda')
+  m.soft(x, .915, z, .72, .108, .43, steel)
+  m.ball(x, .962, z + .02, .58, .027, .345, steel)
   m.rod(x, 1.06, z - .165, .047, .209, steel)
   m.rod(x, 1.15, z - .102, .041, .155, steel, half)
   m.rod(x - .293, 1.041, z - .123, .079, .151, mint)
   m.rod(x - .293, 1.143, z - .123, .033, .055, white)
   m.box(x - .293, 1.17, z - .105, .022, .012, .057, white)
   m.box(x, 1.56, z - .269, .76, .684, .05, steel)
-  m.box(x, 1.56, z - .241, .716, .64, .012, '#cce4e5')
+  m.box(x, 1.56, z - .241, .716, .64, .012, '#b8c2c6', 'metal')
 }
 
 export function shelf(m: Model, x: number, z: number) {
@@ -54,7 +55,7 @@ export function shelf(m: Model, x: number, z: number) {
     m.oak(x, y + .36, z, 1.2, .04, .51)
     for (let i = 0; i < 6; i++) {
       const dx = x + (row === 1 ? -1 : 1) * (.51 - .078 * i)
-      m.box(dx, y + .152, z + .048, .072, .304, .27, [mint, white, teal, '#e5a965'][i % 4])
+      m.box(dx, y + .152, z + .048, .072, .304, .27, [mint, white, teal, '#bb936a'][i % 4])
       m.box(dx, y + .193, z + .185, .041, .122, .006, '#fffbee')
       m.rod(dx, y + .058, z + .187, .022, .009, ink, half)
     }
@@ -68,12 +69,12 @@ export function shelf(m: Model, x: number, z: number) {
 export function bed(m: Model, x: number, z: number) {
   m.block(x, z, .84, 2.05)
   for (const dx of [-.325, .325]) for (const dz of [-.86, .86]) {
-    m.rod(x + dx, .304, z + dz, .052, .574, white)
+    m.rod(x + dx, .304, z + dz, .052, .574, steel)
     m.rod(x + dx, .025, z + dz, .069, .05, ink)
   }
   m.soft(x, .561, z, .78, .107, 1.98, white)
-  m.soft(x, .684, z, .84, .15, 2.05, mint, .057)
-  m.soft(x, .82, z - .744, .585, .125, .387, '#fffdfa', .06)
+  m.soft(x, .684, z, .84, .15, 2.05, interior.pad, .057)
+  m.soft(x, .82, z - .744, .585, .125, .387, '#fffdfa', .06, 0, 'cloth')
   m.soft(x, .76, z + .615, .85, .034, .47, '#f6faf0', .016)
   for (const dx of [-.418, .418]) m.box(x + dx, .668, z + .615, .012, .172, .47, '#f6faf0')
 }
@@ -83,8 +84,8 @@ export function seat(m: Model, x: number, z: number, angle = 0, doctor = false, 
   m.at(x, z, angle, () => {
     m.block(0, 0, doctor ? chair.w : .51, doctor ? chair.d : .53)
     const color = doctor ? ink : teal
-    m.soft(0, .45, 0, .506, .099, .478, color, .048)
-    m.soft(0, .765, -.237, .497, .398, .087, color, .043, -.11)
+    m.soft(0, .45, 0, .506, .099, .478, color, .048, 0, 'cloth')
+    m.soft(0, .765, -.237, .497, .398, .087, color, .043, -.11, 'cloth')
     for (const s of [-1, 1]) {
       m.rod(s * .188, .555, -.194, .029, .276, steel)
       if (!doctor) {
@@ -118,12 +119,12 @@ export function monitor(m: Model, x: number, y: number, z: number, offset = 0, i
   m.soft(x, y + .343, z + .03, .647, .394, .053, ink, .018)
   m.face(x, y + screen.rise, z + screen.front, screen.width, screen.height, interactive ? 'desktop' : 'art')
   x += offset
-  m.box(x, y + .014, z + .283, .413, .028, .141, ink)
+  m.box(x, y + .014, z + .283, .413, .028, .141, ink, 'plastic')
   for (let i = 0; i < 14; i++) for (let j = 0; j < 5; j++) {
     if (j === 4 && i >= 4 && i <= 9) continue
-    m.box(x + (i - 6.5) * .028, y + .033, z + .233 + j * .025, .025, .013, .021, i === 13 ? mint : white)
+    m.box(x + (i - 6.5) * .028, y + .033, z + .233 + j * .025, .025, .013, .021, i === 13 ? mint : white, 'plastic')
   }
-  m.box(x, y + .033, z + .333, .164, .013, .021, white)
+  m.box(x, y + .033, z + .333, .164, .013, .021, white, 'plastic')
   m.ball(x + .268, y + .023, z + .219, .07, .046, .116, ink)
   m.ball(x + .268, y + .045, z + .199, .009, .011, .028, steel)
 }

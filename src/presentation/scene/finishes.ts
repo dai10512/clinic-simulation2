@@ -1,4 +1,5 @@
 import { CanvasTexture, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three'
+import { interior } from './palette.ts'
 
 type Paint = CanvasRenderingContext2D
 
@@ -15,15 +16,15 @@ function draw(w: number, h: number, paint: (ctx: Paint) => void) {
 
 function hills(ctx: Paint) {
   const sky = ctx.createLinearGradient(0, 0, 0, 340)
-  sky.addColorStop(0, '#88c4c9')
-  sky.addColorStop(1, '#fff5d5')
+  sky.addColorStop(0, '#93acb7')
+  sky.addColorStop(1, '#e4ded1')
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, 768, 512)
-  ctx.fillStyle = '#fff7d7'
+  ctx.fillStyle = '#f5edda'
   ctx.beginPath()
   ctx.arc(520, 165, 72, 0, 2 * Math.PI)
   ctx.fill()
-  ;['#9ac8ba', '#61a59e', '#30827c', '#195962'].forEach((color, i) => {
+  ;['#a3b2ab', '#7f9993', '#516f6d', '#344954'].forEach((color, i) => {
     ctx.fillStyle = color
     ctx.beginPath()
     ctx.moveTo(0, 512)
@@ -37,7 +38,7 @@ function hills(ctx: Paint) {
 
 function sign(ctx: Paint, text: string) {
   const { width, height } = ctx.canvas
-  ctx.fillStyle = '#106c65'
+  ctx.fillStyle = interior.sign
   ctx.fillRect(0, 0, width, height)
   ctx.fillStyle = '#ffffff'
   ctx.textAlign = 'center'
@@ -54,31 +55,37 @@ function grain(ctx: Paint, kind: string) {
     return seed / 2147483647
   }
   const wood = kind === 'oak' || kind === 'boards'
-  ctx.fillStyle = wood ? '#e3bb90' : '#fafafa'
+  ctx.fillStyle = wood ? interior.oak : '#fdfdfd'
   ctx.fillRect(0, 0, 512, 512)
-  for (let i = 0; i < (wood ? 2500 : 30000); i++) {
-    ctx.fillStyle = rand() > .5 ? '#ffffff' : wood ? '#854425' : '#55696a'
-    ctx.globalAlpha = rand() * (wood ? .12 : .08)
+  for (let i = 0; i < (wood ? 3600 : 34000); i++) {
+    ctx.fillStyle = rand() > .5 ? '#ffffff' : wood ? '#664931' : '#605e58'
+    ctx.globalAlpha = rand() * (wood ? .075 : .065)
     const x = rand() * 512
     const y = rand() * 512
     if (wood) {
-      ctx.beginPath()
-      ctx.ellipse(x, y, 8 + rand() * 110, .3 + rand(), .006 * Math.sin(y / 40), 0, Math.PI * 2)
-      ctx.fill()
-    } else ctx.fillRect(x, y, 2, 2)
+      const radius = 6 + rand() * 85
+      const thickness = .22 + rand() * .58
+      // 端を越えた木目を反対側に続ける。
+      for (const cx of [x, x < 256 ? x + 512 : x - 512]) {
+        if (cx < -radius || cx > 512 + radius) continue
+        ctx.beginPath()
+        ctx.ellipse(cx, y, radius, thickness, .01 * Math.sin(y / 31), 0, Math.PI * 2)
+        ctx.fill()
+      }
+    } else ctx.fillRect(x, y, 1, 1)
   }
   ctx.globalAlpha = 1
   if (kind === 'boards') {
     for (let i = 0; i < 8; i++) {
-      ctx.fillStyle = i % 3 ? '#764c2410' : '#ffffff24'
+      ctx.fillStyle = i % 3 ? '#5837170c' : '#ffffff14'
       ctx.fillRect(0, i * 64, 512, 64)
-      ctx.fillStyle = '#75482c50'
+      ctx.fillStyle = '#5d493a45'
       ctx.fillRect(0, i * 64, 512, 1)
       ctx.fillRect((i * 217) % 512, i * 64, 1, 64)
     }
   }
-  if (kind === 'tile') {
-    ctx.fillStyle = '#bac6c1'
+  if (kind === 'tile' || kind === 'paving') {
+    ctx.fillStyle = '#cfcecb'
     for (let i = 0; i < 512; i += 128) {
       ctx.fillRect(i, 0, 1, 512)
       ctx.fillRect(0, i, 512, 1)
@@ -86,8 +93,37 @@ function grain(ctx: Paint, kind: string) {
   }
 }
 
+// 箱の各面の実寸で模様を繰り返す。細い縦材は長辺に沿って木目を通す。
+function patterned(kind: string) {
+  const map = draw(512, 512, ctx => grain(ctx, kind))
+  map.wrapS = map.wrapT = RepeatWrapping
+  const floor = kind === 'boards' || kind === 'tile'
+  if (kind === 'boards') map.repeat.set(1 / 1.6, 1 / 1.12)
+  if (kind === 'tile' || kind === 'paving') map.repeat.set(1 / 1.8, 1 / 1.8)
+  if (kind === 'oak') map.repeat.set(1 / 1.4, 1 / .88)
+  const material = new MeshStandardMaterial({
+    map, roughness: floor ? .39 : kind === 'oak' ? .58 : .93, envMapIntensity: .16,
+  })
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `
+      #include <uv_vertex>
+      #ifdef USE_INSTANCING
+        vec3 sides = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        vec2 span = abs(normal.x) > .5 ? sides.zy : (abs(normal.y) > .5 ? sides.xz : sides.xy);
+        vec2 meters = span * uv;
+        #ifdef OAK
+          if (span.y > span.x) meters = meters.yx;
+        #endif
+        vMapUv = (mapTransform * vec3(meters, 1.0)).xy;
+      #endif
+    `)
+  }
+  if (kind === 'oak') material.defines = { ...material.defines, OAK: 1 }
+  return material
+}
+
 export function finish(kind: string) {
-  if (kind === 'light') return new MeshBasicMaterial()
+  if (kind === 'light') return new MeshBasicMaterial({ toneMapped: false })
   if (kind === 'desktop') {
     const map = draw(1052, 600, ctx => {
       const wash = ctx.createLinearGradient(0, 0, 1052, 600)
@@ -105,7 +141,7 @@ export function finish(kind: string) {
       ctx.font = 'bold 60px sans-serif'
       ctx.fillText('電子カルテ', 526, 420)
     })
-    return new MeshBasicMaterial({ map })
+    return new MeshBasicMaterial({ map, toneMapped: false })
   }
   if (kind === 'mark') {
     const map = draw(128, 128, ctx => {
@@ -116,30 +152,31 @@ export function finish(kind: string) {
         ctx.fill()
       }
     })
-    return new MeshBasicMaterial({ map, alphaTest: .5 })
+    return new MeshBasicMaterial({ map, toneMapped: false, alphaTest: .5 })
   }
   if (kind === 'shade') {
     const map = draw(128, 128, ctx => {
       const fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-      fade.addColorStop(0, '#30221672')
-      fade.addColorStop(.55, '#3426213a')
-      fade.addColorStop(1, '#402a1b00')
+      fade.addColorStop(0, '#211f1ca0')
+      fade.addColorStop(.38, '#25242376')
+      fade.addColorStop(.66, '#2c292631')
+      fade.addColorStop(1, '#302d2a00')
       ctx.fillStyle = fade
       ctx.fillRect(0, 0, 128, 128)
     })
-    return new MeshBasicMaterial({ map, transparent: true, depthWrite: false })
+    return new MeshBasicMaterial({ map, toneMapped: false, transparent: true, depthWrite: false })
   }
-  if (kind === 'glass') return new MeshStandardMaterial({ transparent: true, opacity: .14, depthWrite: false })
+  if (kind === 'glass') return new MeshStandardMaterial({
+    transparent: true, opacity: .13, depthWrite: false, roughness: .12, envMapIntensity: .55,
+  })
   if (kind.startsWith('sign:')) {
     const text = kind.slice(5)
-    return new MeshBasicMaterial({ map: draw(144 * (text.length + 1), 192, ctx => sign(ctx, text)) })
+    return new MeshBasicMaterial({ toneMapped: false, map: draw(144 * (text.length + 1), 192, ctx => sign(ctx, text)) })
   }
-  if (kind === 'art') return new MeshBasicMaterial({ map: draw(768, 512, hills) })
-  if (kind === 'matte') return new MeshStandardMaterial({ roughness: .75 })
-  const map = draw(512, 512, ctx => grain(ctx, kind))
-  map.wrapS = map.wrapT = RepeatWrapping
-  if (kind === 'boards') map.repeat.set(4, 7)
-  if (kind === 'tile') map.repeat.set(5, 5)
-  if (kind === 'wall') map.repeat.set(3, 2)
-  return new MeshStandardMaterial({ map, roughness: kind === 'oak' ? .55 : .85 })
+  if (kind === 'art') return new MeshStandardMaterial({ map: draw(768, 512, hills), roughness: .84 })
+  if (kind === 'metal') return new MeshStandardMaterial({ roughness: .29, metalness: .28, envMapIntensity: .65 })
+  if (kind === 'plastic') return new MeshStandardMaterial({ roughness: .46 })
+  if (kind === 'cloth') return new MeshStandardMaterial({ roughness: .98 })
+  if (kind === 'matte') return new MeshStandardMaterial({ roughness: .79 })
+  return patterned(kind)
 }

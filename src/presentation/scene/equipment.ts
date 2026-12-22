@@ -1,3 +1,4 @@
+import { interior } from './palette.ts'
 import { dispenser } from './desk.ts'
 import { seat } from './furniture.ts'
 import { half, ink, mint, type Model, steel, teal, white } from './model.ts'
@@ -29,9 +30,9 @@ function curtain(m: Model) {
       for (const s of [-1, 1]) {
         const dx = x + s * .027
         const a = s * .82
-        m.box(dx, 1.338, 0, .081, 2.334, .009, s > 0 ? '#b5dad2' : '#d7ece3', 'matte', a)
-        m.box(dx, 2.346, 0, .082, .046, .011, '#77ada4', 'matte', a)
-        m.box(dx, .21, 0, .082, .078, .011, '#98c7bd', 'matte', a)
+        m.box(dx, 1.338, 0, .081, 2.334, .009, s > 0 ? interior.linen : '#e5e2da', 'cloth', a)
+        m.box(dx, 2.346, 0, .082, .046, .011, interior.hem, 'cloth', a)
+        m.box(dx, .21, 0, .082, .078, .011, interior.hem, 'cloth', a)
       }
     }
   }
@@ -44,13 +45,13 @@ export function consultingDetails(m: Model) {
   seat(m, -1.103, .19, Math.PI - .18)
   m.at(basket.x, basket.z, 0, () => {
     m.block(0, 0, .37, .454)
-    m.box(0, .068, 0, .365, .052, .449, '#bf9367')
+    m.box(0, .068, 0, .365, .052, .449, '#96765d')
     for (const s of [-1, 1]) {
-      m.box(0, .183, s * .217, .364, .218, .016, '#e5ba89')
-      m.box(s * .176, .183, 0, .016, .218, .424, '#e5ba89')
+      m.box(0, .183, s * .217, .364, .218, .016, '#c4a589')
+      m.box(s * .176, .183, 0, .016, .218, .424, '#c4a589')
       for (let i = 0; i < 6; i++) {
-        m.box(0, .101 + i * .038, s * .225, .347, .009, .003, '#c7966d')
-        m.box(s * .184, .101 + i * .038, 0, .003, .009, .418, '#c7966d')
+        m.box(0, .101 + i * .038, s * .225, .347, .009, .003, '#a37f62')
+        m.box(s * .184, .101 + i * .038, 0, .003, .009, .418, '#a37f62')
       }
       m.box(0, .298, s * .217, .374, .03, .022, ink)
       m.box(s * .176, .298, 0, .022, .03, .419, ink)

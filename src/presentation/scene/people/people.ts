@@ -1,3 +1,4 @@
+import { people } from '../palette.ts'
 import { MathUtils } from 'three'
 import type { CaseData } from '../../../domain/case.ts'
 import { type Model, teal, white } from '../model.ts'
@@ -12,8 +13,8 @@ function appearance({ age, sex }: CaseData['patient']): Appearance {
   const woman = sex === '女性'
   return {
     older, woman,
-    hair: older ? '#97a29f' : woman ? '#644137' : '#283e48',
-    shirt: older ? '#5086a8' : woman ? '#cc7762' : '#508d80',
+    hair: older ? people.grey : woman ? people.brown : people.dark,
+    shirt: older ? people.blue : woman ? people.rose : people.green,
   }
 }
 
@@ -46,7 +47,7 @@ export class People {
     }
     this.clerk = place({ ...staff, staff: '受付' }, -5.42, -2.106, .759)
     this.clerk.typeKeys(0)
-    this.nurse = place({ ...staff, staff: '看護師', shirt: '#5ca3bb' }, door.x + .99, door.z + .45, -1.33)
+    this.nurse = place({ ...staff, staff: '看護師', shirt: people.uniform }, door.x + .99, door.z + .45, -1.33)
     this.doctor = figure(m, { ...staff, staff: '医師', woman: false, shirt: white })
     this.doctor.root.visible = false
     const visitors = cases.filter(c => c.id !== data.id)
@@ -54,7 +55,7 @@ export class People {
       this.visitors.push(place(appearance(visitor.patient), benches.x + (i - 1.5) * benches.spacing,
         i === 0 ? benches.front : benches.back, Math.PI, true))
     }
-    this.standing = place({ woman: false, hair: '#564139', shirt: '#bc843f', older: false },
+    this.standing = place({ woman: false, hair: '#564139', shirt: people.ochre, older: false },
       -7.65, 3.26, 2.45)
     this.patient = figure(m, appearance(data.patient))
     this.patient.root.name = '患者'

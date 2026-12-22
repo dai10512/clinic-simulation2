@@ -1,3 +1,4 @@
+import { interior } from './palette.ts'
 import { clock, dispenser, pens } from './desk.ts'
 import { monitor, plant } from './furniture.ts'
 import { half, ink, mint, type Model, steel, teal, white } from './model.ts'
@@ -18,9 +19,9 @@ export function counter(m: Model) {
   // アクリル板の下は書類を渡せる高さまで開ける。
   m.at(-5.96, -2.53, 0, () => {
     // 会計と受付の手元を分ける不透明な側板。
-    m.soft(-.68, 1.382, .26, .034, .56, .37, '#a8d0ca', .012)
+    m.soft(-.68, 1.382, .26, .034, .56, .37, interior.screen, .012)
     m.oak(-.68, 1.667, .26, .039, .017, .37)
-    m.box(0, 1.638, .118, 1.473, .799, .012, '#a7dbe0', 'glass')
+    m.box(0, 1.638, .118, 1.473, .799, .012, interior.glass, 'glass')
     for (const x of [-.73, .73]) {
       m.box(x, 1.57, .118, .021, .937, .024, steel)
       m.box(x, 1.117, .118, .074, .03, .196, ink)
@@ -69,8 +70,8 @@ function noticeBoard(m: Model) {
   for (let i = 0; i < 5; i++) {
     const x = (i - 2) * .337
     const y = 1.818 - (i % 2) * .153
-    m.box(x, y, .044, .302, .435, .008, i % 2 ? '#fff1c7' : white)
-    m.box(x, y + .117, .05, .248, .066, .005, i % 2 ? '#e29258' : mint)
+    m.box(x, y, .044, .302, .435, .008, i % 2 ? '#eee4d5' : white)
+    m.box(x, y + .117, .05, .248, .066, .005, i % 2 ? '#bd8966' : mint)
     m.rod(x, y + .194, .056, .023, .019, teal, half)
     for (let j = 0; j < 4; j++) m.box(x, y + .022 - j * .042, .05, j === 3 ? .159 : .22, .012, .005, steel)
   }
@@ -82,7 +83,7 @@ function noticeBoard(m: Model) {
     m.oak(0, y, z, 1.447, .041, .192)
     for (let j = -2; j <= 2; j++) {
       const x = .275 * j
-      m.box(x, y + .182, z, .244, .329, .029, [teal, '#e89656', mint, '#457097'][(i + j + 2) % 4])
+      m.box(x, y + .182, z, .244, .329, .029, [teal, '#ac7960', mint, '#52677c'][(i + j + 2) % 4])
       m.box(x, y + .297, z + .017, .186, .033, .006, white)
     }
     m.oak(0, y + .062, z + .081, 1.435, .137, .031)

@@ -1,8 +1,9 @@
+import { interior } from './palette.ts'
 import { half, ink, Model, steel, teal, white } from './model.ts'
 import { door, hall, roomWidth } from './motion.ts'
 
 const height = 2.9
-const plaster = '#fffcf3'
+const { plaster } = interior
 
 function wall(m: Model, left: number, right: number) {
   const x = (left + right) / 2
@@ -19,7 +20,7 @@ function windowWall(m: Model, left: number, right: number, x: number, w: number)
   m.block(x, 0, w, .36, false)
   m.box(x, .425, 0, w, .85, .18, plaster, 'wall')
   m.box(x, 2.7, 0, w, .4, .18, plaster, 'wall')
-  m.box(x, 1.675, 0, w, 1.65, .018, '#b5edea', 'glass')
+  m.box(x, 1.675, 0, w, 1.65, .018, interior.glass, 'glass')
   m.oak(x, .877, .072, w + .15, .055, .36)
   for (const y of [2.22, 2.47, .94]) m.box(x, y, 0, w, .06, .135, white)
   for (const dx of [-.49, -.17, .17, .49]) m.box(x + dx * w, 1.68, 0, .057, 1.65, .12, white)
@@ -43,7 +44,7 @@ function slidingDoor(m: Model, active: boolean) {
   m.box(x - .982, 1.935, z + .136, .586, .25, .079, ink)
   m.part(active ? m.occupied : m.main, () => {
     m.label('診察中', x - .982, 1.935, z + .177, .546, .214)
-    m.box(x - .982, 2.078, z + .143, .447, .035, .039, '#8bfcc5', 'light')
+    m.box(x - .982, 2.078, z + .143, .447, .035, .039, '#9ddab6', 'light')
   })
   if (active) m.part(m.switchPlate, () => {
     // 室内のスイッチはついたてで隠れないよう、戸口の脇の壁に付ける。
@@ -58,7 +59,7 @@ function slidingDoor(m: Model, active: boolean) {
     m.at(x, z, 0, () => {
       m.oak(0, 1.1, 0, w, 2.19, .069)
       for (const s of [-1, 1]) {
-        m.box(0, 1.43, s * .036, .24, 1.22, .009, '#bbe0d9')
+        m.box(0, 1.43, s * .036, .24, 1.22, .009, interior.screen)
         m.box(-.49, 1.07, s * .041, .068, .4, .012, ink)
         m.box(-.49, 1.07, s * .05, .018, .35, .008, white)
       }
@@ -73,11 +74,11 @@ function entrance(m: Model) {
   m.box(-5.8, 2.36, 0, 4.6, .1, .2, ink)
   for (const x of [-7.4, -4.2]) {
     m.block(x, 0, 1.4, .18, false)
-    m.box(x, 1.16, 0, 1.4, 2.32, .03, '#85c1c3', 'glass')
+    m.box(x, 1.16, 0, 1.4, 2.32, .03, interior.glass, 'glass')
     for (const y of [.1, 1, 1.085]) m.box(x, y, 0, 1.4, y < .2 ? .2 : .04, .05, teal)
     for (const dx of [-.68, .68]) m.box(x + dx, 1.15, 0, .05, 2.3, .1, ink)
   }
-  m.box(-5.8, .003, -.69, 2.15, .006, 1.15, '#608c87')
+  m.box(-5.8, .003, -.69, 2.15, .006, 1.15, '#545f61', 'cloth')
   m.label('玄関', -5.8, 2.64, -.095, .63, .25, Math.PI)
 }
 
@@ -94,7 +95,7 @@ function partition(m: Model) {
 function roof(m: Model) {
   m.part(m.roof, () => {
     // 検査室前の廊下で折れる L 字の屋根。
-    for (const [y, h, edge, color] of [[3, .2, .35, '#fafbf5'], [3.16, .12, .37, teal], [3.24, .04, .22, '#c5d8d7']] as const) {
+    for (const [y, h, edge, color] of [[3, .2, .35, interior.ceiling], [3.16, .12, .37, teal], [3.24, .04, .22, '#adb1b0']] as const) {
       m.box(-1.675, y, .525, 13.55 + 2 * edge, h, 8.95 + 2 * edge, color)
       m.box(6.725 + edge, y, -.875, 3.25, h, 6.15 + 2 * edge, color)
     }
@@ -102,7 +103,7 @@ function roof(m: Model) {
       for (const z of [-2.84, -.54, 1.4, 3.56]) {
         if (x > 6 && z > 3) continue
         m.box(x, 2.866, z, 1.43, .067, .45, steel)
-        m.box(x, 2.828, z, 1.37, .015, .39, '#fffef4', 'light')
+        m.box(x, 2.828, z, 1.37, .015, .39, '#fcfcf9', 'light')
       }
     }
   })
@@ -113,9 +114,9 @@ export function building(m: Model) {
   const middle = west + roomWidth
   const lab = west + roomWidth * 2
   // 床材は壁の下で突き合わせる。
-  m.box(-5.665, -.06, .525, 5.73, .12, 9.11, '#fff6e9', 'boards')
-  m.box(2.815, -.06, -.875, 11.23, .12, 6.31, '#edf0df', 'tile')
-  m.box(-1.475, -.06, 3.68, 2.65, .12, 2.8, '#edf0df', 'tile')
+  m.box(-5.665, -.06, .525, 5.73, .12, 9.11, white, 'boards')
+  m.box(2.815, -.06, -.875, 11.23, .12, 6.31, interior.vinyl, 'tile')
+  m.box(-1.475, -.06, 3.68, 2.65, .12, 2.8, interior.vinyl, 'tile')
   m.box(2.515, -.06, 3.68, 5.33, .12, 2.8, white, 'boards')
   m.at(0, -3.95, 0, () => {
     wall(m, -8.54, west)

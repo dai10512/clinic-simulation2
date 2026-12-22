@@ -15,10 +15,10 @@ function clothes(m: Model, { shirt, staff }: Appearance) {
     [0, -.057], [.185, -.054], [.207, -.03], [.206, .032], [.187, .178], [.204, .35],
     [.2, .413], [.176, .459], [.091, .486], [0, .488],
   ], .69, shirt)
-  m.rod(0, .514, 0, .121, .146, '#edaa84')
-  m.ball(0, .48, 0, .19, .053, .158, staff ? ink : '#fff8e8')
+  m.rod(0, .514, 0, .121, .146, '#da9e89')
+  m.ball(0, .48, 0, .19, .053, .158, staff ? ink : '#f1efeb')
   // 開いた襟と前立て。職員には名札だけを付ける。
-  const trim = staff === '医師' ? teal : '#fff8ed'
+  const trim = staff === '医師' ? teal : '#faf9f6'
   m.collar(trim)
   if (staff) {
     m.box(.104, .326, .121, .086, .058, .012, white)
@@ -72,7 +72,7 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
   m.part(elbow, () => {
     m.ball(0, 0, 0, .12, .122, .12, look.shirt)
     m.rod(0, -.103, 0, .12, .207, look.shirt, 0, 0, .78)
-    m.rod(0, -.196, 0, .097, .039, '#fff5e7')
+    m.rod(0, -.196, 0, .097, .039, '#f3f1ed')
   })
   m.part(hand, () => {
     m.ball(0, -.052, 0, .088, .156, .072, skin)

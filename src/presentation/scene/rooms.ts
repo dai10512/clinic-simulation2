@@ -1,3 +1,4 @@
+import { interior } from './palette.ts'
 import { breakRoom, cart, consultingDetails, washroom } from './equipment.ts'
 import { counter, waiting } from './lobby.ts'
 import { half, ink, Model, steel, teal, white } from './model.ts'
@@ -16,7 +17,7 @@ function consulting(m: Model, active: boolean) {
   m.at(-.49, -.125, half, () => {
     m.block(0, 0, 1.25, .08)
     m.oak(0, .46, 0, 1.25, .92, .074)
-    m.box(0, 1.382, 0, 1.25, .924, .044, '#d0e6e0')
+    m.box(0, 1.382, 0, 1.25, .924, .044, interior.screen)
     for (const x of [-.59, .59]) m.oak(x, 1.382, 0, .07, .924, .074)
     m.oak(0, 1.863, 0, 1.25, .038, .08)
   })
@@ -25,7 +26,7 @@ function consulting(m: Model, active: boolean) {
     m.oak(0, .741, 0, 2.33, .065, 1.1)
     m.box(0, .405, -.365, 2.17, .592, .05, white)
     for (const dx of [-1.082, 1.082]) m.box(dx, .354, 0, .057, .708, .796, white)
-    m.box(-.77, .36, 0, .51, .7, .737, '#dde8e6')
+    m.box(-.77, .36, 0, .51, .7, .737, '#c7c9c7')
     for (let i = 0; i < 3; i++) {
       m.box(-.77, .17 + i * .211, .375, .492, .205, .03, white)
       m.box(-.77, .218 + i * .211, .397, .14, .014, .019, steel)
@@ -38,7 +39,7 @@ function consulting(m: Model, active: boolean) {
 function receptionDesk(m: Model) {
   m.at(-5.96, -4.85, 0, () => {
     m.oak(0, 1.45, 0, 3.55, 2.9, .09)
-    for (let i = -22; i <= 22; i++) m.oak(i * .079, 1.45, .067, .051, 2.9, .047, '#fff3dd')
+    for (let i = -22; i <= 22; i++) m.oak(i * .079, 1.45, .067, .051, 2.9, .047, '#f6efe9')
     m.soft(0, 1.93, .123, .842, .842, .063, white)
     m.box(0, 1.93, .17, .182, .565, .04, teal)
     m.box(0, 1.93, .173, .565, .182, .04, teal)
@@ -48,7 +49,7 @@ function receptionDesk(m: Model) {
   m.at(-5.96, -2.53, 0, () => {
     m.block(0, 0, 3.65, .89)
     m.box(0, .08, 0, 3.41, .16, .694, ink)
-    m.soft(0, .587, 0, 3.57, .954, .814, '#fcf9ed', .105)
+    m.soft(0, .587, 0, 3.57, .954, .814, interior.ceiling, .105)
     m.oak(0, .555, .408, 3.29, .763, .025)
     for (let i = -23; i <= 23; i++) m.oak(i * .069, .555, .434, .047, .763, .028)
     m.soft(0, 1.062, 0, 3.67, .079, .895, white)
@@ -60,7 +61,7 @@ function receptionDesk(m: Model) {
       m.rod(x, 2.611, -2.53, .012, .579, ink)
       m.rod(x, 2.303, -2.53, .077, .12, '#c49053')
       m.rod(x, 2.208, -2.53, .146, .17, teal, 0, 0, 2.9)
-      m.ball(x, 2.135, -2.53, .209, .147, .209, '#fff7da')
+      m.ball(x, 2.135, -2.53, .209, .147, .209, '#fff7ed')
     }
   })
   plant(m, -7.89, -1.72, 1.38)
@@ -77,9 +78,9 @@ function reception(m: Model) {
       m.oak(0, .359, 0, 2.491, .099, .58)
       for (let i = 0; i < 4; i++) {
         const x = (i - 1.5) * benches.spacing
-        const color = z < 1 ? '#63b5a5' : '#548f96'
-        m.soft(x, .469, 0, .597, .147, .582, color, .055)
-        m.soft(x, .727, -.257, .597, .57, .132, color, .061, -.12)
+        const color = z < 1 ? interior.bench : interior.seat
+        m.soft(x, .469, 0, .597, .147, .582, color, .055, 0, 'cloth')
+        m.soft(x, .727, -.257, .597, .57, .132, color, .061, -.12, 'cloth')
       }
       for (const x of [-1.225, 1.225]) {
         m.box(x, .497, 0, .045, .298, .473, white)
@@ -98,8 +99,8 @@ function staff(m: Model) {
     for (let i = -1.5; i <= 1.5; i++) {
       const x = i * .543
       m.block(x, 0, .543, .569)
-      m.box(x, 1, 0, .543, 2, .54, '#afc0c1')
-      m.box(x, 1, .274, .535, 1.981, .026, '#d5e7e5')
+      m.box(x, 1, 0, .543, 2, .54, '#9b9fa2')
+      m.box(x, 1, .274, .535, 1.981, .026, '#d4d7d6')
       m.box(x - .16, 1.067, .304, .04, .168, .033, steel)
       for (let j = 0; j < 3; j++) m.box(x, 1.727 + j * .039, .289, .245, .014, .005, steel)
     }

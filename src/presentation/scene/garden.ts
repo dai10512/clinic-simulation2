@@ -1,13 +1,14 @@
+import { outdoor } from './palette.ts'
 import { half, ink, Model, steel, teal, white } from './model.ts'
 
 function tree(m: Model, x: number, z: number, size: number) {
   m.block(x, z, .359 * size, .359 * size, false)
   m.face(x, .006, z, 3.7 * size, 3.7 * size, 'shade', 0, -half)
-  m.rod(x, 1.41 * size, z, .178 * size, 2.91 * size, '#8b674e', 0, 0, 1.35)
+  m.rod(x, 1.41 * size, z, .178 * size, 2.91 * size, '#6d5747', 0, 0, 1.35)
   for (const side of [-1, 1]) {
-    m.rod(x + side * .347 * size, 2.06 * size, z, .091 * size, 1.248 * size, '#8b674e', 0, -.71 * side)
+    m.rod(x + side * .347 * size, 2.06 * size, z, .091 * size, 1.248 * size, '#6d5747', 0, -.71 * side)
   }
-  const colors = ['#498764', '#63a270', '#94be64', '#7bb572']
+  const colors = outdoor.leaves
   for (let i = 0; i < 14; i++) {
     const angle = i * 2.4 + z
     const r = (1.158 - i * .071) * size
@@ -39,15 +40,15 @@ function car(m: Model, x: number, tint: string) {
 }
 
 function grounds(m: Model) {
-  m.box(0, -.159, 0, 230, .281, 230, '#a3c487')
-  m.box(0, -.071, 12.5, 23, .13, 13, '#8c9a9e', 'wall')
-  m.box(0, -.031, 6.848, 16.99, .061, 1.557, '#e7e2d5', 'tile')
-  m.box(-5.81, -.025, 12.96, 3.6, .048, 10.63, '#e7e2d5', 'tile')
+  m.box(0, -.159, 0, 230, .281, 230, outdoor.grass)
+  m.box(0, -.071, 12.5, 23, .13, 13, outdoor.asphalt, 'wall')
+  m.box(0, -.031, 6.848, 16.99, .061, 1.557, outdoor.stone, 'paving')
+  m.box(-5.81, -.025, 12.96, 3.6, .048, 10.63, outdoor.stone, 'paving')
   for (let i = 0; i < 5; i++) {
     m.box(-2.6 + i * 2.767, -.003, 10.194, .091, .005, 5.1, white)
   }
   car(m, -1.204, '#fff8ef')
-  car(m, 4.317, '#438f92')
+  car(m, 4.317, '#4b606d')
 
   // 玄関の木の縦格子、ひさしと看板
   m.box(-5.8, 2.854, 7.235, 6.369, .172, 2.293, white)
@@ -78,12 +79,12 @@ export function garden(m: Model) {
   for (const z of [-10, 19]) m.block(0, z, 25, .5, false)
   for (let i = 0; i < 40; i++) {
     const a = i * Math.PI / 20
-    m.bush(Math.sin(a) * 48, -.05, Math.cos(a) * 48, 39, 12 + 7 * Math.sin(3 * i), 26, '#72ad99', a)
+    m.bush(Math.sin(a) * 48, -.05, Math.cos(a) * 48, 39, 12 + 7 * Math.sin(3 * i), 26, outdoor.distant, a)
     for (const x of [-12.45, 12.45]) {
-      m.bush(x, .343, i * .753 - 10, 1.04, 1.362, 1.389, i % 2 ? '#72a773' : '#6e9e66', i)
+      m.bush(x, .343, i * .753 - 10, 1.04, 1.362, 1.389, outdoor.hedge[i % 2], i)
     }
     for (const z of [-10.181, 19.185]) {
-      m.bush(i * .647 - 12.6, .337, z, 1.256, 1.391, .974, i % 2 ? '#83b76e' : '#74a36c', i)
+      m.bush(i * .647 - 12.6, .337, z, 1.256, 1.391, .974, outdoor.hedge[(i + 1) % 2], i)
     }
   }
 }

@@ -1,3 +1,4 @@
+import { people } from '../palette.ts'
 import { Group } from 'three'
 import type { Animation } from '../../../domain/case.ts'
 import { ink, type Model, white } from '../model.ts'
@@ -10,9 +11,8 @@ export type Appearance = {
   staff?: '受付' | '看護師' | '医師'
 }
 
-export const skin = '#ffcca6'
-const blush = '#eaa181'
-const lip = '#884839'
+export const { skin } = people
+const { blush, lip } = people
 
 // 顔の正面は +z。本人の右は -x。
 export function face(m: Model, head: Group, { hair, woman, older, staff }: Appearance) {
@@ -24,20 +24,20 @@ export function face(m: Model, head: Group, { hair, woman, older, staff }: Appea
     m.ball(s * .125, -.019, .001, .041, .069, .044, skin)
     m.ball(s * .136, -.019, .015, .019, .038, .018, blush)
     if (woman && !staff) m.ball(s * .13, -.048, .022, .017, .018, .017, '#fff4cc')
-    m.ball(s * .075, -.043, .088, .039, .016, .009, '#f6ae94', s * .68)
+    m.ball(s * .075, -.043, .088, .039, .016, .009, '#e5a595', s * .68)
     if (older) {
       m.glasses(s * .05, -.007, .129, ink)
       m.rod(s * .101, -.001, .065, .006, .134, ink, Math.PI / 2, -.22 * s)
     }
   }
   if (older) m.ball(0, -.002, .13, .036, .007, .007, ink)
-  m.ball(0, -.033, .112, .027, .029, .026, '#f4b18a')
+  m.ball(0, -.033, .112, .027, .029, .026, people.nose)
   // 後頭部、分け目、こめかみ。職員は髪をまとめる。
   m.ball(0, .042, -.038, .284, .267, .254, hair)
   m.ball(0, .112, -.003, .266, .116, .232, hair)
   for (const s of [-1, 1]) {
     m.ball(s * .115, .057, .02, .056, .145, .117, hair, s * .13, s * .15)
-    if (older) m.ball(s * .123, .036, .04, .034, .112, .061, '#d6d8d2', s * .29, s * .12)
+    if (older) m.ball(s * .123, .036, .04, .034, .112, .061, '#cfcecb', s * .29, s * .12)
   }
   if (woman && !staff) {
     m.ball(0, -.024, -.067, .302, .35, .205, hair)

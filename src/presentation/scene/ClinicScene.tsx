@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useState, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { PerspectiveCamera } from 'three'
+import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera } from 'three'
 import { useGame } from '../../application/gameStore'
 import { MonitorView, type MonitorProps } from './monitorView'
 import { connect } from './input'
@@ -8,6 +8,7 @@ import { Navigation, type Display } from './navigation'
 import { connectPlayback } from './playback'
 import { People } from './people/people'
 import { createClinic } from './world'
+import { Lighting } from './Lighting'
 import { ViewControls } from './ViewControls'
 import './scene.css'
 
@@ -89,15 +90,7 @@ function Stage({ nav, fail, reception, field, finish, chart, project, onView, op
     }
   }, 1)
   return <>
-    <color attach="background" args={['#cbe9f7']} />
-    <fog attach="fog" args={['#e5f4ed', 29, 76]} />
-    <hemisphereLight args={['#fffdf7', '#e6e4dc', 2.07]} />
-    <directionalLight position={[5, 4, 3]} intensity={.49} color="#e0f4ff" />
-    <directionalLight castShadow position={[-9, 12, -14]} intensity={2.13} color="#fff1d2"
-      shadow-mapSize-width={small ? 1024 : 2048} shadow-mapSize-height={small ? 1024 : 2048}
-      shadow-camera-left={-19} shadow-camera-right={19} shadow-camera-top={17} shadow-camera-bottom={-17}
-      shadow-camera-near={.5} shadow-camera-far={52}
-      shadow-normalBias={.021} shadow-bias={-.00015} shadow-radius={3} />
+    <Lighting model={model} small={small} />
     <primitive object={model.main} dispose={null} />
   </>
 }
@@ -123,7 +116,9 @@ export default function ClinicScene({ locked, finish, ...monitor }: MonitorProps
   if (failed) throw new Error('3D の描画に失敗しました')
   return <div ref={field} inert={locked} className="scene space" role="group" aria-label="クリニックの3D表示">
     <div className="viewport">
-      <Canvas frameloop="demand" shadows={{ autoUpdate: false }} flat dpr={[1, matchMedia('(pointer: coarse)').matches ? 1 : 1.6]}
+      <Canvas frameloop="demand" shadows={{ autoUpdate: false, type: PCFShadowMap }}
+        gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.03 }}
+        dpr={[1, matchMedia('(pointer: coarse)').matches ? 1 : 1.6]}
         camera={{ near: .035, far: 160, fov: 63 }}>
         <Stage {...monitor} finish={finish} nav={nav} fail={fail} reception={reception} field={field} />
       </Canvas>

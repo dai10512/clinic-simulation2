@@ -1,17 +1,14 @@
 import {
   BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
   IcosahedronGeometry, InstancedMesh, LatheGeometry, Object3D, PlaneGeometry,
-  SphereGeometry, TorusGeometry, Vector2, type Matrix4,
+  SphereGeometry, TorusGeometry, Vector2, type Matrix4, type Texture, MeshStandardMaterial,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Block } from './motion.ts'
 import { finish } from './finishes.ts'
 
-export const white = '#ffffff'
-export const teal = '#197b74'
-export const steel = '#839b9b'
-export const ink = '#27454b'
-export const mint = '#8acac1'
+import { steel, white } from './palette.ts'
+export { ink, mint, steel, teal, white } from './palette.ts'
 export const half = Math.PI / 2
 
 type Batch = { geometry: BufferGeometry; surface: string; items: { matrix: Matrix4; tint: string }[] }
@@ -66,6 +63,8 @@ export class Model {
     const matrix = obj.matrix.clone().premultiply(this.origin.matrix)
     let list = this.batches.get(this.current)
     if (!list) this.batches.set(this.current, list = new Map())
+    // 脚・取っ手・水栓などのステンレスは形にかかわらずまとめる。
+    if (tint === steel) surface = 'metal'
     const id = key + '/' + surface
     let batch = list.get(id)
     if (!batch) {
@@ -84,9 +83,9 @@ export class Model {
     this.box(x, y, z, w, h, d, tint, 'oak')
   }
 
-  soft(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, radius = .035, rx = 0) {
+  soft(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, radius = .035, rx = 0, surface = 'plastic') {
     this.put([w, h, d, radius].join(','), () => new RoundedBoxGeometry(w, h, d, 2, radius),
-      tint, 'matte', x, y, z, 1, 1, 1, 0, rx)
+      tint, surface, x, y, z, 1, 1, 1, 0, rx)
   }
 
   ball(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, ry = 0, rz = 0) {
@@ -162,6 +161,17 @@ export class Model {
       }
     }
     this.batches.clear()
+  }
+
+  // 映り込みを使う素材にだけ環境マップを渡し、壁や人の明るさは保つ。
+  reflections(texture: Texture | null) {
+    for (const kind of ['metal', 'glass', 'tile', 'boards']) {
+      const material = this.materials.get(kind)
+      if (!(material instanceof MeshStandardMaterial)) continue
+      material.envMap = texture
+      if (kind === 'metal') material.metalness = texture ? .72 : .28
+      material.needsUpdate = true
+    }
   }
 
   dispose() {
