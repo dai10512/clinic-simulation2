@@ -58,6 +58,13 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
   const shoulder = joint(chest, s * .193, .397)
   const elbow = joint(shoulder, 0, -.267)
   const hand = joint(elbow, 0, -.216)
+  const side = s < 0 ? '右' : '左'
+  hip.name = side + 'の股関節'
+  knee.name = side + 'の膝'
+  foot.name = side + 'の足首'
+  shoulder.name = side + 'の肩'
+  elbow.name = side + 'の肘'
+  hand.name = side + 'の手首'
   m.part(shoulder, () => {
     m.ball(0, 0, 0, .145, .151, .152, look.shirt)
     m.rod(0, -.132, 0, .144, .267, look.shirt, 0, 0, .82)
@@ -73,11 +80,11 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
   })
 
   // 片足が接地している半周期は、体の前進距離と同じ分だけ足を後ろへ送る。
-  function step(height: number, sit: number, phase: number, walk: number, shuffle: boolean) {
+  function step(height: number, sit: number, phase: number, walk: number, shuffle: boolean, cycleLength: number) {
     const cycle = (phase + (s > 0 ? .5 : 0)) % 1
     const swing = Math.max(0, 2 * cycle - 1)
     const reach = cycle < .5 ? .25 - cycle : .5 * MathUtils.smoothstep(swing, 0, 1) - .25
-    const z = .45 * sit + walk * reach * (shuffle ? .24 : 1)
+    const z = .45 * sit + walk * reach * cycleLength
     const down = height - ankle - (shuffle ? .014 : .103) * Math.sin(Math.PI * swing) * walk
     // 足首を床に合わせて、腰・膝の角度を逆算する。
     const bend = Math.acos(MathUtils.clamp((z * z + down * down - thigh ** 2 - shin ** 2) / (2 * thigh * shin), -1, 1))
@@ -92,12 +99,6 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
 
   // 毎回、座った基本姿勢から各関節の角度を決める。
   function examine(action: Animation, t: number, amount: number) {
-    if (action === 'rest_tremor' && s < 0) {
-      const beat = t * 10 * Math.PI
-      hand.rotation.z = .21 * Math.sin(beat)
-      hand.rotation.x += .09 * Math.cos(beat)
-      elbow.rotation.z = .026 * Math.sin(beat)
-    }
     if (action === 'arms_forward_tremor') {
       const beat = t * 16 * Math.PI + s * .53
       shoulder.rotation.set(-half * amount - .25 * (1 - amount), -s * .31 * (1 - amount), s * .095 * (1 - amount), 'ZXY')
@@ -111,10 +112,13 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
       shoulder.rotation.z -= .16 * amount
       elbow.rotation.x -= 1.29 * bend
     }
-    if (action === 'reflex_normal') {
-      const kick = (t + (s > 0 ? 1.6 : 0)) % 3.2
-      if (kick < .35) knee.rotation.x -= .44 * Math.sin(Math.PI * kick / .35) ** 2
-    }
+  }
+
+  function tremble(time: number, amount: number) {
+    const beat = time * 10 * Math.PI
+    hand.rotation.z = .21 * Math.sin(beat) * amount
+    hand.rotation.x += .09 * Math.cos(beat) * amount
+    elbow.rotation.z = .026 * Math.sin(beat) * amount
   }
 
   function call(amount: number) {
@@ -130,13 +134,15 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
     hand.rotation.set(0, 0, 0)
   }
 
-  return { step, examine, call, hand, reach }
+  return { step, examine, call, hand, knee, reach, tremble }
 }
 
 export function figure(m: Model, look: Appearance) {
   const root = joint(m.main, 0, 0)
   const hips = joint(root, 0, standing)
   const chest = joint(hips, 0, 0)
+  hips.name = '腰'
+  chest.name = '上体'
   const head = joint(chest, 0, .677, .011)
   chest.scale.setScalar(look.woman ? .934 : look.older ? .971 : 1)
   m.part(root, () => m.face(0, .012, .035, .86, .69, 'shade', 0, -half))
@@ -146,8 +152,9 @@ export function figure(m: Model, look: Appearance) {
   const left = limbs(m, hips, chest, 1, look)
   const right = limbs(m, hips, chest, -1, look)
 
-  function pose(sit: number, seat = .5, distance = 0, walk = 0, shuffle = false, lean = 0, crouch = 0) {
-    const phase = distance / (shuffle ? .24 : 1)
+  function pose(sit: number, seat = .5, distance = 0, walk = 0, shuffle = false, lean = 0, crouch = 0,
+    cycleLength = shuffle ? .24 : 1) {
+    const phase = distance / cycleLength
     const height = MathUtils.lerp(standing, seat + .109, sit) - crouch - walk * (shuffle ? .006 : .036) * (1 + Math.cos(4 * Math.PI * phase))
     hips.position.y = height
     chest.rotation.z = 0
@@ -155,23 +162,26 @@ export function figure(m: Model, look: Appearance) {
     chest.rotation.x += .18 * lean
     chest.rotation.y = (shuffle ? .018 : .066) * walk * Math.sin(2 * Math.PI * phase)
     head.rotation.x = -.75 * chest.rotation.x
-    left.step(height, sit, phase, walk, shuffle)
-    right.step(height, sit, phase, walk, shuffle)
+    left.step(height, sit, phase, walk, shuffle, cycleLength)
+    right.step(height, sit, phase, walk, shuffle, cycleLength)
   }
 
   function idle(breath: number, turn: number) {
     chest.position.y = .006 * breath
     head.rotation.y = turn
   }
-  function react(action: Animation, t: number, answering: boolean) {
+  function react(action: Animation, t: number, answering: boolean, expressionAmount: number) {
     pose(1)
     const amount = MathUtils.smootherstep(t, 0, .52)
     const talk = answering ? Math.sin(Math.PI * Math.min(1, t / 1.8)) : 0
     head.rotation.x += .18 * Math.sin(t * 6) * talk
-    expression(action, amount, talk * Math.sin(t * 13) ** 2)
+    expression(action, expressionAmount, talk * Math.sin(t * 13) ** 2)
     left.examine(action, t, amount)
     right.examine(action, t, amount)
+    if (action === 'rest_tremor') right.tremble(t, MathUtils.smoothstep(t, 0, .16))
   }
+
+  function restingTremor(time: number) { right.tremble(time, .38) }
 
   function call(amount: number) {
     pose(0)
@@ -208,6 +218,6 @@ export function figure(m: Model, look: Appearance) {
   }
 
   pose(0)
-  return { root, pose, idle, react, call, carry, holdDoor, typeKeys, wait }
+  return { root, pose, idle, react, call, carry, holdDoor, typeKeys, wait, restingTremor, knees: [right.knee, left.knee] as const }
 }
 export type Figure = ReturnType<typeof figure>

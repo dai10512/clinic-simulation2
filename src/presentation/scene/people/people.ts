@@ -57,14 +57,16 @@ export class People {
     this.standing = place({ woman: false, hair: '#564139', shirt: '#bc843f', older: false },
       -7.65, 3.26, 2.45)
     this.patient = figure(m, appearance(data.patient))
-    this.arrival = new Arrival(m, this.patient)
-    this.exam = new Examination(this.patient, this.arrival)
+    this.patient.root.name = '患者'
+    const motions = new Set(data.exams.map(item => item.animation))
+    this.arrival = new Arrival(m, this.patient, motions.has('gait_shuffling'))
+    this.exam = new Examination(m, this.patient, this.arrival, motions.has('rest_tremor'))
     m.blocks.push(this.arrival.body, this.arrival.legs)
   }
 
-  seatPatient(player: Point) {
+  seatPatient() {
     this.nurse.call(0)
-    this.arrival.advance(0, player, true)
+    this.arrival.seat()
   }
 
   // 開いた戸の引き手に合わせて左腕を伸ばす。

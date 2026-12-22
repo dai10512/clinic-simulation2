@@ -4,12 +4,13 @@ import type { Navigation } from './navigation.ts'
 // 再選択も1回として再生し、カルテの編集や採点では再生し直さない。
 export function connectPlayback(nav: Navigation, game: typeof useGame) {
   const sync = () => {
-    const { feedback, animation } = game.getState()
+    const { feedback, animation, phase, mode } = game.getState()
+    if (nav.people) nav.people.exam.interviewing = phase === 'room' && mode === 'interview'
     nav.play(animation, feedback?.kind)
   }
-  if (game.getState().feedback) sync()
+  sync()
   return game.subscribe((state, before) => {
     if (state.feedbackVersion !== before.feedbackVersion || state.feedback !== before.feedback ||
-        state.mode !== before.mode) sync()
+        state.mode !== before.mode || state.phase !== before.phase) sync()
   })
 }

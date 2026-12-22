@@ -38,10 +38,10 @@ export function examView(camera: PerspectiveCamera, people: People) {
         width = 1.04
         break
       case 'reflex_normal':
-        camera.position.set(x + .97, .63, z - 1.33)
-        target.set(x, .416, z - .46)
-        height = 1.08
-        width = 1.15
+        camera.position.set(x + .43, .69, z - 1.36)
+        target.set(x, .36, z - .47)
+        height = .86
+        width = .94
         break
       default:
         camera.position.set(x, 1.16, z - .95)

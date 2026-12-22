@@ -26,6 +26,28 @@ const game = useGame.getState
 game().init({ list: () => cases })
 globalThis.matchMedia = () => ({ matches: false })
 const checked = new Set()
+const examJoints = {
+  none: ['腰', '上体', '右の手首', '左の手首', '右の眉', '左の眉', '右の目', '左の目', '右の膝', '左の膝'],
+  gait_normal: ['患者', '腰', '右の股関節', '左の股関節'],
+  gait_shuffling: ['患者', '腰', '右の股関節', '左の股関節'],
+  rest_tremor: ['右の手首'],
+  arm_flex: ['右の肘'],
+  reflex_normal: ['右の膝', '左の膝'],
+  face_forehead_palsy_right: ['左の眉'],
+  face_eyes_palsy_right: ['左の目'],
+  arms_forward_tremor: ['右の肩', '左の肩', '右の手首', '左の手首'],
+}
+
+function measure(patient, joints) {
+  return joints.flatMap(name => {
+    const joint = patient.getObjectByName(name)
+    return [...joint.position.toArray(), joint.rotation.x, joint.rotation.y, joint.rotation.z]
+  })
+}
+
+function changed(a, b) {
+  return a.some((value, i) => Math.abs(value - b[i]) > .0001)
+}
 
 for (const data of cases) {
   assert.equal(game().phase, 'title')
@@ -39,6 +61,9 @@ for (const data of cases) {
   nav.people = people
   const { arrival, exam } = people
   const { body, legs } = arrival
+  const patient = clinic.model.main.getObjectByName('患者')
+  const hammer = patient.getObjectByName('打腱器')
+  const knees = examJoints.reflex_normal.map(name => patient.getObjectByName(name))
   const obstacles = clinic.model.blocks.filter(b => b !== body && b !== legs &&
     !(b.x === patientSeat.x && b.z === patientSeat.z))
   const camera = new PerspectiveCamera(63, 1.6, .035, 160)
@@ -52,6 +77,30 @@ for (const data of cases) {
   nav.start(false, false)
   frames(25)
   assert.ok(arrival.calling)
+  const firstCase = data.id.startsWith('case-01-')
+  let longestStep = 0
+  let lean = 0
+  const feet = ['右の足首', '左の足首'].map(name => patient.getObjectByName(name))
+  const footA = new Vector3()
+  const footB = new Vector3()
+  for (let frame = 25; frame < 900 && !arrival.seated; frame++) {
+    frames(1)
+    if (frame > 175 && frame < 270) {
+      patient.worldToLocal(feet[0].getWorldPosition(footA))
+      patient.worldToLocal(feet[1].getWorldPosition(footB))
+      longestStep = Math.max(longestStep, Math.abs(footA.z - footB.z))
+      lean = Math.max(lean, patient.getObjectByName('上体').rotation.x)
+    }
+  }
+  assert.ok(arrival.seated)
+  assert.equal(longestStep < .28 && lean > .12, firstCase, `${data.id} の入室の歩き方`)
+  if (!firstCase) assert.ok(longestStep > .4 && lean < .01, `${data.id} の通常歩行`)
+  const waitingHands = ['右の手首', '左の手首']
+  const handBefore = measure(patient, waitingHands)
+  frames(11)
+  const handAfter = measure(patient, waitingHands)
+  assert.equal(changed(handBefore.slice(0, 6), handAfter.slice(0, 6)), firstCase, `${data.id} の着席後の右手`)
+  assert.deepEqual(handBefore.slice(6), handAfter.slice(6), `${data.id} の着席後の左手`)
   for (const item of data.history) game().ask(item.id)
   frames(10)
   assert.ok(arrival.seated && exam.playing)
@@ -59,19 +108,71 @@ for (const data of cases) {
   assert.ok(!exam.playing)
   const original = camera.matrixWorld.clone()
   game().setMode('exam')
-  nav.reduced.matches = true
-  for (const item of data.exams) {
+  for (const reduced of [false, true]) for (const item of data.exams) {
+    nav.reduced.matches = reduced
     const action = item.animation
     checked.add(action)
+    const joints = examJoints[action]
+    const before = measure(patient, joints)
+    const kneeBefore = knees.map(knee => knee.rotation.x)
+    if (reduced) {
+      nav.visit('廊下')
+      nav.walk(0, -1)
+    } else nav.visit('全体')
     game().examine(item.id)
     assert.equal(exam.action, action)
     assert.equal(game().feedback.text, item.finding)
     frames(1)
+    assert.ok(!nav.overhead && nav.sitting && exam.focusing)
     assert.ok(!camera.matrixWorld.equals(original))
     if (action.startsWith('face_') || action === 'arm_flex' || action === 'rest_tremor') {
       const right = new Vector3(body.x + .07, 1.12, body.z).project(camera)
       const left = new Vector3(body.x - .07, 1.12, body.z).project(camera)
       assert.ok(right.x < left.x, '患者の右側が画面左に映らない')
+    }
+    const sampleFrames = new Set([30, 90, 180, 252])
+    const samples = []
+    const kicks = []
+    let kick = null
+    let lastSide = -1
+    function inView(part) {
+      const point = part.getWorldPosition(new Vector3())
+      assert.ok(!obstructed(clinic.model, camera.position, point), `${part.name} が家具に隠れました`)
+      point.project(camera)
+      assert.ok(Math.abs(point.x) < 1 && Math.abs(point.y) < 1, `${part.name} が画面外`)
+    }
+    for (let frame = 1; frame <= 300; frame++) {
+      if (frame > 1) frames(1)
+      if (sampleFrames.has(frame)) {
+        const sample = measure(patient, joints)
+        // 「なし」は座ったまま。動きがある項目は4秒を過ぎても変化を確認する。
+        assert.equal(changed(before, sample), action !== 'none', `${action} の ${frame / 60} 秒（動きを減らす設定 ${reduced}）`)
+        samples.push(sample)
+      }
+      if (action === 'reflex_normal') {
+        const angles = knees.map((knee, i) => kneeBefore[i] - knee.rotation.x)
+        const side = angles.findIndex(angle => angle > .005)
+        if (side < 0) kick = null
+        else {
+          assert.ok(angles[1 - side] < .0001, '左右の膝が同時に動きました')
+          if (!kick) {
+            assert.equal(side, (lastSide + 1) % 2, '膝の反射が左右交互になっていません')
+            lastSide = side
+            kick = { peak: 0 }
+            kicks.push(kick)
+          }
+          kick.peak = Math.max(kick.peak, angles[side])
+        }
+        if (hammer.visible && frame % 6 === 0) {
+          for (const part of [hammer, ...knees, ...feet]) inView(part)
+        }
+      }
+    }
+    if (action.startsWith('face_')) assert.ok(changed(samples[0], samples[1]), '表情が動いていません')
+    if (action === 'reflex_normal') {
+      assert.equal(kicks.length, 4)
+      assert.ok(kicks.every(({ peak }) => peak > .5 && Math.abs(peak - kicks[0].peak) < .002))
+      assert.ok(!hammer.visible && !exam.playing)
     }
     if (action.startsWith('gait_')) {
       let peak = -Infinity
@@ -101,7 +202,19 @@ for (const data of cases) {
     assert.ok(!exam.focusing)
     game().examine(item.id)
     assert.ok(exam.focusing && exam.playing)
+    if (action === 'reflex_normal') {
+      frames(30)
+      assert.ok(hammer.visible && kneeBefore[0] - knees[0].rotation.x > .4)
+    }
     assert.equal(game().doneExams.filter(id => id === item.id).length, 1)
+    if (action.startsWith('gait_')) {
+      const seatedExam = data.exams.find(item => item.animation === 'arm_flex')
+      const elbow = patient.getObjectByName('右の肘')
+      game().examine(seatedExam.id)
+      const beforeFlex = elbow.rotation.x
+      frames(30)
+      assert.ok(!exam.onFoot && body.x === patientSeat.x && elbow.rotation.x < beforeFlex - .1)
+    }
     nav.visit('医師席')
     game().setMode('interview')
     frames(360)
@@ -142,4 +255,4 @@ for (const data of cases) {
   console.log(data.id, '問診・診察・カルテ・判断・退室・結果を確認')
 }
 assert.deepEqual(checked, new Set(AnimationSchema.options))
-console.log(checked.size, '種類の再生・再選択・視点解除を確認')
+console.log(checked.size, '種類の姿勢・再選択・視点解除を通常設定と動きを減らす設定で確認')

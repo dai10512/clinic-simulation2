@@ -1,17 +1,23 @@
 import { MathUtils } from 'three'
 import type { Animation } from '../../../domain/case.ts'
+import type { Model } from '../model.ts'
 import { aisle, stand, patientSeat, type Point } from '../motion.ts'
 import type { Arrival } from './arrival.ts'
 import type { Figure } from './figure.ts'
+import { reflex, reflexDuration } from './reflex.ts'
 
 const { x: seatX, z: seatZ } = patientSeat
 const { near, far } = aisle
 const half = Math.PI / 2
+const faceDuration = 4.8
 
 // 椅子の前で立ち、診察台の足側を往復する。途中で選び直しても現在地から向きを変える。
 export class Examination {
   private patient: Figure
   private arrival: Arrival
+  private tap: ReturnType<typeof reflex>
+  private hasRestTremor: boolean
+  private tremorTime = 0
   private time = 0
   private distance = 0
   private rise = 0
@@ -23,10 +29,13 @@ export class Examination {
   action: Animation = 'none'
   focusing = false
   observing = false
+  interviewing = false
 
-  constructor(patient: Figure, arrival: Arrival) {
+  constructor(m: Model, patient: Figure, arrival: Arrival, hasRestTremor: boolean) {
     this.patient = patient
     this.arrival = arrival
+    this.hasRestTremor = hasRestTremor
+    this.tap = reflex(m, patient)
   }
 
   play(action: Animation, kind?: 'answer' | 'finding') {
@@ -36,25 +45,46 @@ export class Examination {
     this.walking = action === 'gait_normal' || action === 'gait_shuffling'
     this.focusing = this.observing = kind === 'finding'
     this.active = true
+    this.tap(null)
+    if (kind === 'finding' && !this.walking && this.rise > 0) {
+      // 次の診察は着席した構図からすぐに始める。
+      this.arrival.seat()
+      this.rise = this.lean = 0
+    }
     const x = this.arrival.body.x
     this.target = x > (near + far) / 2 ? near : far
     if (this.walking) this.distance = 0
     if (this.arrival.seated) {
       this.patient.idle(0, 0)
-      if (!this.rise) this.patient.react('none', 0, false)
+      if (!this.rise) this.patient.react('none', 0, false, 0)
     }
   }
 
   get onFoot() { return this.walking || this.rise > 0 }
   get playing() { return this.active && this.arrival.seated && !this.arrival.exiting }
+  get resting() {
+    return this.interviewing && this.hasRestTremor && this.action === 'none' && !this.onFoot &&
+      this.arrival.seated && !this.arrival.paused && !this.arrival.exiting
+  }
 
   frame(dt: number, player: Point) {
-    if (!this.playing || this.arrival.paused) return false
+    if ((!this.playing && !this.resting) || this.arrival.paused) return false
     if (this.onFoot) return this.step(dt, player)
     this.time += dt
-    this.patient.react(this.action, this.time, this.answering)
+    const face = this.action.startsWith('face_')
+    const expression = face ? MathUtils.smoothstep(this.time, 0, .42) *
+      (.83 + .17 * Math.sin(2.8 * this.time)) * (1 - MathUtils.smoothstep(this.time, 4.25, faceDuration)) : 0
+    this.patient.react(this.action, this.time, this.answering, expression)
+    if (this.resting) {
+      this.tremorTime = (this.tremorTime + dt) % 1
+      this.patient.restingTremor(this.tremorTime)
+    }
     if (this.action === 'none') this.active = this.answering && this.time < 1.8
-    if (this.action.startsWith('face_')) this.active = this.time < .52
+    if (face) this.active = this.time < faceDuration
+    if (this.action === 'reflex_normal') {
+      this.tap(this.time)
+      this.active = this.time < reflexDuration
+    }
     return true
   }
 

@@ -102,8 +102,12 @@ export class Navigation {
   play(action: Animation, kind?: 'answer' | 'finding') {
     if (!this.people) return
     const { arrival, exam } = this.people
+    if (kind === 'finding') {
+      if (this.overhead || !this.sitting) this.visit('医師席')
+      else this.cancel()
+    }
     // 入室中の選択はその場で着席カットへ切り替え、字幕と動きをそろえる。
-    if (kind && arrival.entering) this.people.seatPatient(this)
+    if (kind && arrival.entering) this.people.seatPatient()
     exam.play(action, kind)
     this.wake()
   }
@@ -280,7 +284,7 @@ export class Navigation {
       const { arrival, exam } = people
       if (arrival.exiting || (this.following && arrival.entering)) arrival.follow(camera)
       else if (focus) fov = examView(camera, people)
-      if (people.breathing || (changed && (arrival.entering || exam.playing || (arrival.exiting && !arrival.gone)))) this.wake()
+      if (people.breathing || exam.resting || (changed && (arrival.entering || exam.playing || (arrival.exiting && !arrival.gone)))) this.wake()
     }
     if (camera.fov !== fov) {
       camera.fov = fov

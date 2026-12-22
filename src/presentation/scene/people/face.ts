@@ -65,10 +65,13 @@ export function face(m: Model, head: Group, { hair, woman, older, staff }: Appea
     const corner = feature(s * .015, -.078, .1, () => {
       m.ball(s * .007, 0, -.002, .022, .007, .007, lip, s * .18)
     })
+    eye.name = (s < 0 ? '右' : '左') + 'の目'
+    brow.name = (s < 0 ? '右' : '左') + 'の眉'
     return (lift: number, close: number, drop: number) => {
       brow.position.y = .035 + .018 * lift
       brow.rotation.z = s * .19 * lift
       eye.scale.set(1 + .46 * close, 1 - .87 * close, 1)
+      eye.position.y = -.006 - .004 * close
       corner.rotation.z = s * (.34 - 1.25 * drop)
       corner.position.y = -.078 - drop * .002
     }

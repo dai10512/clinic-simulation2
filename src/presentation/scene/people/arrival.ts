@@ -16,13 +16,17 @@ const path = new CatmullRomCurve3([
 const length = path.getLength()
 const callTime = 1.15
 const rise = callTime + 1.03
-const speed = 1.46
 const stop = length - (basket.x - patientSeat.x)
-const drop = rise + stop / speed
 const duration = 1.28
-const turn = rise + length / speed + duration
-const lower = turn + .65
-const end = lower + 1.06
+
+function timing(speed: number) {
+  const turn = rise + length / speed + duration
+  const lower = turn + .65
+  return { speed, drop: rise + stop / speed, turn, lower, end: lower + 1.06 }
+}
+
+const regular = timing(1.46)
+const shuffling = timing(1.17)
 
 export class Arrival {
   private time = 0
@@ -30,6 +34,7 @@ export class Arrival {
   private ahead = new Vector3()
   private behind = new Vector3()
   private patient: Figure
+  private shuffledEntry: boolean
   private luggage: ReturnType<typeof bag>
   body = { x: benchX, z: benches.front, w: .52, d: .35 }
   legs = { x: benchX, z: benches.front - .41, w: .35, d: .41 }
@@ -37,8 +42,9 @@ export class Arrival {
   called = false
   paused = false
 
-  constructor(m: Model, patient: Figure) {
+  constructor(m: Model, patient: Figure, shuffledEntry: boolean) {
     this.patient = patient
+    this.shuffledEntry = shuffledEntry
     this.luggage = bag(m, patient)
     this.set(0)
   }
@@ -46,25 +52,29 @@ export class Arrival {
   get calling() { return this.entering && this.time < callTime }
   get signal() { return this.calling ? Math.sin(Math.PI * this.time / callTime) : 0 }
   get gone() { return this.exiting && this.body.z >= 1.22 }
-  get seated() { return this.time === end }
+  private get timing() { return this.shuffledEntry && !this.exiting ? shuffling : regular }
+  get seated() { return this.time === this.timing.end }
   get entering() { return this.called && !this.seated && !this.exiting }
   get inside() { return this.body.x > hall.west && this.body.z < door.z }
   get atDoor() { return this.body.x > door.x - 1.05 && this.body.z > door.z - (this.exiting ? 1.45 : .53) }
 
   leave() {
     this.exiting = true
-    this.set(end)
+    this.seat()
   }
+
+  seat() { return this.set(this.timing.end) }
 
   advance(dt: number, doctor: Point, skip: boolean) {
     if (this.exiting && !this.gone) return this.set(this.time - dt * 1.83)
     if (!this.entering || this.paused) return false
-    return this.set(skip ? end : Math.min(end, this.time + dt), skip ? undefined : doctor)
+    return skip ? this.seat() : this.set(Math.min(this.timing.end, this.time + dt), doctor)
   }
 
   // 入室は看護師、待合、廊下、医師席の順。退室は横から立ち姿を見せて戸口へ追う。
   follow(camera: PerspectiveCamera) {
     const { x, z } = this.body
+    const { drop, lower, end } = this.timing
     if (this.time >= drop - .45 && this.time < drop + duration + .35) {
       // 戸口側から、ついたての右に手元とかごを収める。
       camera.position.set(.785, 1.54, .324)
@@ -97,6 +107,7 @@ export class Arrival {
   }
 
   private set(time: number, doctor?: Point) {
+    const { speed, drop, turn, lower, end } = this.timing
     const p = this.next
     const progress = MathUtils.clamp((time - drop) / duration, 0, 1)
     const bend = MathUtils.smootherstep(1 - Math.abs(2 * progress - 1), 0, 1)
@@ -128,7 +139,9 @@ export class Arrival {
     const walk = MathUtils.smoothstep(Math.min(distance, length - distance, Math.abs(distance - stop)), 0, .34)
     this.patient.root.position.copy(p)
     this.patient.root.rotation.y = yaw
-    this.patient.pose(sit, time < rise ? .542 : .5, this.exiting ? length - distance : distance, walk, false, 0, bend * .305)
+    const shuffle = this.timing === shuffling
+    this.patient.pose(sit, time < rise ? .542 : .5, this.exiting ? length - distance : distance, walk,
+      shuffle, shuffle ? walk : 0, bend * .305, shuffle ? .52 : 1)
     this.luggage(sit, progress, this.exiting, bend)
     return true
   }
