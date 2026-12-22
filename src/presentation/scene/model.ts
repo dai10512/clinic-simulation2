@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
+  Box3, BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
   IcosahedronGeometry, InstancedMesh, LatheGeometry, Object3D, PlaneGeometry,
   SphereGeometry, TorusGeometry, Vector2, type Matrix4, type Texture, MeshStandardMaterial,
 } from 'three'
@@ -23,6 +23,7 @@ export class Model {
   switchPlate = new Group()
   occupied = new Group()
   blocks: Block[] = []
+  cameraBlocks: Block[] = []
   private current = this.main
   private batches = new Map<Group, Map<string, Batch>>()
   private materials = new Map<string, ReturnType<typeof finish>>()
@@ -146,6 +147,8 @@ export class Model {
 
   bake() {
     const color = new Color()
+    const bounds = new Box3()
+    this.computer.updateMatrix()
     for (const [parent, batches] of this.batches) {
       for (const { geometry, surface, items } of batches.values()) {
         let material = this.materials.get(surface)
@@ -154,6 +157,18 @@ export class Model {
         mesh.castShadow = !material.transparent && !('isMeshBasicMaterial' in material)
         mesh.receiveShadow = !material.transparent
         items.forEach(({ matrix, tint }, i) => {
+          // 頭の高さにある壁・家具の外寸だけを組み立て時に残す。低い椅子や机の上は通れる。
+          if (parent === this.main || parent === this.computer) {
+            if (!geometry.boundingBox) geometry.computeBoundingBox()
+            bounds.copy(geometry.boundingBox!).applyMatrix4(matrix)
+            if (parent === this.computer) bounds.applyMatrix4(parent.matrix)
+            const { min, max } = bounds
+            if (max.y > 1.17 && min.y < 2.15) {
+              this.cameraBlocks.push({
+                x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, w: max.x - min.x, d: max.z - min.z,
+              })
+            }
+          }
           mesh.setMatrixAt(i, matrix)
           mesh.setColorAt(i, color.set(tint))
         })

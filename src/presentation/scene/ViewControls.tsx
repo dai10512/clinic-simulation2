@@ -43,9 +43,12 @@ export function ViewControls({ nav, display }: { nav: Navigation; display: Displ
   const { overhead, roof, sitting, close, open, canClose, target } = display
   return <>
     <div className="view-switch">
+      <button aria-pressed={!overhead && display.view === '肩ごし'} onClick={() => nav.select('肩ごし')}>肩ごし</button>
+      <button aria-pressed={!overhead && display.view === '目線'} onClick={() => nav.firstPerson()}>
+        {overhead ? '一人称に戻る' : '目線'}
+      </button>
       {overhead ? <>
         <button onClick={() => nav.toggleRoof()}>{roof ? '屋根を外す' : '屋根を戻す'}</button>
-        <button onClick={() => nav.firstPerson()}>一人称に戻る</button>
       </> : <>
         {close && <button disabled={open && !canClose} onClick={() => nav.toggleDoor()}>
           {open ? 'ドアを閉める' : 'ドアを開ける'}

@@ -18,6 +18,7 @@ function Stage({ nav, fail, phase, field, finish, chart, project, onView, openCh
   const { camera, gl, invalidate, size } = useThree()
   const model = nav.clinic.model
   const [monitor] = useState(() => new MonitorView(model.computer))
+  const previousMap = useRef(false)
   const refreshShadows = useRef(true)
   const bounds = useRef<DOMRect | null>(null)
   const reception = phase === 'reception'
@@ -42,8 +43,9 @@ function Stage({ nav, fail, phase, field, finish, chart, project, onView, openCh
     nav.start(reception, useGame.getState().mode === 'chart')
   }, [nav, reception])
   useLayoutEffect(() => {
-    // 着席中は見回した向きから寄せる。引くときは患者の方へ戻す。
-    if (chart && (!nav.sitting || nav.overhead || nav.people?.arrival.entering || !project)) nav.visit('医師席')
+    nav.setChart(chart)
+    // 肩ごしでは常に机側の肩を通ってモニターに寄る。
+    if (chart && (nav.view === '肩ごし' || !nav.sitting || nav.overhead || nav.people?.arrival.entering || !project)) nav.visit('医師席')
     if (!chart && monitor.atScreen) nav.visit('医師席')
     invalidate()
   }, [nav, monitor, chart, project, invalidate])
@@ -83,6 +85,13 @@ function Stage({ nav, fail, phase, field, finish, chart, project, onView, openCh
     try {
       const rect = bounds.current
       if (camera instanceof PerspectiveCamera && rect && size.width && size.height && !onboarding) {
+        // 屋根を外す切り替えでは、カメラを天井に通さず表示を徐々に戻す。
+        if (previousMap.current !== nav.overhead) {
+          previousMap.current = nav.overhead
+          if (!nav.reduced.matches) renderer.domElement.animate(
+            [{ opacity: .25, transform: nav.overhead ? 'scale(1.1)' : 'scale(.98)' }, { opacity: 1, transform: 'none' }],
+            { duration: 260, easing: 'ease-out' })
+        }
         camera.setViewOffset(rect.width, rect.height, size.left - rect.left, size.top - rect.top, size.width, size.height)
         if (nav.frame(camera, dt) || refreshShadows.current) renderer.shadowMap.needsUpdate = true
         refreshShadows.current = false

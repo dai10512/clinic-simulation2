@@ -81,7 +81,7 @@ export class Arrival {
   }
 
   // 入室は看護師、待合、廊下、医師席の順。退室は横から立ち姿を見せて戸口へ追う。
-  follow(camera: PerspectiveCamera) {
+  follow(camera: PerspectiveCamera, shoulder: boolean) {
     const { x, z } = this.body
     const { drop, lower, end } = this.timing
     if (this.time >= drop - .45 && this.time < drop + duration + .35) {
@@ -103,6 +103,8 @@ export class Arrival {
     } else if (z > -.05) {
       camera.position.set(-1.61, 1.49, 1.976)
       camera.lookAt(x, 1.102, Math.max(door.z, z))
+    } else if (shoulder) {
+      return false
     } else if (this.exiting) {
       camera.position.set(-.63, 1.49, -3.218)
       camera.lookAt(x, 1, z)
@@ -113,6 +115,7 @@ export class Arrival {
       camera.rotation.set(MathUtils.lerp(-.155, views.医師席[3], sit),
         MathUtils.lerp(yaw, views.医師席[2], sit), 0, 'YXZ')
     }
+    return true
   }
 
   private set(time: number, doctor?: Point) {

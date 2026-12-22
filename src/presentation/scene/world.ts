@@ -11,6 +11,7 @@ export function createClinic() {
   garden(model)
   const panel = { ...door }
   model.blocks.push(panel)
+  model.cameraBlocks.push(panel)
   return { model, panel }
 }
 export type Clinic = ReturnType<typeof createClinic>

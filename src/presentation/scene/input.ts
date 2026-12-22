@@ -2,13 +2,14 @@ import { AnimationSchema, type Animation } from '../../domain/case.ts'
 import { Vector2, type Camera } from 'three'
 import type { Navigation } from './navigation.ts'
 import { interaction } from './interaction.ts'
+import type { PlayerView } from './viewCamera.ts'
 import { views, type View } from './motion.ts'
 
 declare global {
   interface Window {
     __clinicPlay?: (name: Animation) => void
     __clinicPause?: (paused: boolean) => void
-    __clinicView?: (name: View | '全体') => void
+    __clinicView?: (name: View | '全体' | PlayerView) => void
   }
 }
 
@@ -89,7 +90,8 @@ export function connect(nav: Navigation, canvas: HTMLCanvasElement, camera: Came
   nav.resetPointer = () => pressed.clear()
   canvas.tabIndex = -1
   if (import.meta.env.DEV) window.__clinicView = name => {
-    if (name === '全体' || Object.hasOwn(views, name)) nav.visit(name)
+    if (name === '肩ごし' || name === '目線') nav.select(name)
+    else if (name === '全体' || Object.hasOwn(views, name)) nav.visit(name)
   }
   if (import.meta.env.DEV) window.__clinicPlay = name => {
     if (nav.people?.arrival.called && AnimationSchema.safeParse(name).success) nav.play(name, 'finding')

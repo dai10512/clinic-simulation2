@@ -20,6 +20,11 @@ function clothes(m: Model, { shirt, staff }: Appearance) {
   // 開いた襟と前立て。職員には名札だけを付ける。
   const trim = staff === '医師' ? teal : '#faf9f6'
   m.collar(trim)
+  if (staff === '医師') {
+    // 肩ごしに見える白衣の折り襟と、襟元の縁取り。
+    m.contour([[.101, .467], [.118, .474], [.1, .509], [.078, .514], [.076, .486]], .86, '#e7edf0')
+    m.rod(0, .514, 0, .144, .009, teal)
+  }
   if (staff) {
     m.box(.104, .326, .121, .086, .058, .012, white)
     m.box(.104, .342, .129, .082, .016, .006, teal)
@@ -209,6 +214,23 @@ export function figure(m: Model, look: Appearance) {
     head.rotation.x = .186 - .164 * Math.sin(t * 1.45)
   }
 
+  // 医師の視線と前傾は診察中の患者に合わせる。腕は既存の曲げ伸ばしに合わせて動かす。
+  function observe(turn: number, action: Animation, time: number, typing: number) {
+    head.rotation.y = turn * .72
+    chest.rotation.y += turn * .28
+    const low = action === 'reflex_normal' || action === 'rest_tremor'
+    const flex = action === 'arm_flex'
+    const attend = MathUtils.smoothstep(time, 0, .36)
+    chest.rotation.x += (low ? .17 : flex ? .11 : 0) * attend + .13 * typing
+    head.rotation.x += (low ? .27 : flex || action === 'arms_forward_tremor' ? .13 : 0) * attend
+    if (flex) left.reach(-.25 - .57 * attend, -1.145 + (.6 + .32 * Math.cos(time * half)) * attend)
+    if (typing) {
+      left.reach(-.25 - .48 * typing, -1.145 + .18 * typing, -.12)
+      right.reach(-.25 - .48 * typing, -1.145 + .18 * typing, -.12)
+      head.rotation.x += .14 * typing
+    }
+  }
+
   function carry(point: Vector3, sit: number, bend: number, exiting: boolean) {
     const arm = exiting ? right : left
     chest.rotation.z = (exiting ? 1 : -1) * .468 * bend
@@ -218,6 +240,6 @@ export function figure(m: Model, look: Appearance) {
   }
 
   pose(0)
-  return { root, pose, idle, react, call, carry, holdDoor, typeKeys, wait, restingTremor, knees: [right.knee, left.knee] as const }
+  return { root, pose, idle, observe, react, call, carry, holdDoor, typeKeys, wait, restingTremor, knees: [right.knee, left.knee] as const }
 }
 export type Figure = ReturnType<typeof figure>

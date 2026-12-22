@@ -1,14 +1,17 @@
 import { MathUtils, type PerspectiveCamera } from 'three'
 import type { Animation } from '../../domain/case.ts'
 import type { Action } from './interaction.ts'
-import { examView } from './examView.ts'
+import { ViewCamera, type PlayerView } from './viewCamera.ts'
 import { chair, door, move, nearDoor, riseOffset, views, type View } from './motion.ts'
 import type { People } from './people/people.ts'
 import type { Clinic } from './world.ts'
 
 const clamp = MathUtils.clamp
 const speed = 1.65
+// 医師席では肩のずれを補い、患者とモニターの間を見る。
+const shoulderYaw = .47
 export type Display = {
+  view: PlayerView
   overhead: boolean
   roof: boolean
   sitting: boolean
@@ -32,6 +35,9 @@ export class Navigation {
   target?: Action | null
   reduced = matchMedia('(prefers-reduced-motion: reduce)')
   locked = false
+  private camera = new ViewCamera()
+  chart = false
+  view: PlayerView = '肩ごし'
   overhead = false
   roof = false
   sitting = false
@@ -57,7 +63,7 @@ export class Navigation {
 
   private notify() {
     this.update({
-      overhead: this.overhead, roof: this.roof, sitting: this.sitting,
+      view: this.view, overhead: this.overhead, roof: this.roof, sitting: this.sitting,
       close: this.close, open: this.opened, canClose: this.canClose, target: this.target,
     })
     this.wake()
@@ -76,6 +82,8 @@ export class Navigation {
     this.target = target
     this.notify()
   }
+
+  setChart(chart: boolean) { this.chart = chart }
 
   setLocked(locked: boolean) {
     this.locked = locked
@@ -118,6 +126,7 @@ export class Navigation {
   }
 
   visit(view: View | '全体') {
+    this.camera.reset()
     this.cancel()
     this.manual()
     if (view === '全体') {
@@ -132,12 +141,18 @@ export class Navigation {
       this.yaw = yaw
       this.pitch = pitch
       this.sitting = view === '医師席'
+      if (this.sitting && this.view === '肩ごし') this.yaw += shoulderYaw
       this.stand = this.sitting ? 0 : 1
     }
     this.notify()
   }
 
-  firstPerson() {
+  firstPerson() { this.select('目線') }
+
+  select(view: PlayerView) {
+    if (this.overhead) this.camera.reset()
+    if (this.sitting && this.view !== view) this.yaw += view === '肩ごし' ? shoulderYaw : -shoulderYaw
+    this.view = view
     this.manual()
     this.cancel()
     this.overhead = false
@@ -217,10 +232,10 @@ export class Navigation {
     return Number(this.keys.has(a) || this.keys.has(b))
   }
 
-  private advance(time: number, camera: PerspectiveCamera) {
+  private advance(time: number) {
     const right = this.stickX + this.axis('KeyD', 'ArrowRight') - this.axis('KeyA', 'ArrowLeft')
     const back = this.stickY + this.axis('KeyS', 'ArrowDown') - this.axis('KeyW', 'ArrowUp')
-    if (right || back) {
+    if (!this.overhead && (right || back)) {
       this.manual()
       if (this.sitting) this.toggleSeat()
       if (this.stand >= 1) {
@@ -234,14 +249,10 @@ export class Navigation {
     }
     const target = Number(!this.sitting)
     if (this.stand !== target) {
-      this.stand = this.reduced.matches ? target : MathUtils.damp(this.stand, target, 8, time)
+      this.stand = this.reduced.matches ? target : this.stand + clamp(target - this.stand, -time / .54, time / .54)
       if (Math.abs(this.stand - target) < .01) this.stand = target
       this.wake()
     }
-    const up = MathUtils.smoothstep(this.stand, 0, 1)
-    const x = this.stand < 1 ? chair.x + up * riseOffset : this.x
-    camera.position.set(x, 1.21 + up * .39, this.z)
-    camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
   }
 
   private doorway() {
@@ -272,24 +283,8 @@ export class Navigation {
     const seat = model.seat.visible
     const slide = this.slide
     const people = this.people
-    const focus = people?.exam.focusing && people.arrival.seated && !people.arrival.exiting
-    model.roof.visible = focus || !this.overhead || this.roof
-    model.seat.visible = this.overhead || (this.stand === 1 && !this.sitting)
-    // 医師席の右に机、正面に患者の椅子が入る水平画角を保つ。
-    let fov = this.overhead ? 44 : clamp(2 * Math.atan((this.sitting ? 1.36 : 1.07) / camera.aspect) * 180 / Math.PI, 57, 88)
-    if (this.overhead) this.overview(camera)
-    else this.advance(time, camera)
-    const changed = people?.frame(time, this, this.reduced.matches, this.overhead && !focus, this.sitting, this.yaw)
-    if (people) {
-      const { arrival, exam } = people
-      if (arrival.exiting || (this.following && arrival.entering)) arrival.follow(camera)
-      else if (focus) fov = examView(camera, people)
-      if (people.breathing || exam.resting || (changed && (arrival.entering || exam.playing || (arrival.exiting && !arrival.gone)))) this.wake()
-    }
-    if (camera.fov !== fov) {
-      camera.fov = fov
-      camera.updateProjectionMatrix()
-    }
+    this.advance(time)
+    const changed = people?.frame(time, this, this.reduced.matches)
     this.doorway()
     const target = Number(this.opened)
     if (this.slide !== target) {
@@ -299,8 +294,17 @@ export class Navigation {
       this.wake()
     }
     people?.guide(this.slide)
+    model.roof.visible = !this.overhead || this.roof
+    const up = MathUtils.smoothstep(this.stand, 0, 1)
+    if (this.overhead) this.overview(camera)
+    const doctorMoved = this.camera.frame(camera, this, time, up, this.yaw, this.pitch, this.following)
+    if (people) {
+      const { arrival, exam } = people
+      if (people.breathing || exam.resting || people.doctor.moving ||
+        (changed && (arrival.entering || exam.playing || (arrival.exiting && !arrival.gone)))) this.wake()
+    }
     const occupied = model.occupied.visible
     model.occupied.visible = !!people?.arrival.inside
-    return !!changed || occupied !== model.occupied.visible || roof !== model.roof.visible || seat !== model.seat.visible || slide !== this.slide
+    return doctorMoved || !!changed || occupied !== model.occupied.visible || roof !== model.roof.visible || seat !== model.seat.visible || slide !== this.slide
   }
 }

@@ -1,8 +1,9 @@
 import { people } from '../palette.ts'
 import { MathUtils } from 'three'
 import type { CaseData } from '../../../domain/case.ts'
-import { type Model, teal, white } from '../model.ts'
-import { benches, door, seatAngle, type Point } from '../motion.ts'
+import { type Model, teal } from '../model.ts'
+import { Doctor } from './doctor.ts'
+import { benches, door, type Point } from '../motion.ts'
 import { Examination } from './examination.ts'
 import { Arrival } from './arrival.ts'
 import type { Appearance } from './face.ts'
@@ -27,7 +28,7 @@ function breath(time: number, delay: number) {
 export class People {
   arrival: Arrival
   exam: Examination
-  private doctor: Figure
+  doctor: Doctor
   private nurse: Figure
   private clerk: Figure
   private visitors: Figure[] = []
@@ -43,13 +44,13 @@ export class People {
       person.root.rotation.y = angle
       if (seated) person.pose(1, .542)
       m.block(x, seated ? z - .38 : z, .52, seated ? .49 : .39, false)
+      m.cameraBlocks.push({ x, z, w: .49, d: .39 })
       return person
     }
     this.clerk = place({ ...staff, staff: '受付' }, -5.42, -2.106, .759)
     this.clerk.typeKeys(0)
     this.nurse = place({ ...staff, staff: '看護師', shirt: people.uniform }, door.x + .99, door.z + .45, -1.33)
-    this.doctor = figure(m, { ...staff, staff: '医師', woman: false, shirt: white })
-    this.doctor.root.visible = false
+    this.doctor = new Doctor(m)
     const visitors = cases.filter(c => c.id !== data.id)
     for (const [i, visitor] of visitors.slice(0, 3).entries()) {
       this.visitors.push(place(appearance(visitor.patient), benches.x + (i - 1.5) * benches.spacing,
@@ -63,6 +64,7 @@ export class People {
     this.arrival = new Arrival(m, this.patient, motions.has('gait_shuffling'))
     this.exam = new Examination(m, this.patient, this.arrival, motions.has('rest_tremor'))
     m.blocks.push(this.arrival.body, this.arrival.legs)
+    m.cameraBlocks.push(this.arrival.body)
   }
 
   seatPatient() {
@@ -85,17 +87,11 @@ export class People {
     this.remaining = 2.16
   }
 
-  frame(dt: number, player: Point, skip: boolean, overhead: boolean, sitting: boolean, yaw: number) {
+  frame(dt: number, player: Point, skip: boolean) {
     const { doctor, arrival, patient } = this
     const moved = arrival.advance(dt, player, skip)
     const acting = this.exam.frame(dt, player)
-    const wasVisible = doctor.root.visible
-    doctor.root.visible = overhead
-    if (overhead) {
-      doctor.root.position.set(player.x, 0, player.z)
-      doctor.root.rotation.y = sitting ? seatAngle : yaw + Math.PI
-      doctor.pose(Number(sitting))
-    }
+    const breathing = this.remaining > 0
     if (this.remaining > 0) {
       this.remaining = skip ? 0 : Math.max(0, this.remaining - dt)
       const time = 2.16 - this.remaining
@@ -111,9 +107,9 @@ export class People {
       this.standing.idle(shift, -.44 * shift)
       const inhale = breath(time, .18)
       if (!this.exam.observing) patient.idle(inhale, .055 * inhale)
-      doctor.idle(inhale, -.09 * inhale)
+      doctor.idle(inhale)
     }
-    return moved || acting || wasVisible !== overhead
+    return moved || acting || breathing
   }
 
   get breathing() { return this.remaining > 0 }

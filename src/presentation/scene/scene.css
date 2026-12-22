@@ -102,3 +102,13 @@
 @media (max-height: 500px) {
   .use-hint { top: 59%; padding-block: 3px; }
 }
+
+.view-switch button[aria-pressed="true"] {
+  background: var(--deep);
+  color: white;
+  box-shadow: inset 0 -3px 0 #78c8b8;
+}
+@media (max-width: 440px) {
+  .view-switch { gap: 2px; }
+  .view-switch button { padding-inline: 5px; gap: 2px; }
+}

@@ -65,6 +65,7 @@ export class Examination {
     }
   }
 
+  get elapsed() { return this.time }
   get onFoot() { return this.walking || this.rise > 0 }
   get playing() { return this.active && this.arrival.seated && !this.arrival.exiting }
   get resting() {

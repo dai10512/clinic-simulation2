@@ -23,11 +23,15 @@ export function interaction(nav: Navigation, camera: Camera, openChart: () => vo
 
   function pick(x: number, y: number): Action | null {
     ray.setFromCamera(pointer.set(x, y), camera)
-    ray.far = 2.25
+    // 肩ごしでも、操作が届く距離は医師の位置を基準にする。
+    const shoulder = nav.view === '肩ごし'
+    ray.far = shoulder ? 3.65 : 2.25
     hits.length = 0
     ray.intersectObjects(targets, true, hits)
     const target = hits.find(visible)
     if (!target) return null
+    if (shoulder && Math.hypot(target.point.x - nav.x, target.point.y - (nav.sitting ? 1.21 : 1.6),
+      target.point.z - nav.z) > 2.25) return null
     const part = target.object.parent
     if (part === computer && !nav.people?.arrival.called) return null
     // 候補があるときだけ、壁やほかの物で手前が隠れていないか調べる。
@@ -35,7 +39,7 @@ export function interaction(nav: Navigation, camera: Camera, openChart: () => vo
     hits.length = 0
     ray.intersectObject(main, true, hits)
     if (hits.find(visible)?.object.parent !== part) return null
-    if (part === seat) return '座る'
+    if (part === seat) return nav.sitting ? null : '座る'
     if (part === computer) return 'カルテを開く'
     return nav.doorAction
   }
