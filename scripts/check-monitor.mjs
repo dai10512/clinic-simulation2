@@ -27,13 +27,16 @@ let view = 'room'
 let calls = 0
 const actions = interaction(nav, camera, () => calls++)
 
-for (const [width, height, top, bottom] of [
-  [1280, 800, 89, 30], [900, 600, 79, 24], [1024, 768, 79, 24], [1920, 1080, 89, 30], [900, 1200, 79, 24],
+// 左の操作欄または下のシートを除いた領域を想定する。
+for (const [width, height, left, top, right, bottom] of [
+  [1280, 800, 522, 126, 18, 66], [900, 600, 406, 99, 10, 44], [1024, 768, 409, 99, 10, 44],
+  [1920, 1080, 534, 134, 22, 74], [900, 1200, 406, 99, 10, 44],
+  [390, 844, 8, 120, 8, 460], [844, 390, 352, 79, 6, 36],
 ]) {
   const canvas = { width, height, left: 0, top: 0 }
-  const area = { width, height: height - top - bottom, left: 0, top }
+  const area = { width: width - left - right, height: height - top - bottom, left, top }
   function frame(active, reduced = false) {
-    camera.setViewOffset(width * .65, area.height - 40, -20, -top - 20, width, height)
+    camera.setViewOffset(area.width, area.height, -left, -top, width, height)
     nav.frame(camera, 1 / 60)
     monitor.frame(camera, canvas, area, 1 / 60, active, reduced, state => { view = state })
     camera.updateMatrixWorld()
@@ -49,24 +52,29 @@ for (const [width, height, top, bottom] of [
   nav.people = { arrival: { called: true }, exam: {} }
   actions.click(coords.x, coords.y)
   assert.equal(calls, 1)
-  if (width === 1280) {
-    nav.aim()
-    assert.equal(nav.target, 'カルテを開く')
-    actions.key()
-    assert.equal(calls, 2)
-    nav.setLocked(true)
-    nav.aim()
-    assert.equal(nav.target, undefined)
-    nav.setLocked(false)
-  }
+  // 操作欄の外の中央にモニターを合わせる。画面全体の中央とは異なる。
+  camera.lookAt(center)
+  camera.updateMatrixWorld()
+  const aim = center.clone().project(camera)
+  assert.ok(Math.abs((1 + aim.x) * width / 2 - left - area.width / 2) < .01)
+  assert.ok(Math.abs((1 - aim.y) * height / 2 - top - area.height / 2) < .01)
+  nav.aim()
+  assert.equal(nav.target, 'カルテを開く')
+  actions.key()
+  assert.equal(calls, 2)
+  nav.setLocked(true)
+  nav.aim()
+  assert.equal(nav.target, undefined)
+  nav.setLocked(false)
   nav.people = undefined
+  if (width < 900 || height < 600) continue
   for (let i = 0; i < 6; i++) frame(true)
   assert.equal(view, 'moving')
   for (let i = 0; i < 10; i++) frame(false)
   assert.equal(view, 'room')
   assert.deepEqual(camera.matrixWorld, initial)
   for (let i = 0; i < 32; i++) frame(true)
-  assert.ok(view.top > top && view.left > 0 && view.left + view.width < width && view.top + view.height < height - bottom)
+  assert.ok(view.top > top && view.left > left && view.left + view.width < left + area.width && view.top + view.height < height - bottom)
   for (const x of [-.5, .5]) for (const y of [-.5, .5]) {
     const p = new Vector3(x, y, 0).applyMatrix4(matrix).project(camera)
     assert.ok(Math.abs((1 + p.x) * width / 2 - view.left - (x + .5) * view.width) < .501)

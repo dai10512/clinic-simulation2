@@ -124,7 +124,28 @@ for (const data of cases) {
     checkBag()
   }
   assert.ok(arrival.gone && bag.z > door.z)
-  console.log(data.id, '待合・入室・診察中の札・荷物・着席・描画の停止を確認')
+  // 通常の退室・途中で飛ばす・動きを減らす場合は同じ医師席に戻る。
+  for (const exit of ['退室後', '飛ばす', '省略']) {
+    if (exit === '飛ばす') {
+      arrival.leave()
+      frames(nav, 35)
+    }
+    arrival.reset(false)
+    frames(nav, 60)
+    assert.ok(!patient.visible && !tote.visible && !occupied.visible && !arrival.exiting)
+    assert.equal(nav.clinic.panel.x, door.x)
+    assert.equal(camera.position.x, chair.x)
+    assert.equal(camera.position.z, chair.z)
+    nav.start(true, false)
+    frames(nav, 1)
+    assert.ok(patient.visible && tote.visible && !arrival.called && body.z === benches.front)
+    nav.start(false, false)
+    frames(nav, 5)
+    nav.people.seatPatient()
+    frames(nav, 1)
+    assert.ok(arrival.seated && occupied.visible)
+  }
+  console.log(data.id, '入退室・荷物・着席・描画の停止・退室の省略・再挑戦を確認')
 }
 
 const nav = setup(cases[0])

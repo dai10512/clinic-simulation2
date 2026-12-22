@@ -60,6 +60,13 @@ export class Arrival {
   get inside() { return this.body.x > hall.west && this.body.z < door.z }
   get atDoor() { return this.body.x > door.x - 1.05 && this.body.z > door.z - (this.exiting ? 1.45 : .53) }
 
+  // 答え合わせでは患者と荷物を隠し、再挑戦の受付で待合に戻す。
+  reset(visible: boolean) {
+    this.called = this.exiting = this.paused = false
+    this.patient.root.visible = visible
+    this.set(0)
+  }
+
   leave() {
     this.exiting = true
     this.seat()

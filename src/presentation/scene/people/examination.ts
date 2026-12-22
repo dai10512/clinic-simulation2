@@ -38,6 +38,12 @@ export class Examination {
     this.tap = reflex(m, patient)
   }
 
+  sit() {
+    this.walking = false
+    this.rise = this.lean = 0
+    this.arrival.seat()
+  }
+
   play(action: Animation, kind?: 'answer' | 'finding') {
     this.action = action
     this.time = 0
@@ -48,8 +54,7 @@ export class Examination {
     this.tap(null)
     if (kind === 'finding' && !this.walking && this.rise > 0) {
       // 次の診察は着席した構図からすぐに始める。
-      this.arrival.seat()
-      this.rise = this.lean = 0
+      this.sit()
     }
     const x = this.arrival.body.x
     this.target = x > (near + far) / 2 ? near : far

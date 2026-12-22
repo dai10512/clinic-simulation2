@@ -3,7 +3,8 @@ import { useGame } from '../application/gameStore'
 import type { CaseProps } from './game'
 import { SceneSlot } from './scene/SceneSlot'
 import { useMonitor } from './useMonitor'
-import { Chart } from './Chart'
+import { Decision, Result } from './Review'
+import { Chart, MonitorRecord } from './Chart'
 import { Icon } from './Icon'
 import { Portrait } from './Portrait'
 
@@ -67,61 +68,66 @@ function Response({ data }: CaseProps) {
   </div>
 }
 
-export function Visit({ data, finish }: CaseProps & { finish: () => void }) {
+type VisitProps = CaseProps & { previous?: number; leaving: boolean; finish: () => void }
+
+export function Visit({ data, previous, leaving, finish }: VisitProps) {
   const { phase, mode, cases, askedHistory, doneExams } = useGame()
   const [folded, setFolded] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
+  const fold = useRef<HTMLButtonElement>(null)
   const reception = phase === 'reception'
-  const leaving = phase === 'result'
-  const decision = phase === 'decision'
-  const chart = mode === 'chart' && !folded && !leaving
+  const room = phase === 'room'
+  const chart = room && mode === 'chart' && !folded
   const { moving, rect, scene } = useMonitor(chart)
   const openChart = useCallback(() => {
     if (useGame.getState().phase !== 'room') return
     setFolded(false)
     useGame.getState().setMode('chart')
   }, [])
-  const dialogue = !chart && !folded && !reception
-  const panel = rect ? 'terminal' : dialogue ? 'dock dialogue' : 'dock'
-  const title = reception ? '受付' : { interview: '問診', exam: '診察', chart: 'カルテ' }[mode]
+  const title = reception ? '受付' : room ? { interview: '問診', exam: '診察', chart: 'カルテ（SOAP）' }[mode]
+    : phase === 'decision' ? '判断' : leaving ? '患者さんが退室しています' : '答え合わせ'
 
   // たたんだまま数字キーで選んだときも、返答・所見を読めるようにする。
   useLayoutEffect(() => useGame.subscribe((state, before) => {
-    if (state.mode !== before.mode || state.feedbackVersion !== before.feedbackVersion) setFolded(false)
+    if (state.phase !== before.phase || state.mode !== before.mode ||
+      state.feedbackVersion !== before.feedbackVersion || state.assessmentId !== before.assessmentId ||
+      state.decisionId !== before.decisionId) setFolded(false)
   }), [])
   useLayoutEffect(() => {
-    if (moving || decision || leaving || document.querySelector('dialog[open]')) return
-    const target = folded ? heading.current?.parentElement?.querySelector('button.fold') : heading.current
-    if (target instanceof HTMLElement) target.focus({ preventScroll: true })
-  }, [folded, moving, decision, leaving, title])
+    if (document.querySelector('dialog[open]')) return
+    const target = folded ? fold.current : heading.current
+    target?.focus({ preventScroll: true })
+  }, [folded, title])
 
-  return <div className="visit" hidden={decision} data-folded={folded || leaving} data-chart={chart}
-    data-moving={moving && !decision} data-pc={scene.project} data-exam={mode === 'exam'}>
+  return <div className="visit" data-folded={folded} data-moving={moving}
+    data-wide={chart || phase === 'decision' || phase === 'result'} data-exam={room && mode === 'exam'}>
     <section className="field">
-      <SceneSlot data={data} {...scene} openChart={openChart} locked={chart || moving || decision || leaving} finish={leaving ? finish : undefined} />
-      {dialogue && !moving && !leaving && <Response data={data} />}
+      <SceneSlot data={data} {...scene} openChart={openChart}
+        locked={chart || moving || phase === 'decision' || phase === 'result'} finish={leaving ? finish : undefined} />
+      {rect && <MonitorRecord data={data} rect={rect} />}
     </section>
-    {leaving ? <div className="leaving">
-      <h1 tabIndex={-1}>患者さんが退室しています</h1>
-      <button onClick={finish}>飛ばす<Icon name="next" /></button>
-    </div> : !decision && !moving && <section className={panel} style={rect} aria-label="操作欄">
+    <section className="dock" aria-label="操作欄">
       <div className="dock-head">
-        {rect && <Icon name="chart" size={21} />}
-        <h1 ref={heading} tabIndex={-1}>{chart ? 'カルテ（SOAP）' : title}</h1>
-        {reception ? <span className="case-id">症例 {cases.indexOf(data) + 1}</span>
-          : mode === 'interview' ? <b>質問済み {askedHistory.length} / {data.history.length}</b>
-          : mode === 'exam' && <b>診察済み {doneExams.length} / {data.exams.length}</b>}
-        {rect && <div className="patient-record"><strong>{data.patient.name}</strong>{data.patient.age}歳 {data.patient.sex}</div>}
-        {chart && <Modes />}
-        <button className="fold" aria-expanded={!folded} aria-controls="visit-panel"
+        <h1 ref={heading} tabIndex={-1}>{title}</h1>
+        {reception && <span className="case-id">症例 {cases.indexOf(data) + 1}</span>}
+        {room && mode === 'interview' && <b>質問済み {askedHistory.length} / {data.history.length}</b>}
+        {room && mode === 'exam' && <b>診察済み {doneExams.length} / {data.exams.length}</b>}
+        {!leaving && <button ref={fold} className="fold" aria-expanded={!folded} aria-controls="visit-panel"
           aria-label={folded ? '操作欄を開く' : '操作欄をたたむ'} onClick={() => setFolded(!folded)}>
           <Icon name="chevron" size={18} />{folded && title}
-        </button>
+        </button>}
       </div>
       <div id="visit-panel" key={title} hidden={folded}>
-        {!reception && mode !== 'chart' && <Modes />}
-        {reception ? <Reception data={data} /> : mode === 'chart' ? <Chart data={data} /> : <Actions data={data} />}
+        {room && <Modes />}
+        {reception && <Reception data={data} />}
+        {room && (mode === 'chart' ? <Chart data={data} /> : <>
+          <Response data={data} />
+          <Actions data={data} />
+        </>)}
+        {phase === 'decision' && <Decision data={data} />}
+        {leaving ? <button onClick={finish}>飛ばす<Icon name="next" /></button>
+          : phase === 'result' && <Result data={data} previous={previous} />}
       </div>
-    </section>}
+    </section>
   </div>
 }

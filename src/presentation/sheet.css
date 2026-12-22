@@ -1,18 +1,30 @@
-.sheet { padding: var(--space); }
-.sheet > * + * { margin-top: var(--s5); }
-.sheet h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: 17px; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s6); }
+.sheet:focus-visible { outline: 2px solid var(--focus); border-radius: var(--radius); }
+.sheet > * + :not(dialog) { margin-top: var(--s4); }
+.sheet h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: 16px; }
+.sheet-label { display: block; font-size: 14px; color: var(--primary); }
+.sheet-label + * { margin-top: var(--s2); }
+.pair { display: grid; gap: var(--s4); }
 .pair > *, .chart section { min-width: 0; }
-.sheet .actions { border-top: 1px solid var(--line); padding-top: var(--s5); }
-.sheet .actions button { min-width: 156px; }
-.actions .primary { margin-left: auto; }
-.letter { display: inline-grid; place-items: center; flex: none; background: var(--primary); color: white; width: 30px; height: 30px; border-radius: 7px; }
+.sheet .actions { border-top: 1px solid var(--line); padding-top: var(--s3); }
+.sheet .actions button { flex: auto; padding-inline: var(--s2); gap: 4px; }
+.sheet .actions kbd { display: none; }
+.letter {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  background: var(--primary);
+  color: white;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
 .tally { border-block: 1px solid var(--line); color: var(--primary); }
-.tally button { padding-inline: var(--s2); }
+.tally progress { flex: 1; min-width: 0; width: 0; height: 8px; accent-color: var(--primary); }
+.tally button { padding-inline: var(--s1); font-size: 14px; gap: 4px; }
 .chart section { border-radius: var(--radius); }
 .chart section[data-over="true"] { outline: 2px dashed var(--primary); background: var(--soft); }
 .chart p, .choices p, .result-sheet li p { color: var(--muted); font-size: 14px; }
-.notes > p, .choices p { margin-bottom: var(--s3); }
+.notes > p, .choices p { margin-bottom: var(--s2); }
 .note, .placed { display: flex; gap: 6px; align-items: center; cursor: grab; }
 .note { padding-block: 6px; border-top: 1px solid var(--line); }
 .note > svg { color: #799590; }
@@ -20,34 +32,48 @@
 .note .tag { margin-right: var(--s2); padding: 1px 6px; }
 .note button { width: 44px; padding: 0; }
 .note button[aria-pressed="true"] { background: var(--primary); color: white; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
-/* 押した S・O の上にマウスが残っても、白い字が薄い地に埋もれないようにする */
 @media (hover: hover) { .note button[aria-pressed="true"]:enabled:hover { background-color: var(--deep); } }
-.bins { display: grid; gap: var(--s3); align-content: start; }
-.bins section, .summary, .score { background: var(--base); padding: var(--s4); border-radius: var(--radius); }
-.bins section { min-height: 114px; }
-.bins section > p { margin-top: var(--s4); text-align: center; }
-.placed { margin-top: var(--s1); background: var(--paper); border-radius: 6px; padding-left: var(--s3); }
-.placed button { margin-left: auto; padding: 4px; width: 40px; flex: none; }
+.bins { display: grid; gap: var(--s2); align-content: start; }
+.bins section, .summary, .score { background: var(--base); padding: var(--s3); border-radius: var(--radius); }
+.bins section { min-height: 84px; border: 1px solid var(--line); }
+.placed { margin-top: var(--s1); background: var(--paper); border-radius: 6px; padding-left: var(--s2); }
+.placed button { margin-left: auto; padding: 4px; width: 36px; min-height: 36px; flex: none; }
 .flash { animation: mark 1s ease-out; }
 @keyframes mark { from { background: #a7eacc; box-shadow: inset 4px 0 var(--primary); } }
+
+/* 長いメモの一覧からも、同じ操作欄の中で S・O に直接ドラッグできる。 */
+@media (min-width: 721px) and (min-height: 680px) {
+  .chart-sheet, .chart-sheet .chart { display: flex; flex-direction: column; min-height: 0; }
+  .chart-sheet > .tally, .chart-sheet > .actions { flex: none; }
+  .chart-sheet .chart { gap: var(--s3); min-height: calc(19dvh + 160px); }
+  .chart-sheet .notes { min-height: 0; }
+  .chart-sheet .notes, .chart-sheet .bins section {
+    overflow: auto;
+    padding: 5px;
+    margin: -5px;
+    scroll-padding: 5px;
+  }
+  .chart-sheet .bins { grid-template-columns: 1fr 1fr; flex: none; padding: 5px; gap: 12px; }
+  .chart-sheet .bins section { padding: 8px; max-height: 19dvh; font-size: 14px; }
+  .chart-sheet .bins > p { grid-column: 1 / -1; }
+  .chart-sheet .bins h2 { font-size: 14px; }
+}
 .summary { font-size: 14px; }
 .summary h2 { font-size: 15px; }
-.result-sheet .score { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); color: var(--deep); background: var(--soft); }
+.sheet .summary section + section { border-top: 1px solid var(--line); padding-top: var(--s3); }
+.choices .options button { min-height: 44px; padding-block: 7px; line-height: 1.45; }
+.result-sheet .score { display: grid; gap: 4px; color: var(--deep); background: var(--soft); }
 .score strong { font-size: 30px; }
 .score b { display: flex; align-items: center; gap: var(--s2); }
-.score > p:last-child { font-size: 14px; margin-left: auto; }
-.sheet .record { display: grid; grid-template-columns: 40% 1fr; gap: var(--s4); padding-block: var(--s2); border-block-start: 1px solid var(--line); }
+.score > p:last-child { font-size: 14px; }
+.sheet .record { display: grid; gap: 2px; padding-block: var(--s2); border-block-start: 1px solid var(--line); }
 .record dt { color: var(--muted); font-size: 14px; }
 .result-sheet dl { margin-top: var(--s2); border-block-end: 1px solid var(--line); }
 .answers p + p { margin-top: var(--s2); }
 .answers .wrong { color: #9e411a; background: #fff0e5; }
-@media (max-width: 720px) {
-  .sheet > * + * { margin-top: var(--s4); }
-  .pair { grid-template-columns: 1fr; gap: var(--s4); }
-  .sheet .actions button, dialog .actions button { flex: auto; padding-inline: var(--s2); min-width: 0; gap: 4px; }
-  .sheet .record { grid-template-columns: 1fr; gap: 2px; }
-  .result-sheet .score { display: grid; }
-  .score > p:last-child { margin-left: 0; }
-  .sheet h2 { font-size: 16px; }
+.answers section, .choices section + section { padding-top: var(--s4); border-top: 1px solid var(--line); }
+@media (max-width: 720px), (max-height: 500px) {
+  .sheet > * + :not(dialog) { margin-top: var(--s3); }
+  dialog .actions button { flex: auto; padding-inline: var(--s2); min-width: 0; gap: 4px; }
   .note > svg { display: none; }
 }

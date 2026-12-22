@@ -91,7 +91,8 @@ export class Navigation {
   start(reception: boolean, returning: boolean) {
     this.visit(reception ? '受付' : '医師席')
     const arrival = this.people?.arrival
-    if (arrival && !reception) {
+    if (reception) arrival?.reset(true)
+    else if (arrival) {
       arrival.called = true
       if (returning || this.reduced.matches) arrival.advance(0, this, true)
       this.following = arrival.entering

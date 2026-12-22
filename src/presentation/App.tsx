@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useGame } from '../application/gameStore'
 import { Steps } from './Steps'
 import { DEV_BADGE, DISCLAIMER } from '../application/notices'
@@ -6,7 +6,6 @@ import { getGuide, useShortcuts } from './game'
 import { Icon } from './Icon'
 import { Title } from './Title'
 import { Visit } from './Visit'
-import { Decision, Result } from './Review'
 import { Modal } from './Modal'
 
 export function App() {
@@ -23,8 +22,7 @@ export function App() {
     const timer = window.setTimeout(finish, 4600)
     return () => clearTimeout(timer)
   }, [leaving, finish])
-  const screen = leaving ? 'leaving' : phase === 'room' ? mode : phase
-  const visiting = leaving || phase === 'reception' || phase === 'room'
+  const visiting = phase !== 'title'
   const guide = getGuide(game)
   // 未完了の項目を案内しながら、現在地は開いている画面に合わせる。
   const current = phase === 'room' ? { interview: 1, exam: 2, chart: 3 }[mode] : guide.current
@@ -40,22 +38,13 @@ export function App() {
     const main = content.current
     if (!main) return
     main.scrollTop = 0
-    main.querySelector('h1')?.focus({ preventScroll: true })
-  }, [screen, data])
+    if (!visiting) main.querySelector('h1')?.focus({ preventScroll: true })
+  }, [visiting])
   useShortcuts()
 
   function closeHelp() {
     setHelp(false)
     if (phase === 'room') game.dismissOnboarding()
-  }
-
-  let page: ReactNode = <Title next={guide.next} />
-  if (data) {
-    if (phase === 'result' && !leaving) page = <Result data={data} previous={previous} />
-    else page = <>
-      <Visit data={data} finish={finish} />
-      {phase === 'decision' && <Decision data={data} />}
-    </>
   }
 
   return <>
@@ -69,15 +58,13 @@ export function App() {
         </button>
       </div>
     </header>
-    {visiting ? <p className="hud-guide" aria-live="polite">
+    {visiting && <p className="hud-guide" aria-live="polite">
       <Icon name="next" size={17} />{guide.next}
-    </p> : phase !== 'title' && <div className="progress">
-      <div className="wrap">
-        <Steps current={current} />
-        <p aria-live="polite"><Icon name="next" size={17} />{guide.next}</p>
-      </div>
-    </div>}
-    <main ref={content} className={leaving ? 'room' : phase}>{page}</main>
+    </p>}
+    <main ref={content} className={phase}>
+      {data ? <Visit key={data.id} data={data} previous={previous} leaving={leaving} finish={finish} />
+        : <Title next={guide.next} />}
+    </main>
     <footer className={visiting ? 'hud-footer' : undefined}><Icon name="info" size={16} />{DISCLAIMER}</footer>
     {showHelp && <Modal title="操作ガイド" close={closeHelp}>
       <p>ドラッグで見回し、W・A・S・D、矢印キーか左下のスティックで歩きます。スペースで立つ／座るを切り替えます。</p>

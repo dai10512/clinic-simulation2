@@ -21,6 +21,7 @@ export function bag(m: Model, patient: Figure) {
     m.rod(0, 0, 0, .021, .116, ink, half)
   })
   return (sit: number, progress: number, exiting: boolean, bend: number) => {
+    tote.visible = patient.root.visible
     const held = progress < .5
     if (held || bend > 0) patient.carry(tote.position, sit, bend, exiting)
     if (!held) {

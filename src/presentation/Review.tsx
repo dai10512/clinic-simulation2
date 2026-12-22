@@ -1,7 +1,9 @@
+import { useLayoutEffect, useRef } from 'react'
 import { useGame } from '../application/gameStore'
 import type { Choice, HistoryItem, ExamItem } from '../domain/case'
 import { review } from '../domain/scoring'
-import { memo, planKeys, sectionKeys, sections, type CaseProps } from './game'
+import { Summary } from './Chart'
+import { memo, planKeys, type CaseProps } from './game'
 import { Icon } from './Icon'
 
 type OptionsProps = {
@@ -14,10 +16,18 @@ type OptionsProps = {
 }
 
 function Options({ title, hint, choices, keys, selected, select }: OptionsProps) {
+  const options = useRef<HTMLDivElement>(null)
+  const previous = useRef(selected)
+  useLayoutEffect(() => {
+    if (previous.current === selected) return
+    previous.current = selected
+    // キーで選んだ項目も、フォーカスを移さずに操作欄に収める。
+    options.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [selected])
   return <section>
     <h2>{title}</h2>
     <p>{hint}</p>
-    <div className="options">
+    <div className="options" ref={options}>
       {choices.map(({ label, id }, i) => {
         const key = keys ? keys[i] : i < 9 && i + 1
         return <button key={id} aria-pressed={id === selected} onClick={() => select(id)}>
@@ -31,17 +41,9 @@ function Options({ title, hint, choices, keys, selected, select }: OptionsProps)
 
 export function Decision({ data }: CaseProps) {
   const game = useGame()
-  return <article className="wrap sheet panel">
-    <div className="row"><h1 tabIndex={-1}>判断</h1><b>{data.patient.name}</b></div>
-    <div className="pair summary">
-      {sectionKeys.map(key => {
-        const ids = key === 'S' ? game.soapS : game.soapO
-        return <section key={key}>
-          <h2><b className="letter">{key}</b>{sections[key]}</h2>
-          {ids.length ? <ul>{ids.map(id => <li key={id}>{memo(data, id)}</li>)}</ul> : 'なし'}
-        </section>
-      })}
-    </div>
+  return <article className="sheet decision-sheet" tabIndex={0}>
+    <b className="sheet-label">{data.patient.name}</b>
+    <Summary data={data} />
     <div className="pair choices">
       <Options title="① 考えられること（A）" hint="集めた情報から、いちばんありそうなものを1つ選びます。"
         choices={data.assessment} selected={game.assessmentId} select={game.setAssessment}/>
@@ -98,8 +100,8 @@ export function Result({ data, previous }: CaseProps & { previous?: number }) {
     ['O に入れてもよいもの（正常の所見。減点なし）', result.soapONormal],
   ] as const
 
-  return <article className="wrap sheet panel result-sheet">
-    <div className="row sheet-title"><h1 tabIndex={-1}>答え合わせ</h1><b>{data.title}</b></div>
+  return <article className="sheet result-sheet" tabIndex={0}>
+    <b className="sheet-label">{data.title}</b>
     <div className="score">
       <p><strong>{result.score} / {result.maxScore}</strong> 点（仮の点数）</p>
       <b><Icon name="cup"/>{previous === undefined || result.score > previous

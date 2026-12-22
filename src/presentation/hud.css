@@ -1,9 +1,19 @@
 /* 画面の上下に重ねる案内。中央の空きはドラッグできる。 */
-.hud-header, .hud-footer {
-  z-index: 2;
-  background: #ffffffed;
-  box-shadow: var(--shadow);
+#root {
+  --edge: clamp(12px, 1.4vw, 22px);
+  --float: 0 10px 34px #102e3226, 0 2px 6px #102e3212;
+  --glass: #f9fdfcef;
 }
+.hud-header, .hud-footer, .dock {
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  border: 1px solid #ffffffd9;
+  border-radius: var(--panel);
+  box-shadow: var(--float);
+}
+.hud-header, .hud-footer { z-index: 2; margin-inline: var(--edge); }
+.hud-header { margin-top: var(--edge); }
+.hud-footer { align-self: center; margin-bottom: var(--edge); }
 .hud-header .masthead {
   width: 100%;
   min-height: 48px;
@@ -30,8 +40,7 @@
   max-width: calc(100% - 16px);
   margin-top: var(--s2);
   padding: 6px var(--s3);
-  border-radius: 5px;
-  border-left: 3px solid #92ebd1;
+  border-radius: var(--radius);
   color: white;
   background: #18383bf2;
   box-shadow: var(--shadow);
@@ -44,6 +53,7 @@
 .hud-footer { min-height: 30px; padding: 4px 8px; font-size: 12px; text-align: center; }
 
 @media (max-width: 1130px), (max-height: 500px) {
+  #root { --edge: 10px; }
   .hud-header .masthead { padding-inline: 10px; min-height: 42px; gap: 6px; }
   .hud-header .brand { gap: 5px; font-size: 13px; letter-spacing: 0; }
   .hud-header .brand img { width: 24px; height: 24px; }
@@ -57,7 +67,7 @@
   .hud-guide { margin-top: 6px; padding: 5px 10px; }
   .hud-footer { min-height: 24px; padding-block: 2px; gap: 4px; }
 }
-@media (max-width: 810px) {
+@media (max-width: 880px) {
   .hud-header .masthead { flex-wrap: wrap; row-gap: 0; padding-bottom: 7px; }
   .hud-header .help { margin-left: auto; }
   .hud-header .steps { order: 1; width: 100%; justify-content: space-between; }
@@ -65,7 +75,30 @@
   .hud-header .steps li + li::before { display: none; }
   .hud-header .steps [aria-current] { padding: 0; }
 }
-@media (max-width: 360px) {
+@media (max-width: 720px), (max-height: 500px) {
+  #root { --edge: 8px; }
+  .hud-header .masthead { padding-inline: 8px; }
+  .hud-header .brand { font-size: 12px; gap: 4px; }
+  .hud-guide { font-size: 13px; }
+  .hud-footer { font-size: 11px; line-height: 1.4; }
+}
+@media (max-width: 380px) {
   .hud-header .brand img { display: none; }
   .hud-header .steps li { flex-direction: column; }
+}
+@media (max-width: 350px) {
+  .hud-header .brand { font-size: 0; }
+  .hud-header .brand img { display: block; }
+}
+@media (max-height: 500px) {
+  #root { --edge: 6px; }
+  .hud-header .brand { font-size: 0; }
+  .hud-header .brand img { display: block; }
+  .hud-header .masthead { min-height: 36px; }
+  .hud-header .help { min-height: 34px; }
+  .hud-guide { margin-top: 4px; padding-block: 3px; }
+}
+@media (max-height: 500px) and (min-width: 620px) {
+  .hud-header .masthead { flex-wrap: nowrap; padding-bottom: 0; }
+  .hud-header .steps { order: 0; width: auto; gap: 10px; }
 }

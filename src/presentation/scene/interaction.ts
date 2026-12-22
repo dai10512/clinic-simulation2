@@ -58,7 +58,9 @@ export function interaction(nav: Navigation, camera: Camera, openChart: () => vo
     projection.copy(camera.projectionMatrix)
     doorAction = nav.doorAction
     slide = panel.position.x
-    nav.indicate(pick(0, 0))
+    // 全画面の中央ではなく、視線の軸を投影した位置が操作欄の外の照準。
+    const elements = projection.elements
+    nav.indicate(pick(-elements[8], -elements[9]))
   }
   return {
     click: (x: number, y: number) => activate(pick(x, y)),

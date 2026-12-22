@@ -67,7 +67,7 @@ export class People {
 
   seatPatient() {
     this.nurse.call(0)
-    this.arrival.seat()
+    this.exam.sit()
   }
 
   // 開いた戸の引き手に合わせて左腕を伸ばす。

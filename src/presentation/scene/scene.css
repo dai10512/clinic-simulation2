@@ -47,26 +47,18 @@
   .view-switch button { min-height: 34px; padding: 4px 7px; font-size: 13px; }
 }
 
-/* 横向きの低い画面では、字幕の上に患者の座面まで収める。 */
-@media (max-height: 500px) {
-  .field:has(.response) .space { bottom: 36px; }
-  .field:has(.response) .walk-stick { bottom: -36px; }
-}
-
-/* 診察の画角は左上の操作と下の字幕の間に収める。 */
-[data-exam="true"] .field:has(.response) {
-  --caption: 106px;
+/* 診察は上の視点ボタンを避けて映す。 */
+[data-exam="true"] .field {
   --toolbar: 50px;
 }
-[data-exam="true"] .field:has(.response) .space { inset-block: var(--toolbar) var(--caption); }
-[data-exam="true"] .field:has(.response) .walk-stick { bottom: calc(-1 * var(--caption)); }
-[data-exam="true"] .field:has(.response) .view-switch { top: calc(-1 * var(--toolbar)); }
+[data-exam="true"] .space { top: var(--toolbar); }
+[data-exam="true"] .view-switch { top: calc(-1 * var(--toolbar)); }
 @media (max-height: 500px) {
-  [data-exam="true"] .field:has(.response) { --caption: 80px; --toolbar: 44px; }
+  [data-exam="true"] .field { --toolbar: 44px; }
 }
 
 .reticle, .use-hint {
-  position: fixed;
+  position: absolute;
   pointer-events: none;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -109,9 +101,4 @@
 [data-folded="true"] .use-hint { top: 80%; }
 @media (max-height: 500px) {
   .use-hint { top: 59%; padding-block: 3px; }
-}
-@media (max-width: 720px) and (orientation: portrait), (max-width: 499px) {
-  .visit[data-folded="false"][data-chart="false"] .dock.dialogue { max-height: 39dvh; }
-  [data-folded="false"] .use-hint { top: calc(50% + 28px); }
-  .field:has(.use-hint) .response { bottom: 52px; }
 }

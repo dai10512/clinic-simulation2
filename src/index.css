@@ -104,9 +104,6 @@ footer {
   color: var(--muted);
 }
 .startup { display: grid; align-content: center; justify-items: center; text-align: center; gap: var(--s4); }
-.progress { background: var(--paper); border-bottom: 1px solid var(--line); }
-.progress .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); padding-block: var(--s3); }
-.progress p { display: flex; align-items: center; gap: var(--s1); color: var(--primary); font-weight: 600; font-size: 14px; }
 .steps {
   display: flex;
   padding: 0;
@@ -162,7 +159,6 @@ dialog > button { width: 100%; }
   .steps li { flex-direction: column; gap: 3px; }
   .steps li + li::before { display: none; }
   .steps span { width: 22px; height: 22px; font-size: 12px; }
-  .progress .wrap { padding-block: var(--s2); }
   footer { font-size: 12px; line-height: 1.5; min-height: 42px; }
 }
 @media (max-height: 500px) and (min-width: 721px) {
@@ -171,8 +167,6 @@ dialog > button { width: 100%; }
   .brand { font-size: 14px; }
   .brand img { width: 26px; height: 26px; }
   footer { min-height: 30px; padding-block: 3px; font-size: 12px; }
-  .progress .wrap { justify-content: center; gap: 2px; padding-block: 5px; }
-  .progress p { width: 100%; justify-content: center; }
   .steps { font-size: 13px; }
   .steps span { width: 20px; height: 20px; }
   dialog { max-height: calc(100dvh - 102px); }

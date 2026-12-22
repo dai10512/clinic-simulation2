@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type DragEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react'
 import { useGame } from '../application/gameStore'
 import { memo, sectionKeys, sections, type CaseProps } from './game'
 import { Icon } from './Icon'
@@ -19,7 +19,7 @@ export function Chart({ data }: CaseProps) {
 
   const bins = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    // モニターでは S・O が個別にスクロールする。追加したメモを欄内に収める。
+    // 追加したメモを欄内に収める。
     const item = bins.current?.querySelector<HTMLElement>('.flash')
     const area = item?.parentElement
     if (item && area && area.scrollHeight > area.clientHeight) area.scrollTop = area.scrollHeight
@@ -57,7 +57,7 @@ export function Chart({ data }: CaseProps) {
     }
   }
 
-  return <article className="sheet">
+  return <article className="sheet chart-sheet">
     <div className="row tally">
       <b aria-live="polite">振り分け済み {sorted} / 全部 {ids.length}</b>
       <progress aria-hidden="true" value={sorted} max={ids.length || 1} />
@@ -109,4 +109,34 @@ export function Chart({ data }: CaseProps) {
       </div>
     </Modal>}
   </article>
+}
+
+// 判断と机のモニターには、同じ振り分け結果を表示する。
+export function Summary({ data, preview = false }: CaseProps & { preview?: boolean }) {
+  const { soapS, soapO } = useGame()
+  return <div className="pair summary">
+    {sectionKeys.map(key => {
+      const ids = key === 'S' ? soapS : soapO
+      // 小さいモニターでも最新のメモを切らずに映す。判断では全件を表示する。
+      const visible = preview && ids.length > 4 ? ids.slice(-3) : ids
+      return <section key={key}>
+        <h2><b className="letter">{key}</b>{sections[key]}</h2>
+        {ids.length ? <ul>
+          {visible.map(id => <li key={id}>{memo(data, id)}</li>)}
+          {visible.length < ids.length && <li>ほか {ids.length - visible.length} 件</li>}
+        </ul> : 'なし'}
+      </section>
+    })}
+  </div>
+}
+
+export function MonitorRecord({ data, rect }: CaseProps & { rect: CSSProperties }) {
+  const { patient } = data
+  return <div className="terminal" style={rect} aria-hidden="true">
+    <div className="patient-record">
+      <Icon name="chart" />カルテ（SOAP）
+      <strong>{patient.name}</strong>{patient.age}歳 {patient.sex}
+    </div>
+    <Summary data={data} preview />
+  </div>
 }

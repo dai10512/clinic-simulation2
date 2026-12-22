@@ -1,19 +1,19 @@
-main.reception, main.room { min-height: 0; overflow: clip; padding: 0; }
+main:not(.title) { min-height: 0; overflow: clip; padding: 0; }
 .visit {
-  --edge: clamp(12px, 1.6vw, 24px);
   --pad: 18px;
   --gap: 14px;
   --stick: 88px;
-  --float: 0 8px 32px #102e3230, 0 2px 6px #102e3212;
-  position: relative;
+  --width: clamp(340px, 30vw, 408px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 390px);
+  grid-template-columns: var(--width) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "dock field";
   gap: var(--edge);
   height: 100%;
   padding: var(--edge);
 }
-.field { position: relative; min-width: 0; min-height: 0; }
+.visit[data-wide="true"] { --width: clamp(360px, 38vw, 490px); }
+.field { grid-area: field; position: relative; min-width: 0; min-height: 0; }
 .scene { position: absolute; inset: 0; }
 .scene:not(.space) { display: grid; place-items: center; }
 .scene:not(.space)::before {
@@ -43,38 +43,26 @@ main.reception, main.room { min-height: 0; overflow: clip; padding: 0; }
 .scene .portrait { position: absolute; bottom: 0; height: 76%; width: 95%; border-radius: 0; }
 .scene .portrait > circle:first-child { display: none; }
 
-/* 字幕の左側は歩行スティック用に空ける。 */
+/* 返答は操作欄の中に残し、患者の動きと重ねない。 */
 .response {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  left: calc(var(--stick) + var(--edge));
-  width: fit-content;
-  max-width: min(590px, 100% - var(--stick) - var(--edge));
-  margin-inline: auto;
   display: flex;
   align-items: center;
+  flex: none;
   gap: var(--s3);
-  padding: 10px 16px 10px 12px;
-  border: 1px solid #ffffff4a;
-  border-left: 3px solid #92ebd1;
+  padding: var(--s3);
   border-radius: var(--radius);
   color: white;
   background: #18383bf2;
-  box-shadow: var(--float);
   line-height: 1.55;
-  font-size: 16px;
-  pointer-events: none;
 }
-.response .portrait { width: 48px; flex: none; }
+.response .portrait { width: 44px; flex: none; }
 .patient { color: #cce6e2; font-size: var(--small); font-weight: 600; }
-.speech { font-weight: 600; }
 .speech b { display: inline-block; margin-right: var(--s2); color: #92ebd1; font-size: 14px; }
 
-/* 操作欄は見出しを残して項目だけスクロールする。 */
 .dock {
+  grid-area: dock;
   position: relative;
-  align-self: center;
+  align-self: start;
   display: flex;
   flex-direction: column;
   gap: var(--gap);
@@ -82,11 +70,6 @@ main.reception, main.room { min-height: 0; overflow: clip; padding: 0; }
   min-width: 0;
   min-height: 0;
   padding: var(--pad);
-  background: #ffffffef;
-  backdrop-filter: blur(14px);
-  border: 1px solid #ffffffc9;
-  border-radius: var(--panel);
-  box-shadow: var(--float);
 }
 .dock-head { display: flex; align-items: center; gap: var(--s3); flex: none; }
 .dock-head h1 { font-size: 21px; }
@@ -100,6 +83,7 @@ main.reception, main.room { min-height: 0; overflow: clip; padding: 0; }
 }
 .controls > button { flex: none; }
 .controls .options, .controls.intake, .dock .sheet {
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 5px;
@@ -125,155 +109,62 @@ main.reception, main.room { min-height: 0; overflow: clip; padding: 0; }
 .options .done { color: var(--deep); background: #f0faf7; }
 .options span, .options svg { margin-left: auto; display: flex; color: var(--primary); }
 .controls .options button { line-height: 1.45; gap: var(--s2); padding-inline: 10px; }
-.visit:is([data-folded="true"], [data-chart="true"][data-pc="false"]) { grid-template-columns: 100%; grid-template-rows: 100%; }
-.visit:is([data-folded="true"], [data-chart="true"][data-pc="false"]) > * { grid-area: 1 / 1; }
+.fold svg { transform: rotate(180deg); }
+.visit[data-folded="true"] {
+  grid-template-columns: 100%;
+  grid-template-rows: 100%;
+  grid-template-areas: "field";
+}
 [data-folded="true"] .dock {
+  grid-area: field;
   place-self: end;
-  background: transparent;
-  border: none;
   padding: 0;
   border-radius: var(--radius);
 }
 [data-folded="true"] .dock-head > :not(.fold) { display: none; }
 [data-folded="true"] .fold { padding-inline: var(--s4); min-height: 44px; }
-[data-folded="true"] .fold svg { transform: rotate(180deg); }
-[data-chart="true"] .dock {
-  justify-self: center;
-  width: min(990px, 100%);
-  background: #fffffff7;
-  --pad: var(--space);
-}
-.dock-head .modes { margin-left: auto; width: min(350px, 50%); }
-.dock-head .modes + .fold { margin-left: 0; }
+[data-folded="true"] .fold svg { transform: none; }
 
-@media (max-width: 980px), (max-height: 600px) {
-  .visit {
-    --edge: 10px;
-    --gap: 10px;
-    --pad: 12px;
-    --stick: 74px;
-    grid-template-columns: minmax(0, 1fr) min(330px, 40vw);
-  }
+@media (max-width: 980px), (max-height: 650px) {
+  .visit { --gap: 10px; --pad: 12px; --stick: 74px; --width: min(340px, 43vw); }
+  .visit[data-wide="true"] { --width: min(386px, 45vw); }
   .dock-head h1 { font-size: 19px; }
   .dock-head { gap: var(--s2); }
   .controls .options button { font-size: 14px; min-height: 44px; padding-block: 6px; }
   .intake dl { padding: 10px; gap: 6px 10px; }
   .response { padding: 8px 12px; font-size: 14px; line-height: 1.45; gap: 8px; }
-  .response .portrait { width: 38px; }
+  .response .portrait { width: 36px; }
 }
-@media (max-width: 720px) and (orientation: portrait), (max-width: 499px) {
-  .visit {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, max-content);
-    --edge: 8px;
-    --stick: 66px;
-    --gap: 8px;
-    --pad: 10px;
-  }
-  .visit[data-chart="false"][data-folded="false"] .dock {
-    max-height: 44dvh;
-    align-self: end;
-  }
-  .dock .fold { min-height: 36px; }
-  .fold svg { transform: rotate(90deg); }
-  [data-folded="true"] .fold svg { transform: rotate(-90deg); }
-  .response { padding: 8px 10px; }
-  .response .portrait { display: none; }
-}
-@media (max-width: 720px) {
-  .dock-head:has(.modes) { flex-wrap: wrap; }
-  .dock-head .modes { order: 1; width: 100%; }
-  .dock-head .modes + .fold { margin-left: auto; }
-  .modes button { min-height: 36px; padding: 4px; }
-}
-@media (max-height: 500px) {
-  .visit { --edge: 8px; --gap: 6px; --pad: 8px; --stick: 64px; }
-  .dock-head h1 { font-size: 17px; }
-  .dock .fold, .modes button { min-height: 32px; padding: 3px; }
+@media (max-width: 720px), (max-height: 500px) {
+  .visit { --gap: 8px; --pad: 10px; --stick: 64px; }
+  .dock-head h1 { font-size: 18px; }
+  .dock .fold, .modes button { min-height: 36px; padding: 4px; }
   .modes { padding: 3px; }
-  .controls > button { min-height: 38px; padding-block: 4px; }
+  .controls > button { min-height: 40px; padding-block: 5px; }
   .controls .options { gap: 5px; }
   .controls .options button { min-height: 40px; padding: 5px 8px; }
-  .response { padding: 6px 10px; }
+}
+@media (max-width: 720px) and (orientation: portrait), (max-width: 599px) {
+  .visit {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "field" "dock";
+  }
+  [data-folded="false"] .dock { max-height: 49dvh; align-self: end; }
+  .fold svg { transform: rotate(90deg); }
+  [data-folded="true"] .fold svg { transform: rotate(-90deg); }
+}
+@media (max-height: 500px), (max-width: 720px) and (max-height: 690px) {
+  .visit { --pad: 8px; --gap: 6px; }
+  .dock-head h1 { font-size: 17px; }
+  .dock .fold, .modes button { min-height: 32px; padding: 3px; }
   .intake dl { padding: 6px 10px; gap: 2px 8px; }
   .intake h2 { font-size: 16px; }
-  [data-chart="true"] .dock { --pad: 10px; }
-  .dock .sheet > * + * { margin-top: var(--s3); }
+  .response { padding: 6px 10px; }
+  .response .portrait, .modes svg { display: none; }
 }
-@media (min-width: 500px) and (max-width: 720px) and (orientation: landscape) {
-  .visit { grid-template-columns: minmax(0, 1fr) 45vw; }
-  .modes button { gap: 2px; }
-  .modes svg { display: none; }
-  .response .portrait { display: none; }
-}
-
-.visit[hidden] { display: none; }
-.leaving {
-  position: relative;
-  place-self: end center;
-  display: flex;
-  align-items: center;
-  gap: var(--s4);
-  padding: 8px 8px 8px 18px;
-  border-radius: var(--panel);
-  background: #102e32eb;
-  color: white;
-  box-shadow: var(--float);
-}
-.leaving h1 { font-size: 16px; }
-.leaving button { white-space: nowrap; }
-
-/* 会話の選択肢は患者の右下に寄せ、選んだ行は番号とチェックで区別する。 */
-.dock.dialogue {
-  align-self: end;
-  border-radius: var(--radius);
-  background: #18383bee;
-  color: var(--paper);
-  border: 1px solid #ffffff38;
-  --gap: 10px;
-  --pad: 14px;
-}
-.dialogue .dock-head > b { color: #a8ecda; }
-.dialogue .dock-head h1 { font-size: 18px; }
-.dialogue .modes { padding: 0; background: transparent; }
-.dialogue .modes button, .dialogue .fold {
-  background: transparent;
-  border-color: transparent;
-  color: var(--soft);
-  min-height: 34px;
-}
-.dialogue .modes button[aria-pressed="true"] {
-  color: var(--paper);
-  border-radius: 4px;
-  box-shadow: inset 0 -2px #92ebd1;
-  background: #ffffff14;
-}
-.dialogue .options { gap: 4px; }
-.dialogue .options button {
-  background: #ffffff10;
-  border: 1px solid transparent;
-  color: white;
-  font-weight: 600;
-  border-radius: 5px;
-  min-height: 44px;
-  padding-block: 7px;
-}
-.dialogue .options kbd {
-  color: var(--paper);
-  background: transparent;
-  border-color: #ffffff66;
-  border-radius: 4px;
-}
-.dialogue .options .done { background: transparent; color: #cce6e2; }
-.dialogue .options .done svg { color: #92ebd1; }
-.dialogue .controls > button { background: var(--soft); color: var(--deep); border-radius: 5px; }
-.dialogue button:focus-visible { outline-color: #92ebd1; }
-@media (hover: hover) {
-  .dialogue button:enabled:hover { background: #ffffff24; color: white; border-color: #92ebd1; }
-  .dialogue .options button:hover kbd { background: var(--soft); color: var(--deep); }
-}
-@media (max-height: 500px), (max-width: 720px) {
-  .dock.dialogue { --gap: 6px; --pad: 8px; }
-  .dialogue .options button { min-height: 40px; padding-block: 5px; }
-  .dialogue .fold, .dialogue .modes button { min-height: 32px; }
+/* 高さが特に小さい場合は、選択肢をつぶさずタブごとスクロールする。 */
+@media (max-height: 375px), (max-width: 599px) and (max-height: 640px) {
+  #visit-panel { overflow: auto; padding: 5px; margin: -5px; }
+  #visit-panel > * { flex: none; }
 }

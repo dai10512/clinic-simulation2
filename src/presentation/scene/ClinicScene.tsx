@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useState, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera } from 'three'
-import { useGame } from '../../application/gameStore'
+import { useGame, type Phase } from '../../application/gameStore'
 import { MonitorView, type MonitorProps } from './monitorView'
 import { connect } from './input'
 import { Navigation, type Display } from './navigation'
@@ -12,13 +12,15 @@ import { Lighting } from './Lighting'
 import { ViewControls } from './ViewControls'
 import './scene.css'
 
-type StageProps = MonitorProps & { finish?: () => void; nav: Navigation; fail: () => void; reception: boolean; field: RefObject<HTMLDivElement | null> }
+type StageProps = MonitorProps & { finish?: () => void; nav: Navigation; fail: () => void; phase: Phase; field: RefObject<HTMLDivElement | null> }
 
-function Stage({ nav, fail, reception, field, finish, chart, project, onView, openChart }: StageProps) {
+function Stage({ nav, fail, phase, field, finish, chart, project, onView, openChart }: StageProps) {
   const { camera, gl, invalidate, size } = useThree()
   const model = nav.clinic.model
   const [monitor] = useState(() => new MonitorView(model.computer))
-  const bounds = useRef<{ field: DOMRect; area: DOMRect } | null>(null)
+  const refreshShadows = useRef(true)
+  const bounds = useRef<DOMRect | null>(null)
+  const reception = phase === 'reception'
   const small = matchMedia('(pointer: coarse)').matches
   useLayoutEffect(() => {
     nav.setWake(invalidate)
@@ -46,11 +48,17 @@ function Stage({ nav, fail, reception, field, finish, chart, project, onView, op
     invalidate()
   }, [nav, monitor, chart, project, invalidate])
   useLayoutEffect(() => {
-    if (!finish) return
-    nav.visit('医師席')
-    nav.people?.arrival.leave()
+    if (phase === 'decision') {
+      nav.visit('医師席')
+      nav.people?.seatPatient()
+    } else if (phase === 'result') {
+      nav.visit('医師席')
+      if (finish) nav.people?.arrival.leave()
+      else nav.people?.arrival.reset(false)
+    }
+    refreshShadows.current = true
     nav.wake()
-  }, [nav, finish])
+  }, [nav, phase, finish])
   useLayoutEffect(() => connectPlayback(nav, useGame), [nav])
   // 初回案内の裏で呼び出しが終わらないようにする。
   const onboarding = useGame(game => game.phase === 'room' && !game.onboardingSeen)
@@ -58,29 +66,27 @@ function Stage({ nav, fail, reception, field, finish, chart, project, onView, op
   // 全画面に描きながら、操作欄の外に視線の中心を置く。
   useLayoutEffect(() => {
     const area = field.current
-    const visit = area?.closest('.visit')
-    if (!area || !visit) return
+    if (!area) return
     const frameView = () => {
       const rect = area.getBoundingClientRect()
       if (!rect.width || !rect.height) return
-      bounds.current = { field: rect, area: visit.getBoundingClientRect() }
+      bounds.current = rect
       invalidate()
     }
     const observer = new ResizeObserver(frameView)
     observer.observe(area)
-    observer.observe(visit)
     frameView()
     return () => observer.disconnect()
   }, [field, invalidate, size, chart, project, finish])
   // 描画中の例外も外の境界に渡し、問診と診察を続けられるようにする。
   useFrame(({ scene, gl: renderer }, dt) => {
     try {
-      const layout = bounds.current
-      if (camera instanceof PerspectiveCamera && layout && size.width && size.height && !onboarding) {
-        const rect = layout.field
+      const rect = bounds.current
+      if (camera instanceof PerspectiveCamera && rect && size.width && size.height && !onboarding) {
         camera.setViewOffset(rect.width, rect.height, size.left - rect.left, size.top - rect.top, size.width, size.height)
-        if (nav.frame(camera, dt)) renderer.shadowMap.needsUpdate = true
-        if (monitor.frame(camera, size, layout.area, dt, project, nav.reduced.matches || !!finish, onView)) invalidate()
+        if (nav.frame(camera, dt) || refreshShadows.current) renderer.shadowMap.needsUpdate = true
+        refreshShadows.current = false
+        if (monitor.frame(camera, size, rect, dt, project, nav.reduced.matches || !!finish, onView)) invalidate()
       }
       renderer.render(scene, camera)
       nav.aim()
@@ -97,7 +103,7 @@ function Stage({ nav, fail, reception, field, finish, chart, project, onView, op
 
 export default function ClinicScene({ locked, finish, ...monitor }: MonitorProps & { locked: boolean; finish?: () => void }) {
   const field = useRef<HTMLDivElement>(null)
-  const reception = useGame(game => game.phase === 'reception')
+  const phase = useGame(game => game.phase)
   const [failed, setFailed] = useState(false)
   const fail = useCallback(() => setFailed(true), [])
   const [display, update] = useState<Display>()
@@ -120,7 +126,7 @@ export default function ClinicScene({ locked, finish, ...monitor }: MonitorProps
         gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.03 }}
         dpr={[1, matchMedia('(pointer: coarse)').matches ? 1 : 1.6]}
         camera={{ near: .035, far: 160, fov: 63 }}>
-        <Stage {...monitor} finish={finish} nav={nav} fail={fail} reception={reception} field={field} />
+        <Stage {...monitor} finish={finish} nav={nav} fail={fail} phase={phase} field={field} />
       </Canvas>
     </div>
     {!locked && display && <ViewControls nav={nav} display={display} />}
