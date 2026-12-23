@@ -53,9 +53,6 @@
 }
 [data-exam="true"] .space { top: var(--toolbar); }
 [data-exam="true"] .view-switch { top: calc(-1 * var(--toolbar)); }
-@media (max-height: 500px) {
-  [data-exam="true"] .field { --toolbar: 44px; }
-}
 
 .reticle, .use-hint {
   position: absolute;
@@ -111,4 +108,26 @@
 @media (max-width: 440px) {
   .view-switch { gap: 2px; }
   .view-switch button { padding-inline: 5px; gap: 2px; }
+}
+
+/* 最初の描画まで、透明なキャンバスの下に案内を出す。 */
+.scene-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--deep);
+  background: var(--soft);
+  border-radius: var(--panel);
+}
+@media (width < 900px), (height < 600px), (pointer: coarse) {
+  .visit .field { --toolbar: 56px; }
+  .space:not([inert]) { top: var(--toolbar); }
+  .space .view-switch { top: calc(-1 * var(--toolbar)); }
+  .view-switch button { padding-inline: 5px; }
+  .view-switch { gap: 3px; }
+}
+@media (max-width: 720px) {
+  .view-switch button { font-size: 13px; padding-inline: 3px; }
+  .view-switch svg { display: none; }
 }

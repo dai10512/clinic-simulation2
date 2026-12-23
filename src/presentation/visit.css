@@ -90,6 +90,8 @@ main:not(.title) { min-height: 0; overflow: clip; padding: 0; }
   margin: -5px;
   scroll-padding: 5px;
 }
+.intake-details { display: contents; }
+.modes span { display: none; }
 .intake dl {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -134,37 +136,4 @@ main:not(.title) { min-height: 0; overflow: clip; padding: 0; }
   .intake dl { padding: 10px; gap: 6px 10px; }
   .response { padding: 8px 12px; font-size: 14px; line-height: 1.45; gap: 8px; }
   .response .portrait { width: 36px; }
-}
-@media (max-width: 720px), (max-height: 500px) {
-  .visit { --gap: 8px; --pad: 10px; --stick: 64px; }
-  .dock-head h1 { font-size: 18px; }
-  .dock .fold, .modes button { min-height: 36px; padding: 4px; }
-  .modes { padding: 3px; }
-  .controls > button { min-height: 40px; padding-block: 5px; }
-  .controls .options { gap: 5px; }
-  .controls .options button { min-height: 40px; padding: 5px 8px; }
-}
-@media (max-width: 720px) and (orientation: portrait), (max-width: 599px) {
-  .visit {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas: "field" "dock";
-  }
-  [data-folded="false"] .dock { max-height: 49dvh; align-self: end; }
-  .fold svg { transform: rotate(90deg); }
-  [data-folded="true"] .fold svg { transform: rotate(-90deg); }
-}
-@media (max-height: 500px), (max-width: 720px) and (max-height: 690px) {
-  .visit { --pad: 8px; --gap: 6px; }
-  .dock-head h1 { font-size: 17px; }
-  .dock .fold, .modes button { min-height: 32px; padding: 3px; }
-  .intake dl { padding: 6px 10px; gap: 2px 8px; }
-  .intake h2 { font-size: 16px; }
-  .response { padding: 6px 10px; }
-  .response .portrait, .modes svg { display: none; }
-}
-/* 高さが特に小さい場合は、選択肢をつぶさずタブごとスクロールする。 */
-@media (max-height: 375px), (max-width: 599px) and (max-height: 640px) {
-  #visit-panel { overflow: auto; padding: 5px; margin: -5px; }
-  #visit-panel > * { flex: none; }
 }

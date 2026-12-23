@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState, useRef, type RefObject } from 'react'
+import { useCallback, useLayoutEffect, useState, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera } from 'three'
 import { useGame, type Phase } from '../../application/gameStore'
@@ -12,17 +12,17 @@ import { Lighting } from './Lighting'
 import { ViewControls } from './ViewControls'
 import './scene.css'
 
-type StageProps = MonitorProps & { finish?: () => void; nav: Navigation; fail: () => void; phase: Phase; field: RefObject<HTMLDivElement | null> }
+type StageProps = MonitorProps & { finish?: () => void; nav: Navigation; fail: () => void; phase: Phase; rect: DOMRect }
 
-function Stage({ nav, fail, phase, field, finish, chart, project, onView, openChart }: StageProps) {
+function Stage({ nav, fail, phase, rect, finish, chart, project, onView, openChart }: StageProps) {
   const { camera, gl, invalidate, size } = useThree()
   const model = nav.clinic.model
   const [monitor] = useState(() => new MonitorView(model.computer))
   const previousMap = useRef(false)
   const refreshShadows = useRef(true)
-  const bounds = useRef<DOMRect | null>(null)
+  const compact = size.width < 900 || size.height < 600
   const reception = phase === 'reception'
-  const small = matchMedia('(pointer: coarse)').matches
+  const small = compact || matchMedia('(pointer: coarse)').matches
   useLayoutEffect(() => {
     nav.setWake(invalidate)
     const disconnect = connect(nav, gl.domElement, camera, fail, openChart)
@@ -39,6 +39,9 @@ function Stage({ nav, fail, phase, field, finish, chart, project, onView, openCh
       model.dispose()
     }
   }, [nav, model, camera, gl, invalidate, fail, openChart])
+  useLayoutEffect(() => {
+    nav.setCompact(compact, reception)
+  }, [nav, compact, reception])
   useLayoutEffect(() => {
     nav.start(reception, useGame.getState().mode === 'chart')
   }, [nav, reception])
@@ -65,26 +68,16 @@ function Stage({ nav, fail, phase, field, finish, chart, project, onView, openCh
   // 初回案内の裏で呼び出しが終わらないようにする。
   const onboarding = useGame(game => game.phase === 'room' && !game.onboardingSeen)
   useLayoutEffect(() => { if (!onboarding) invalidate() }, [onboarding, invalidate])
-  // 全画面に描きながら、操作欄の外に視線の中心を置く。
+  // 静止した受付でも、初期化・回転後の寸法で必ず描き直す。
   useLayoutEffect(() => {
-    const area = field.current
-    if (!area) return
-    const frameView = () => {
-      const rect = area.getBoundingClientRect()
-      if (!rect.width || !rect.height) return
-      bounds.current = rect
-      invalidate()
-    }
-    const observer = new ResizeObserver(frameView)
-    observer.observe(area)
-    frameView()
-    return () => observer.disconnect()
-  }, [field, invalidate, size, chart, project, finish])
+    invalidate()
+    const id = requestAnimationFrame(() => invalidate())
+    return () => cancelAnimationFrame(id)
+  }, [invalidate, rect, size])
   // 描画中の例外も外の境界に渡し、問診と診察を続けられるようにする。
   useFrame(({ scene, gl: renderer }, dt) => {
     try {
-      const rect = bounds.current
-      if (camera instanceof PerspectiveCamera && rect && size.width && size.height && !onboarding) {
+      if (camera instanceof PerspectiveCamera && size.width && size.height && (!onboarding || refreshShadows.current)) {
         // 屋根を外す切り替えでは、カメラを天井に通さず表示を徐々に戻す。
         if (previousMap.current !== nav.overhead) {
           previousMap.current = nav.overhead
@@ -93,7 +86,7 @@ function Stage({ nav, fail, phase, field, finish, chart, project, onView, openCh
             { duration: 260, easing: 'ease-out' })
         }
         camera.setViewOffset(rect.width, rect.height, size.left - rect.left, size.top - rect.top, size.width, size.height)
-        if (nav.frame(camera, dt) || refreshShadows.current) renderer.shadowMap.needsUpdate = true
+        if (nav.frame(camera, onboarding ? 0 : dt) || refreshShadows.current) renderer.shadowMap.needsUpdate = true
         refreshShadows.current = false
         if (monitor.frame(camera, size, rect, dt, project, nav.reduced.matches || !!finish, onView)) invalidate()
       }
@@ -113,6 +106,25 @@ function Stage({ nav, fail, phase, field, finish, chart, project, onView, openCh
 export default function ClinicScene({ locked, finish, ...monitor }: MonitorProps & { locked: boolean; finish?: () => void }) {
   const field = useRef<HTMLDivElement>(null)
   const phase = useGame(game => game.phase)
+  const [rect, setRect] = useState<DOMRect>()
+  // 親のレイアウト確定後に Canvas を載せる。別の React ルートから親の ref を読まない。
+  useLayoutEffect(() => {
+    const area = field.current!
+    const measure = () => {
+      const next = area.getBoundingClientRect()
+      if (!next.width || !next.height) return
+      setRect(old => old && old.width === next.width && old.height === next.height &&
+        old.left === next.left && old.top === next.top ? old : next)
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(area)
+    window.addEventListener('resize', measure)
+    measure()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
   const [failed, setFailed] = useState(false)
   const fail = useCallback(() => setFailed(true), [])
   const [display, update] = useState<Display>()
@@ -130,13 +142,14 @@ export default function ClinicScene({ locked, finish, ...monitor }: MonitorProps
   }, [nav, locked])
   if (failed) throw new Error('3D の描画に失敗しました')
   return <div ref={field} inert={locked} className="scene space" role="group" aria-label="クリニックの3D表示">
+    <span className="scene-loading" aria-hidden="true">読み込み中…</span>
     <div className="viewport">
-      <Canvas frameloop="demand" shadows={{ autoUpdate: false, type: PCFShadowMap }}
+      {rect && <Canvas frameloop="demand" shadows={{ autoUpdate: false, type: PCFShadowMap }}
         gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.03 }}
         dpr={[1, matchMedia('(pointer: coarse)').matches ? 1 : 1.6]}
         camera={{ near: .035, far: 160, fov: 63 }}>
-        <Stage {...monitor} finish={finish} nav={nav} fail={fail} phase={phase} field={field} />
-      </Canvas>
+        <Stage {...monitor} finish={finish} nav={nav} fail={fail} phase={phase} rect={rect} />
+      </Canvas>}
     </div>
     {!locked && display && <ViewControls nav={nav} display={display} />}
   </div>

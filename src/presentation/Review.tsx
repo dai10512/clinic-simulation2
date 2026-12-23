@@ -42,13 +42,15 @@ function Options({ title, hint, choices, keys, selected, select }: OptionsProps)
 export function Decision({ data }: CaseProps) {
   const game = useGame()
   return <article className="sheet decision-sheet" tabIndex={0}>
-    <b className="sheet-label">{data.patient.name}</b>
-    <Summary data={data} />
-    <div className="pair choices">
-      <Options title="① 考えられること（A）" hint="集めた情報から、いちばんありそうなものを1つ選びます。"
-        choices={data.assessment} selected={game.assessmentId} select={game.setAssessment}/>
-      <Options title="② 次にすること（P）" hint="この患者さんへの、これからの進め方を1つ選びます。"
-        choices={data.decision} selected={game.decisionId} select={game.setDecision} keys={planKeys}/>
+    <div className="sheet-body">
+      <b className="sheet-label">{data.patient.name}</b>
+      <Summary data={data} />
+      <div className="pair choices">
+        <Options title="① 考えられること（A）" hint="集めた情報から、いちばんありそうなものを1つ選びます。"
+          choices={data.assessment} selected={game.assessmentId} select={game.setAssessment}/>
+        <Options title="② 次にすること（P）" hint="この患者さんへの、これからの進め方を1つ選びます。"
+          choices={data.decision} selected={game.decisionId} select={game.setDecision} keys={planKeys}/>
+      </div>
     </div>
     <div className="actions">
       <button onClick={game.backToRoom}><Icon name="back" size={17}/>カルテに戻る</button>
@@ -101,25 +103,27 @@ export function Result({ data, previous }: CaseProps & { previous?: number }) {
   ] as const
 
   return <article className="sheet result-sheet" tabIndex={0}>
-    <b className="sheet-label">{data.title}</b>
-    <div className="score">
-      <p><strong>{result.score} / {result.maxScore}</strong> 点（仮の点数）</p>
-      <b><Icon name="cup"/>{previous === undefined || result.score > previous
-        ? '最高点を更新しました' : `最高点の更新なし（最高 ${previous} 点）`}</b>
-      {data.reviewedBy === null && <p>医師の監修前の内容です</p>}
-    </div>
-    <div className="pair">
-      <Missed title="聞き逃した質問" items={result.missedHistory}/>
-      <Missed title="やらなかった診察" items={result.missedExams}/>
-    </div>
-    <h2>カルテ（SOAP）</h2>
-    <dl>{groups.map(([title, ids]) => <div className="record" key={title}>
-      <dt>{title}</dt>
-      <dd>{ids.length ? <ul>{ids.map(id => <li key={id}>{memo(data, id)}</li>)}</ul> : 'なし'}</dd>
-    </div>)}</dl>
-    <div className="pair answers">
-      <Answer title="考えられること（A）" choices={data.assessment} selected={game.assessmentId} correct={result.assessmentCorrect}/>
-      <Answer title="次にすること（P）" choices={data.decision} selected={game.decisionId} correct={result.decisionCorrect}/>
+    <div className="sheet-body">
+      <b className="sheet-label">{data.title}</b>
+      <div className="score">
+        <p><strong>{result.score} / {result.maxScore}</strong> 点（仮の点数）</p>
+        <b><Icon name="cup"/>{previous === undefined || result.score > previous
+          ? '最高点を更新しました' : `最高点の更新なし（最高 ${previous} 点）`}</b>
+        {data.reviewedBy === null && <p>医師の監修前の内容です</p>}
+      </div>
+      <div className="pair">
+        <Missed title="聞き逃した質問" items={result.missedHistory}/>
+        <Missed title="やらなかった診察" items={result.missedExams}/>
+      </div>
+      <h2>カルテ（SOAP）</h2>
+      <dl>{groups.map(([title, ids]) => <div className="record" key={title}>
+        <dt>{title}</dt>
+        <dd>{ids.length ? <ul>{ids.map(id => <li key={id}>{memo(data, id)}</li>)}</ul> : 'なし'}</dd>
+      </div>)}</dl>
+      <div className="pair answers">
+        <Answer title="考えられること（A）" choices={data.assessment} selected={game.assessmentId} correct={result.assessmentCorrect}/>
+        <Answer title="次にすること（P）" choices={data.decision} selected={game.decisionId} correct={result.decisionCorrect}/>
+      </div>
     </div>
     <div className="actions">
       <button onClick={game.backToTitle}>タイトルへ</button>

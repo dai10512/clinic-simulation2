@@ -58,38 +58,40 @@ export function Chart({ data }: CaseProps) {
   }
 
   return <article className="sheet chart-sheet">
-    <div className="row tally">
-      <b aria-live="polite">振り分け済み {sorted} / 全部 {ids.length}</b>
-      <progress aria-hidden="true" value={sorted} max={ids.length || 1} />
-      <button className="quiet" disabled={!game.lastPlacement} onClick={game.undoPlacement}><Icon name="undo" size={17}/>1手戻す</button>
-    </div>
-    <div className="pair chart">
-      <section className="notes" {...target('list')}>
-        <h2>集めたメモ</h2>
-        {ids.length === 0 ? <p>まだメモがありません。「問診」と「診察」で、先に情報を集めましょう。</p>
-          : <p>S・O を選ぶか、欄にドラッグします。もう一度押すと外せます。</p>}
-        {ids.map(id => <div key={id} className="note" {...draggable(id)}>
-          <Icon name="grip" size={16}/>
-          <span>{id === next && <b className="tag">次</b>}{memo(data, id)}</span>
-          {sectionKeys.map(key => <button key={key} aria-label={`${memo(data, id)} を ${key} に振り分ける`}
-            aria-pressed={(key === 'S' ? soapS : soapO).includes(id)}
-            onClick={() => toggleSoap(key, id)}>{key}</button>)}
-        </div>)}
-      </section>
-      <div className="bins" ref={bins}>
-        {sectionKeys.map(key => {
-          const placed = key === 'S' ? soapS : soapO
-          return <section key={key} {...target(key)}>
-            <h2><b className="letter">{key}</b>{sections[key]}</h2>
-            {!placed.length && <p>ここにメモを入れます</p>}
-            {placed.map(id => <div key={flash?.id === id ? id + ':' + flash.n : id}
-              className={flash?.id === id && flash.section === key ? 'placed flash' : 'placed'} {...draggable(id)}>
-              {memo(data, id)}
-              <button className="quiet" aria-label={`${memo(data, id)} を外す`} onClick={() => placeSoap(null, id)}><Icon name="close" size={16}/></button>
-            </div>)}
-          </section>
-        })}
-        <p>A・P は次の「判断」で選びます。</p>
+    <div className="sheet-body">
+      <div className="row tally">
+        <b aria-live="polite">振り分け済み {sorted} / 全部 {ids.length}</b>
+        <progress aria-hidden="true" value={sorted} max={ids.length || 1} />
+        <button className="quiet" disabled={!game.lastPlacement} onClick={game.undoPlacement}><Icon name="undo" size={17}/>1手戻す</button>
+      </div>
+      <div className="pair chart">
+        <section className="notes" {...target('list')}>
+          <h2>集めたメモ</h2>
+          {ids.length === 0 ? <p>まだメモがありません。「問診」と「診察」で、先に情報を集めましょう。</p>
+            : <p>S・O を選ぶか、欄にドラッグします。もう一度押すと外せます。</p>}
+          {ids.map(id => <div key={id} className="note" {...draggable(id)}>
+            <Icon name="grip" size={16}/>
+            <span>{id === next && <b className="tag">次</b>}{memo(data, id)}</span>
+            {sectionKeys.map(key => <button key={key} aria-label={`${memo(data, id)} を ${key} に振り分ける`}
+              aria-pressed={(key === 'S' ? soapS : soapO).includes(id)}
+              onClick={() => toggleSoap(key, id)}>{key}</button>)}
+          </div>)}
+        </section>
+        <div className="bins" ref={bins}>
+          {sectionKeys.map(key => {
+            const placed = key === 'S' ? soapS : soapO
+            return <section key={key} {...target(key)}>
+              <h2><b className="letter">{key}</b>{sections[key]}</h2>
+              {!placed.length && <p>ここにメモを入れます</p>}
+              {placed.map(id => <div key={flash?.id === id ? id + ':' + flash.n : id}
+                className={flash?.id === id && flash.section === key ? 'placed flash' : 'placed'} {...draggable(id)}>
+                {memo(data, id)}
+                <button className="quiet" aria-label={`${memo(data, id)} を外す`} onClick={() => placeSoap(null, id)}><Icon name="close" size={16}/></button>
+              </div>)}
+            </section>
+          })}
+          <p>A・P は次の「判断」で選びます。</p>
+        </div>
       </div>
     </div>
     <div className="actions">

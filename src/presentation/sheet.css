@@ -1,5 +1,6 @@
+.sheet-body { display: contents; }
 .sheet:focus-visible { outline: 2px solid var(--focus); border-radius: var(--radius); }
-.sheet > * + :not(dialog) { margin-top: var(--s4); }
+.sheet-body > * + *, .sheet > .actions { margin-top: var(--s4); }
 .sheet h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: 16px; }
 .sheet-label { display: block; font-size: 14px; color: var(--primary); }
 .sheet-label + * { margin-top: var(--s2); }
@@ -44,7 +45,7 @@
 /* 長いメモの一覧からも、同じ操作欄の中で S・O に直接ドラッグできる。 */
 @media (min-width: 721px) and (min-height: 680px) {
   .chart-sheet, .chart-sheet .chart { display: flex; flex-direction: column; min-height: 0; }
-  .chart-sheet > .tally, .chart-sheet > .actions { flex: none; }
+  .chart-sheet .tally, .chart-sheet > .actions { flex: none; }
   .chart-sheet .chart { gap: var(--s3); min-height: calc(19dvh + 160px); }
   .chart-sheet .notes { min-height: 0; }
   .chart-sheet .notes, .chart-sheet .bins section {
@@ -73,7 +74,7 @@
 .answers .wrong { color: #9e411a; background: #fff0e5; }
 .answers section, .choices section + section { padding-top: var(--s4); border-top: 1px solid var(--line); }
 @media (max-width: 720px), (max-height: 500px) {
-  .sheet > * + :not(dialog) { margin-top: var(--s3); }
+  .sheet-body > * + *, .sheet > .actions { margin-top: var(--s3); }
   dialog .actions button { flex: auto; padding-inline: var(--s2); min-width: 0; gap: 4px; }
   .note > svg { display: none; }
 }

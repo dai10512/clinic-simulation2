@@ -29,8 +29,16 @@ export class ViewCamera {
     const arrival = people?.arrival
     const follow = arrival && (arrival.exiting || (following && arrival.entering))
     const focus = people?.exam.focusing && arrival?.seated && !arrival.exiting
-    const span = shoulder ? MathUtils.lerp(.765, .88, up) : sitting ? 1.36 : 1.07
-    let fov = MathUtils.clamp(2 * Math.atan(span / camera.aspect) * 180 / Math.PI, shoulder ? 48 : 57, 88)
+    const compact = nav.compact && shoulder
+    if (compact) {
+      // 足元を白衣の右に出す。立ち上がるにつれて歩行の向きに戻す。
+      yaw += .32 * (1 - up)
+      pitch -= .16 * (1 - up)
+    }
+    // 横長では足元まで、縦長では左右の肩まで入る画角を保つ。
+    const span = compact ? .68 : shoulder ? MathUtils.lerp(.765, .88, up) : sitting ? 1.36 : 1.07
+    const angle = 2 * Math.atan(span / camera.aspect) * 180 / Math.PI
+    let fov = compact ? MathUtils.clamp(angle, 58, 110) : MathUtils.clamp(angle, shoulder ? 48 : 57, 88)
     let shot: string = view
     if (overhead) {
       shot = '全体'

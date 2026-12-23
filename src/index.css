@@ -3,6 +3,7 @@
 @import './presentation/visit.css';
 @import './presentation/sheet.css';
 @import './presentation/terminal.css';
+@import './presentation/mobile.css';
 
 :root {
   --font: "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", Meiryo, system-ui, sans-serif;
@@ -173,4 +174,29 @@ dialog > button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* 3D の背景は端まで、文字と操作は安全な領域の内側に置く。 */
+#root {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.touch-guide { display: none; }
+.key-guide p + p, .touch-guide p + p { margin-top: var(--s4); }
+@media (pointer: coarse) {
+  #root kbd, .key-guide { display: none; }
+  .touch-guide { display: block; }
+}
+@media (pointer: coarse), (width < 900px), (height < 600px) {
+  #root button { min-width: 44px; min-height: 44px; }
+  dialog {
+    --safe-y: max(env(safe-area-inset-top), env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 156px - 2 * var(--safe-y));
+    overscroll-behavior: contain;
+  }
+}
+@media (max-height: 500px) {
+  dialog { max-height: calc(100dvh - 108px - 2 * var(--safe-y)); }
+  dialog > * + *, .touch-guide p + p { margin-top: var(--s2); }
+  dialog { line-height: 1.45; }
 }

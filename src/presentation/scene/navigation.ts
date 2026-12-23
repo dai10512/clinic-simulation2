@@ -36,6 +36,7 @@ export class Navigation {
   reduced = matchMedia('(prefers-reduced-motion: reduce)')
   locked = false
   private camera = new ViewCamera()
+  compact = false
   chart = false
   view: PlayerView = '肩ごし'
   overhead = false
@@ -81,6 +82,12 @@ export class Navigation {
     if (target === this.target) return
     this.target = target
     this.notify()
+  }
+
+  setCompact(compact: boolean, reception: boolean) {
+    if (this.compact === compact) return
+    this.compact = compact
+    if (reception) this.visit('受付')
   }
 
   setChart(chart: boolean) { this.chart = chart }
@@ -135,7 +142,8 @@ export class Navigation {
       this.map = { x: -.1, z: .53, angle: -.13, tilt: 1.19, zoom: 1 }
     } else {
       this.overhead = false
-      const [x, z, yaw, pitch] = views[view]
+      // 狭い画面ではカウンター側からベンチの患者を見る。
+      const [x, z, yaw, pitch] = this.compact && view === '受付' ? [-4.9, -.35, 2.64, -.44] : views[view]
       this.x = x
       this.z = z
       this.yaw = yaw
