@@ -58,7 +58,7 @@ function colors(look: Appearance): Record<string, string> {
     pants: staff ? '#314558' : older ? '#5c5149' : '#384e64', belt: staff ? ink : '#3a3330',
     shoe: staff ? '#eff4ee' : '#493d3c', sole: staff ? '#829397' : '#d8bc99',
     hair, hairlight: '#cfcecb', collar: staff === '医師' ? teal : staff ? ink : '#f1efeb',
-    coat: white, lapel: '#e7edf0', tag: white, tagband: teal, button: '#eadac8', frame: ink,
+    coat: white, lapel: '#e7edf0', pocket: '#eef2f3', tag: white, tagband: teal, button: '#eadac8', frame: ink,
   }
 }
 

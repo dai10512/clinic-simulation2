@@ -28,19 +28,19 @@ export function Lighting({ model, small }: { model: Model; small: boolean }) {
   return <>
     <color attach="background" args={[outdoor.sky]} />
     <fog attach="fog" args={[outdoor.haze, 27, 75]} />
-    <hemisphereLight args={['#f8fbff', '#e1d8ce', small ? 1.57 : 1.34]} />
+    <hemisphereLight args={['#fbf9f4', '#e8d6c2', small ? 1.57 : 1.34]} />
     {/* 窓からの散乱光で顔の正面を補い、直射光だけに影を付ける。 */}
     <directionalLight position={[4, 5, -6]} intensity={.62} color="#eef5ff" />
-    <directionalLight castShadow position={[-9, 12, -14]} intensity={2.85} color="#fff6e8"
+    <directionalLight castShadow position={[-9, 12, -14]} intensity={2.85} color="#fff1dc"
       shadow-mapSize-width={size} shadow-mapSize-height={size}
       shadow-camera-left={-19} shadow-camera-right={19} shadow-camera-top={17} shadow-camera-bottom={-17}
       shadow-camera-near={.5} shadow-camera-far={52}
       shadow-normalBias={.017} shadow-bias={-.00012} shadow-radius={small ? 2.4 : 4} />
     {/* 天井面の少し上から広く照らし、器具の周りの白飛びを防ぐ。 */}
     {!small && <>
-      <pointLight position={[-6.3, 3.15, -.4]} intensity={4.8} distance={5.7} decay={1.4} color="#fff9f2" />
-      <pointLight position={[-.45, 3.15, -3]} intensity={4.2} distance={5.1} decay={1.4} color="#fffaf5" />
-      <pointLight position={[4.25, 3.15, 2.05]} intensity={3.7} distance={4.9} decay={1.4} color="#fffaf5" />
+      <pointLight position={[-6.3, 3.15, -.4]} intensity={4.8} distance={5.7} decay={1.4} color="#fff4e6" />
+      <pointLight position={[-.45, 3.15, -3]} intensity={4.2} distance={5.1} decay={1.4} color="#fff5ea" />
+      <pointLight position={[4.25, 3.15, 2.05]} intensity={3.7} distance={4.9} decay={1.4} color="#fff5ea" />
     </>}
   </>
 }

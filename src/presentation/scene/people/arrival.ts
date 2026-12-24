@@ -174,7 +174,7 @@ export class Arrival {
     const shuffle = this.timing === this.shuffling
     this.patient.pose(sit, time < rise ? .542 : .5, this.exiting ? length - distance : distance, walk,
       shuffle, shuffle ? walk : 0, bend * .305, shuffle ? .52 : 1)
-    this.luggage.move(sit, progress, this.exiting, bend)
+    this.luggage.move(sit, progress, this.exiting, bend, time < rise && !this.exiting ? MathUtils.smoothstep(time, callTime, rise) : 1)
     return true
   }
 }

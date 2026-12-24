@@ -100,9 +100,10 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
     knee.rotation.x = bend
     foot.rotation.x = -bend - hip.rotation.x
     const swingArm = shuffle ? (s < 0 ? .12 : .48) : 1.4
-    shoulder.rotation.set(.09 - .34 * sit + swingArm * reach * walk, -s * .31 * sit, s * .095, 'ZXY')
+    // 座ると上腕を体に沿わせ、前腕を内へ向けて手を太ももの上に置く。
+    shoulder.rotation.set(.09 - .36 * sit + swingArm * reach * walk, -s * .4 * sit, s * (.095 - .055 * sit), 'ZXY')
     elbow.rotation.set(-.24 - .905 * sit, 0, 0)
-    hand.rotation.set(.15 - .24 * sit, 0, 0)
+    hand.rotation.set(.15 - .3 * sit, 0, -s * .12 * sit)
   }
 
   // 毎回、座った基本姿勢から各関節の角度を決める。
