@@ -1,6 +1,7 @@
 /* 置き場所は2つ：作業の欄（.column）と 3D（.field）。欄の中は上から
    院名 → 段階 → 次にすること → タブ → 中身（ここだけスクロール）→ 主ボタン → 注意書き。 */
 #root {
+  --rim: 1px solid #ffffffd9;
   --edge: clamp(12px, 1.4vw, 22px);
   --float: 0 10px 34px #102e3226, 0 2px 6px #102e3212;
   --glass: #f9fdfcf2;
@@ -16,7 +17,7 @@
   min-width: 0;
   min-height: 0;
   background: var(--glass);
-  border: 1px solid #ffffffd9;
+  border: var(--rim);
   border-radius: var(--panel);
   box-shadow: var(--float);
   overflow: hidden;
@@ -27,16 +28,16 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 50px;
-  padding: 6px 8px 0 16px;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 8px 0 16px;
   background: transparent;
   border-bottom: none;
 }
 .visit .brand {
   min-width: 0;
-  gap: 5px;
-  font-size: 13.5px;
+  gap: 4px;
+  font-size: 14px;
   letter-spacing: 0;
   white-space: nowrap;
 }
@@ -57,7 +58,7 @@
   row-gap: 4px;
 }
 .dock-head .steps { grid-area: steps; }
-.dock-head h1 { grid-area: title; min-width: 0; font-size: 20px; letter-spacing: .02em; }
+.dock-head h1 { grid-area: title; min-width: 0; font-size: var(--heading); letter-spacing: .02em; }
 .dock-head .fold { grid-area: fold; }
 .dock-head .hud-guide { grid-area: guide; }
 .dock-head .patient { grid-area: patient; }
@@ -66,8 +67,8 @@
 .steps {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--primary);
   color: white;
@@ -84,7 +85,7 @@
 .hud-guide {
   display: flex;
   align-items: start;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   min-height: calc(2lh + 9px);
   padding-bottom: 8px;
@@ -112,8 +113,8 @@
   .visit .brand { font-size: 13px; }
   .visit .masthead { min-height: 44px; padding: 3px 4px 3px 10px; }
   .dock-head { row-gap: 4px; column-gap: var(--s2); }
-  .dock-head h1 { font-size: 18px; }
-  .hud-guide { font-size: 13px; }
+  .dock-head h1 { font-size: 16px; }
+
   .disclaimer { padding-top: 0; font-size: 11px; }
 }
 @media (max-width: 1130px) {

@@ -83,7 +83,7 @@ export function Visit({ previous, leaving, finish, help }: VisitProps) {
   }, [])
   const title = !data ? '受付' : room ? { interview: '問診', exam: '診察', chart: 'カルテ（SOAP）' }[mode]
     : phase === 'decision' ? '判断' : leaving ? '患者さんが退室しています' : '答え合わせ'
-  const wide = chart || phase === 'decision' || phase === 'result'
+  const tall = chart || phase === 'decision' || phase === 'result'
 
   // たたんだまま数字キーで選んだときも、返答・所見を読めるようにする。
   useLayoutEffect(() => useGame.subscribe((state, before) => {
@@ -98,8 +98,8 @@ export function Visit({ previous, leaving, finish, help }: VisitProps) {
   }, [folded, title])
 
   // 置き場所は「作業の欄（column）」と「3D（field）」の2つ。3D の道具の列は field の中にある。
-  return <div className="visit" data-folded={folded} data-moving={moving} data-wide={wide}
-    data-sheet={leaving ? 'low' : wide ? 'tall' : 'mid'}>
+  return <div className="visit" data-folded={folded} data-moving={moving}
+    data-sheet={leaving ? 'low' : tall ? 'tall' : 'mid'}>
     <div className="column">
       <Masthead help={help} />
       <section className="dock" aria-label="操作欄">
