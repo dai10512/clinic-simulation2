@@ -45,8 +45,11 @@ function parts({ woman, older, staff }: Appearance) {
   if (staff === '医師') list.push('coat', 'tag_coat')
   else if (staff) list.push('tag')
   else list.push('buttons')
-  if (older) list.push('glasses', 'hair_older', 'hair_grey')
-  else list.push(woman ? staff ? 'hair_bun' : 'hair_long' : 'hair_short')
+  // 頭：高齢は目のくぼみ・しわのある頭、女性はあごの細い頭。名前は骨の head と重ならないようにする。
+  list.push(older ? 'head_older' : woman ? 'head_woman' : 'head_man')
+  if (older) list.push('glasses')
+  if (woman) list.push(staff ? 'hair_bun' : 'hair_long')
+  else list.push(older ? 'hair_older' : 'hair_short')
   return new Set(list)
 }
 
@@ -65,11 +68,13 @@ function colors(look: Appearance): Record<string, string> {
 const dressed = new WeakSet<Object3D>()
 const materials = new Map<string, MeshStandardMaterial>()
 // 白衣は前が開いていて内側も見えるので、両面を描く。ほかは外側だけ。
-function material(color: string, glossy: boolean, open: boolean) {
-  const key = color + glossy + open
+// 頭は頂点の色（唇・頬・しわの濃さ）を肌の色に掛ける。
+function material(color: string, glossy: boolean, open: boolean, tinted: boolean) {
+  const key = color + glossy + open + tinted
   let found = materials.get(key)
   if (!found) materials.set(key, found = new MeshStandardMaterial({
-    color, roughness: glossy ? .55 : .79, side: open ? DoubleSide : FrontSide, shadowSide: BackSide,
+    color, roughness: glossy ? .55 : tinted ? .7 : .79, side: open ? DoubleSide : FrontSide, shadowSide: BackSide,
+    vertexColors: tinted,
   }))
   return found
 }
@@ -105,7 +110,9 @@ export function wear(root: Object3D, look: Appearance, templates: Template[]) {
     if (!wanted.has(part)) continue
     const skeleton = new Skeleton(mesh.skeleton.bones.map(b => bones.get(b.name)!))
     const name = (mesh.material as { name: string }).name
-    const clothed = new SkinnedMesh(mesh.geometry, material(paint[name] ?? white, name.startsWith('hair'), name === 'coat' || name === 'lapel'))
+    const tinted = mesh.geometry.hasAttribute('color')
+    const clothed = new SkinnedMesh(mesh.geometry,
+      material(paint[name] ?? white, name.startsWith('hair'), name === 'coat' || name === 'lapel', tinted))
     clothed.castShadow = true
     clothed.receiveShadow = true
     clothed.frustumCulled = false

@@ -1,7 +1,7 @@
 import { people } from '../palette.ts'
 import { Group } from 'three'
 import type { Animation } from '../../../domain/case.ts'
-import { ink, type Model, white } from '../model.ts'
+import { type Model, white } from '../model.ts'
 
 export type Appearance = {
   woman: boolean
@@ -12,42 +12,32 @@ export type Appearance = {
 }
 
 export const { skin } = people
-const { blush, lip } = people
-const iris = '#5a3d2c'
-const lid = '#d9a690'
+const iris = '#4a3428'
+const line = '#2e2322'
+const lid = '#c99886'
+const mouthLine = '#7a4a44'
 
-// 顔の正面は +z。本人の右は -x。
-export function face(m: Model, head: Group, { hair, woman, older, staff }: Appearance) {
+// 顔の面・鼻・耳・髪は Blender の頭（scripts/blender/head.py）。ここでは動かす部品（目・眉・口）だけを、
+// その面の上に乗せる。頭の関節（目の高さ）が原点で、正面は +z、本人の右は -x。
+// 面の奥行きは頭の種類で少し違う（女性は顔が小さく、高齢は目がくぼむ）。値は head.py の面を測ったもの。
+const depth = {
+  man: { eye: .068, brow: .0812, mouth: .096, corner: .0875, fore: .0707 },
+  woman: { eye: .0662, brow: .0757, mouth: .0943, corner: .0851, fore: .0683 },
+  older: { eye: .0663, brow: .0794, mouth: .0945, corner: .0881, fore: .0694 },
+}
+
+export function face(m: Model, head: Group, { hair, woman, older }: Appearance) {
+  const at = depth[older ? 'older' : woman ? 'woman' : 'man']
+  // glb を読めないとき（Node のスクリプトなど）の頭。目が埋もれないよう、前を平たくする。
   m.contour([
-    [0, -.139], [.047, -.132], [.087, -.107], [.115, -.063], [.126, -.013],
-    [.128, .053], [.117, .092], [.084, .128], [0, .15],
-  ], .94, skin)
-  for (const s of [-1, 1]) {
-    m.ball(s * .125, -.019, .001, .041, .069, .044, skin)
-    m.ball(s * .136, -.019, .015, .019, .038, .018, blush)
-    if (woman && !staff) m.ball(s * .13, -.048, .022, .017, .018, .017, '#fff4cc')
-    m.ball(s * .075, -.043, .088, .039, .016, .009, '#e5a595', s * .68)
-    if (older) {
-      m.glasses(s * .05, -.007, .129, ink)
-      m.rod(s * .101, -.001, .065, .006, .134, ink, Math.PI / 2, -.22 * s)
-    }
-  }
-  if (older) m.ball(0, -.002, .13, .036, .007, .007, ink)
-  m.ball(0, -.033, .112, .027, .029, .026, people.nose)
-  // 後頭部、分け目、こめかみ。職員は髪をまとめる。
-  m.ball(0, .042, -.038, .284, .267, .254, hair)
-  m.ball(0, .112, -.003, .266, .116, .232, hair)
-  for (const s of [-1, 1]) {
-    m.ball(s * .115, .057, .02, .056, .145, .117, hair, s * .13, s * .15)
-    if (older) m.ball(s * .123, .036, .04, .034, .112, .061, '#cfcecb', s * .29, s * .12)
-  }
-  if (woman && !staff) {
-    m.ball(0, -.024, -.067, .302, .35, .205, hair)
-    for (const s of [-1, 1]) m.ball(s * .128, -.024, -.027, .062, .301, .156, hair, 0, s * .09)
-  }
-  if (woman && staff) m.ball(0, .076, -.161, .16, .151, .136, hair)
-  m.ball(-.043, older ? .124 : .119, .079, .205, .085, .099, hair, -.31, older ? .21 : .39)
-  m.ball(.082, .114, .056, .124, .084, .125, hair, .36, -.67)
+    [0, -.118], [.03, -.113], [.055, -.095], [.07, -.06], [.077, -.01],
+    [.078, .04], [.07, .08], [.045, .108], [0, .118],
+  ], .85, skin)
+  m.ball(0, -.03, .066, .018, .036, .03, people.nose)
+  for (const s of [-1, 1]) m.ball(s * .077, -.012, -.01, .014, .05, .03, skin)
+  m.ball(0, .035, -.022, .172, .18, .22, hair)
+  m.ball(0, .08, -.006, .15, .07, .18, hair)
+  if (woman) m.ball(0, -.04, -.07, .18, .2, .11, hair)
 
   function feature(x: number, y: number, z: number, build: () => void) {
     const part = new Group()
@@ -56,42 +46,54 @@ export function face(m: Model, head: Group, { hair, woman, older, staff }: Appea
     m.part(part, build)
     return part
   }
+  const browColor = older ? '#8a8079' : hair
+  const lashColor = '#1d1615'
+  const lashH = woman ? .0027 : .0019
   function side(s: number) {
-    // 白目・虹彩・瞳・光・上まぶたの線で、点ではなく目に見せる。
-    const eye = feature(s * .045, -.006, .109, () => {
-      m.ball(0, 0, 0, .032, .022, .011, '#f6f1ea', s * .35)
-      m.ball(-s * .001, -.0005, .0038, .0185, .0195, .007, iris, s * .35)
-      m.ball(-s * .001, -.0005, .0062, .0095, .0105, .005, '#17110f', s * .35)
-      m.ball(-.004, .0045, .0082, .0048, .0052, .003, white)
-      m.ball(.0035, -.004, .0078, .0024, .0026, .002, white)
-      m.ball(0, .0085, .0035, .036, .0062, .009, '#2e2322', s * .35, -s * .1)
-      m.ball(s * .0155, .0072, .002, .009, .0042, .007, '#2e2322', s * .35, -s * .55)
-      m.ball(0, .0125, .001, .034, .0035, .007, lid, s * .35, -s * .08)
+    // 白目・虹彩・瞳・光・上まぶたの線・まつげ。顔の丸みに合わせて目じりを奥へ向ける。
+    const eye = feature(s * .031, 0, at.eye - .0015, () => {
+      m.ball(0, 0, 0, .025, .0104, .009, '#efe8e0', s * .3)
+      m.ball(-s * .0008, -.0003, .0036, .0098, .0098, .004, iris, s * .3)
+      m.ball(-s * .0008, -.0003, .0052, .0046, .0046, .0026, '#17110f', s * .3)
+      m.ball(-.0018, .0019, .0062, .0018, .0018, .0012, white)
+      m.ball(0, .0046, .0022, .026, .0014, .006, line, s * .3, -s * .07)
+      m.ball(0, .0082, .0012, .022, .0011, .005, lid, s * .3, -s * .05)
+      // まつげ：上まぶたの縁に沿う細い帯と、目じりで外上へはねる毛先。女性は少し濃く長く。
+      m.ball(s * .001, .0053, .0034, .0265, lashH, .004, lashColor, s * .3, -s * .06)
+      m.ball(s * .0112, .006, .0006, .0085, lashH * .9, .003, lashColor, s * .3, s * .42)
+      if (woman) m.ball(s * .0068, .0066, .0024, .007, lashH * .8, .003, lashColor, s * .3, s * .25)
     })
-    const brow = feature(s * .047, .035, .113, () => {
-      m.ball(0, 0, 0, .049, .0085, .009, older ? '#71645b' : hair, s * .37, -.11 * s)
-      m.ball(s * .016, -.0015, -.001, .022, .007, .008, older ? '#71645b' : hair, s * .37, -.26 * s)
+    // 眉：面が外へ向かって奥へ下がるので、4つの小さな玉を面に沿わせる。
+    const brow = feature(s * .031, .021, at.brow - .0004, () => {
+      m.ball(-s * .012, -.0008, .0035, .011, .0036, .004, browColor, s * .45, -s * .05)
+      m.ball(-s * .004, 0, .0012, .011, .0035, .004, browColor, s * .5, -s * .05)
+      m.ball(s * .0055, -.0002, -.0038, .011, .0031, .004, browColor, s * .6, -s * .12)
+      m.ball(s * .0135, -.002, -.0098, .009, .0024, .004, browColor, s * .75, -s * .3)
     })
-    const corner = feature(s * .015, -.078, .1, () => {
-      m.ball(s * .007, 0, -.002, .022, .007, .007, lip, s * .18)
+    const corner = feature(s * .019, -.064, at.corner, () => {
+      m.ball(s * .002, 0, -.0005, .008, .0015, .004, mouthLine, s * .6)
     })
     eye.name = (s < 0 ? '右' : '左') + 'の目'
     brow.name = (s < 0 ? '右' : '左') + 'の眉'
     return (lift: number, close: number, drop: number) => {
-      brow.position.y = .035 + .018 * lift
-      brow.rotation.z = s * .19 * lift
-      eye.scale.set(1 + .46 * close, 1 - .87 * close, 1)
-      eye.position.y = -.006 - .004 * close
-      corner.rotation.z = s * (.34 - 1.25 * drop)
-      corner.position.y = -.078 - drop * .002
+      brow.position.y = .021 + .01 * lift
+      brow.rotation.z = s * .15 * lift
+      eye.scale.set(1 + .2 * close, 1 - .87 * close, 1)
+      eye.position.y = -.002 * close
+      corner.rotation.z = s * (.15 - .8 * drop)
+      corner.position.y = -.064 - drop * .0018
     }
   }
   const left = side(1)
   const right = side(-1)
-  const mouth = feature(0, -.078, .101, () => m.ball(0, 0, 0, .038, .008, .009, lip))
-  const lines = feature(.037, .066, .111, () => {
-    m.ball(0, 0, 0, .054, .0038, .004, '#bb775c', .32, -.045)
-    m.ball(0, .009, -.003, .042, .0034, .004, '#c98165', .32, -.045)
+  // 口の線：真ん中と左右。左右は面に沿って奥へ回す。
+  const mouth = feature(0, -.0635, at.mouth - .0004, () => {
+    m.ball(0, 0, 0, .022, .0017, .004, mouthLine)
+    for (const s of [-1, 1]) m.ball(s * .011, -.0002, -.0026, .012, .0015, .004, mouthLine, s * .45)
+  })
+  const lines = feature(.03, .036, at.fore + .002, () => {
+    m.ball(0, 0, 0, .032, .0016, .003, '#b97c68', .36, -.04)
+    m.ball(0, .0065, -.0012, .026, .0015, .003, '#bf8470', .36, -.04)
   })
   lines.visible = false
   return (action: Animation, amount: number, speech: number) => {
@@ -101,6 +103,6 @@ export function face(m: Model, head: Group, { hair, woman, older, staff }: Appea
     lines.scale.x = Math.max(.01, lift)
     left(lift, close, 0)
     right(0, .48 * close, lift + close)
-    mouth.scale.y = 1 + 1.8 * speech
+    mouth.scale.y = 1 + 2.4 * speech
   }
 }

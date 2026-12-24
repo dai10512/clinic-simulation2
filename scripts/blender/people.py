@@ -6,9 +6,14 @@
 # （three.js 側で、肩を ARM_OPEN だけ開いた姿勢を基準にして骨に結びつける）。
 import math
 import sys
+from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from head import build_head  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = ARGS[0] if ARGS else 'figures.glb'
@@ -16,8 +21,9 @@ PREVIEW = ARGS[1] if len(ARGS) > 1 else None
 
 STANDING = .968
 HEAD = (0, STANDING + .677, .011)
-SHOULDER = (.193, STANDING + .397)
-UPPER, LOWER = .267, .216
+# 肩峰は身長の約 0.818、上腕 0.186・前腕 0.146（Drillis & Contini）。手首の高さは前と同じ約 0.88 m。
+SHOULDER = (.193, STANDING + .467)
+UPPER, LOWER = .31, .245
 HIP_X, THIGH, SHIN = .096, .425, .455
 ARM_OPEN = .12
 
@@ -43,6 +49,7 @@ class Part:
         self.name = name
         self.verts = []
         self.weights = []
+        self.colors = []
         self.faces = []
         self.mats = []
         self.materials = []
@@ -52,9 +59,10 @@ class Part:
             self.materials.append(name)
         return self.materials.index(name)
 
-    def vert(self, p, w):
+    def vert(self, p, w, c=None):
         self.verts.append(p)
         self.weights.append(w)
+        self.colors.append(c)
         return len(self.verts) - 1
 
     def face(self, idx, material):
@@ -157,19 +165,20 @@ def torso(part, shell=0.0, skirt=False, mats=None):
         (1.10, .143, .095, .098, 0),
         (1.18, .147, .103, .099, .004),
         (1.26, .158, .113, .103, .008),
-        (1.33, .168, .113, .104, .006),
-        (1.375, .188, .102, .100, .002),
-        (1.408, .170, .086, .088, -.002),
-        (1.437, .124, .070, .076, -.005),
-        (1.458, .084, .058, .064, -.006),
-        (1.474, .058, .050, .054, -.006),
+        (1.33, .166, .114, .104, .006),
+        (1.39, .180, .108, .102, .003),
+        (1.428, .190, .098, .096, 0),
+        (1.452, .182, .086, .088, -.002),
+        (1.470, .142, .072, .078, -.005),
+        (1.486, .086, .058, .064, -.006),
+        (1.498, .060, .050, .054, -.006),
     ]
     if skirt:
         rows = [(.70, .205, .150, .160, -.004), (.80, .196, .140, .152, -.006)] + rows[2:]
     rows = lerp_profile(rows, 2)
     rings, weights, materials = [], [], []
     for y, rx, zf, zb, cz in rows:
-        k = shell * (1 if y < 1.40 else .75)
+        k = shell * (1 if y < 1.44 else .75)
         rings.append(hring(y, rx + k, zf + k, zb + k, cz=cz, n=40, p=2.15))
         w = {}
         chest = smooth(1.0, 1.13, y)
@@ -183,7 +192,7 @@ def torso(part, shell=0.0, skirt=False, mats=None):
     for i in range(start, len(part.verts)):
         x, y, z = part.verts[i]
         w = dict(part.weights[i])
-        sh = .5 * smooth(.11, .18, abs(x)) * smooth(1.25, 1.36, y)
+        sh = .5 * smooth(.11, .18, abs(x)) * smooth(1.32, 1.43, y)
         if sh:
             for k in w:
                 w[k] *= 1 - sh
@@ -283,8 +292,8 @@ def arm(part, s, sleeve='shirt', extra=0.0, cuff='cuff', short=False):
     sx, sy = s * SHOULDER[0], SHOULDER[1]
     rows = [
         # 肩からの下がり, 横, 前後
-        (-.022, .018, .020),
-        (-.008, .034, .038),
+        (-.012, .018, .020),
+        (-.001, .034, .038),
         (.016, .045, .049),
         (.060, .048, .051),
         (.130, .046, .049),
@@ -296,6 +305,8 @@ def arm(part, s, sleeve='shirt', extra=0.0, cuff='cuff', short=False):
         (.478, .040, .041),
         (.486, .028, .030),
     ]
+    # 上の値は上腕 .267・前腕 .216 で決めた形。今の長さに合わせて伸ばす。
+    rows = [(d * UPPER / .267 if d <= .267 else UPPER + (d - .267) * LOWER / .216, rx, rz) for d, rx, rz in rows]
     rows = lerp_profile(rows, 2)
     rings, weights, mats = [], [], []
     for d, rx, rz in rows:
@@ -304,9 +315,9 @@ def arm(part, s, sleeve='shirt', extra=0.0, cuff='cuff', short=False):
         top = smooth(-.04, .0, d)
         w = {'chest': 1 - top, 'shoulder.' + side: top * (1 - bend), 'elbow.' + side: top * bend}
         weights.append(w)
-        if d > .45:
+        if d > UPPER + .183 * LOWER / .216:
             mats.append(cuff)
-        elif short and d > .16:
+        elif short and d > .16 * UPPER / .267:
             mats.append('forearm')
         else:
             mats.append(sleeve)
@@ -355,30 +366,19 @@ def hand(part, s):
     arm_rotate(s, start, part)
 
 
-def neck_and_head(part):
+def neck(part):
     hx, hy, hz = HEAD
-    # 首
-    rows = [(1.42, .050, .048), (1.47, .049, .046), (1.52, .046, .044), (1.57, .047, .045)]
-    rings = [hring(y, rx, rz, cz=hz - .012, n=24) for y, rx, rz in rows]
-    weights = [{'chest': 1 - smooth(1.49, 1.555, y), 'head': smooth(1.49, 1.555, y)} for y, _, _ in rows]
+    # 首。上の端は頭の中に隠れる。後ろ（うなじ）を少し高く。
+    rows = [(1.44, .062, .056), (1.49, .060, .054), (1.53, .057, .052), (1.575, .054, .049)]
+    rings = [hring(y, rx, rz, cz=hz - .016, n=24) for y, rx, rz in rows]
+    weights = [{'chest': 1 - smooth(1.50, 1.56, y), 'head': smooth(1.50, 1.56, y)} for y, _, _ in rows]
     part.loft(rings, weights, ['skin'] * len(rows))
-    # 頭の輪郭は figure の顔と同じ（目・眉・口は three.js 側で上に乗せる）。
-    profile = [(-.139, 0), (-.132, .047), (-.107, .087), (-.063, .115), (-.013, .126),
-               (.053, .128), (.092, .117), (.128, .084), (.150, 0)]
-    prof = lerp_profile([(y, r) for y, r in profile], 4)
-    rings = []
-    for y, r in prof:
-        r = max(r, .002)
-        # あごを少し細く、頬はそのまま。
-        jaw = smooth(-.04, -.12, y)
-        rings.append(hring(hy + y, r * (1 - .1 * jaw), .94 * r, .94 * r * (1 + .03 * smooth(0, .1, y)),
-                           cx=hx, cz=hz + .012 * jaw * smooth(-.139, -.1, y), n=40))
-    part.loft(rings[1:-1], [{'head': 1}] * (len(rings) - 2), ['skin'] * (len(rings) - 2))
-    # 鼻と耳
-    blob(part, (0, hy - .035, hz + .110), (.0145, .017, .015), {'head': 1}, 'skin')
-    for s in (-1, 1):
-        blob(part, (s * .124, hy - .02, hz - .004), (.019, .034, .022), {'head': 1}, 'skin',
-             rot=Matrix.Rotation(s * .25, 3, 'Y'))
+
+
+def head_part(kind):
+    part = Part(kind)
+    build_head(part, kind, HEAD, {'head': 1})
+    return part
 
 
 def blob(part, center, radii, w, material, rot=None, n=20, m=12, p=2.0):
@@ -407,7 +407,7 @@ def body():
         shoe(part, s)
         arm(part, s, short=True)
         hand(part, s)
-    neck_and_head(part)
+    neck(part)
     # ベルト
     belt = len(part.verts)
     part.loft([hring(y, .163, .106, .117, cz=-.004, n=40) for y in (1.018, 1.026, 1.042, 1.05)],
@@ -431,7 +431,7 @@ def coat():
         y, rx = ring[0][1], ring[n // 4][0]
         cz = ring[n // 4][2]
         zf = ring[mid][2] - cz
-        gap = min(.07 * smooth(1.20, 1.45, y) + .012 * smooth(.95, .85, y), .6 * rx)
+        gap = min(.07 * smooth(1.24, 1.50, y) + .012 * smooth(.95, .85, y), .6 * rx)
         side = ring[mid - 7][0]
         # 襟元の細い段では縁が脇の列を追い越して面が折り返り、白衣の前に細い線が出る。脇より内側に収める。
         lapel = min(gap + .022, .75 * rx, .8 * side)
@@ -467,7 +467,7 @@ def coat():
 
 def collar(trim):
     part = Part('collar')
-    rows = [(1.430, .088, .078, .086), (1.448, .086, .076, .084), (1.468, .074, .062, .070), (1.480, .066, .055, .062)]
+    rows = [(1.462, .090, .079, .087), (1.476, .088, .075, .083), (1.490, .078, .063, .071), (1.501, .071, .056, .063)]
     part.loft([hring(y, rx, zf, zb, cz=-.006, n=40) for y, rx, zf, zb in rows],
               [{'chest': 1}] * len(rows), [trim] * len(rows), cap_start=False, cap_end=False)
     return part
@@ -488,20 +488,25 @@ def buttons():
 
 
 def glasses():
+    """細い金属枠の眼鏡。レンズは目の前、つるは耳の上まで。"""
     part = Part('glasses')
     hx, hy, hz = HEAD
+    lens_z = hz + .088
     for s in (-1, 1):
-        start = len(part.verts)
         first = len(part.faces)
-        ring_n, tube_n = 28, 8
+        ring_n, tube_n = 32, 6
         ids = []
         for i in range(ring_n):
             a = 2 * math.pi * i / ring_n
             row = []
             for j in range(tube_n):
                 b = 2 * math.pi * j / tube_n
-                r = .036 + .0036 * math.cos(b)
-                row.append(part.vert((s * .05 + r * math.cos(a), hy - .007 + .79 * r * math.sin(a), hz + .121 + .0036 * math.sin(b)),
+                r = .0215 + .0012 * math.cos(b)
+                # 角を少し残した丸み（ボストン型）。外側の上を少し高く。
+                ca, sa = math.cos(a), math.sin(a)
+                px = spow(ca, .85) * r * 1.08
+                py = spow(sa, .85) * r * .82 + .002 * ca * s * max(0, sa)
+                row.append(part.vert((s * .032 + px, hy - .001 + py, lens_z + .0012 * math.sin(b) - .004 * (px * s) / .023),
                                      {'head': 1}))
             ids.append(row)
         for i in range(ring_n):
@@ -510,13 +515,26 @@ def glasses():
                 c, d = ids[(i + 1) % ring_n][(j + 1) % tube_n], ids[(i + 1) % ring_n][j]
                 part.face((a, b, c, d), 'frame')
         part.outward(first)
-        # つる
-        rows = [(s * .086, hz + .118), (s * .118, hz + .09), (s * .127, hz + .02), (s * .125, hz - .04)]
-        rings = [hring(hy - .002, .003, .003, cx=x, cz=z, n=8) for x, z in rows]
-        # 水平な輪を、つるの向きに合わせて立てる代わりに、細い円柱を少しずつ置く。
-        for (x, z) in rows:
-            blob(part, (x, hy - .002, z), (.004, .004, .02), {'head': 1}, 'frame', n=8, m=4)
-    blob(part, (0, hy - .002, hz + .126), (.016, .003, .003), {'head': 1}, 'frame', n=8, m=4)
+        # つる：レンズの外から耳の上へ、細い棒をつなぐ。
+        pts = [(s * .0555, hy + .004, lens_z - .006), (s * .07, hy + .004, lens_z - .03),
+               (s * .078, hy + .002, hz - .02), (s * .079, hy - .006, hz - .045)]
+        for (x0, y0, z0), (x1, y1, z1) in zip(pts, pts[1:]):
+            first = len(part.faces)
+            rows = []
+            for k in range(5):
+                t = k / 4
+                cx, cy, cz = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t
+                rows.append([(cx + .0012 * math.cos(2 * math.pi * q / 6), cy + .0012 * math.sin(2 * math.pi * q / 6), cz)
+                             for q in range(6)])
+            part.loft(rows, [{'head': 1}] * len(rows), ['frame'] * len(rows))
+    # ブリッジ
+    rows = []
+    for k in range(7):
+        x = -.011 + .022 * k / 6
+        y = hy + .004 + .003 * (1 - (x / .011) ** 2)
+        rows.append([(x, y + .0011 * math.sin(2 * math.pi * q / 6), lens_z + .002 + .0011 * math.cos(2 * math.pi * q / 6))
+                     for q in range(6)])
+    part.loft(rows, [{'head': 1}] * 7, ['frame'] * 7)
     return part
 
 
@@ -526,8 +544,8 @@ def hair_meta(name, balls, negatives=()):
     """three.js の座標（頭の関節が原点）で、楕円体をメタボールとしてつなげる。"""
     hx, hy, hz = HEAD
     mb = bpy.data.metaballs.new(name)
-    mb.resolution = .0085
-    mb.render_resolution = .0085
+    mb.resolution = .0055
+    mb.render_resolution = .0055
     mb.threshold = .6
     obj = bpy.data.objects.new(name + '_meta', mb)
     bpy.context.scene.collection.objects.link(obj)
@@ -569,50 +587,56 @@ def calibrate():
 
 
 def hair_styles():
+    """(x, y, z, 幅, 高さ, 奥行き, y 回り, z 回り)。頭の関節（目の高さ）が原点。頭の骨は幅 0.155・高さ 0.23。"""
+    cap = [
+        (0, .032, -.016, .17, .182, .224, 0, 0),
+        (0, .03, -.075, .16, .14, .1, 0, 0),
+    ]
+    # 男性：横分け。分け目の左右で少し高さを変え、前髪を額の上で流す。
+    # 天辺を平らにしないよう、帽子の上に足す球は小さく、前に寄せる。
     short = [
-        (0, .05, -.028, .27, .25, .236, 0, 0),
-        (0, .112, -.003, .258, .11, .222, 0, 0),
-        (-.114, .057, .02, .052, .14, .112, -.13, -.15),
-        (.114, .057, .02, .052, .14, .112, .13, .15),
-        (-.043, .119, .079, .205, .085, .099, -.31, .39),
-        (.082, .114, .056, .124, .084, .125, .36, -.67),
-        # 毛束：前髪の房、つむじ、後ろのはね。輪郭を崩して、かぶり物に見えないようにする。
-        (-.075, .098, .112, .07, .05, .05, -.5, .75),
-        (-.02, .112, .118, .075, .048, .05, -.1, .35),
-        (.04, .108, .112, .07, .045, .05, .35, -.3),
-        # 後ろは大きくゆるい面だけにして、でこぼこを出さない。
-        (0, .13, -.06, .2, .07, .16, 0, 0),
-        (0, .05, -.12, .2, .1, .08, 0, 0),
+        (0, .032, -.016, .166, .186, .222, 0, 0),
+        (0, .028, -.075, .156, .136, .1, 0, 0),
+        (-.022, .082, .05, .1, .04, .08, -.3, .2),
+        (.03, .078, .046, .08, .036, .08, .3, -.3),
     ]
-    older = [list(b) for b in short]
-    older[4] = (-.043, .124, .079, .205, .085, .099, -.31, .21)
-    long = short + [
-        (0, -.024, -.067, .302, .35, .205, 0, 0),
-        (-.128, -.024, -.027, .062, .301, .156, 0, -.09),
-        (.128, -.024, -.027, .062, .301, .156, 0, .09),
-        # 毛先の房
-        (-.085, -.185, -.07, .09, .07, .1, -.2, -.25),
-        (.085, -.185, -.07, .09, .07, .1, .2, .25),
-        (0, -.2, -.105, .12, .06, .08, 0, 0),
-        (-.125, -.13, .0, .05, .1, .07, 0, -.2),
-        (.125, -.13, .0, .05, .1, .07, 0, .2),
+    face = (0, -.035, .1, .15, .17, .12, 0, 0)
+    ears = [(-.088, -.025, -.005, .05, .065, .06, 0, 0), (.088, -.025, -.005, .05, .065, .06, 0, 0)]
+    nape = [(0, -.085, -.09, .2, .09, .13, 0, 0),
+            (-.08, -.06, .04, .05, .07, .08, 0, 0), (.08, -.06, .04, .05, .07, .08, 0, 0)]
+    # 高齢：少し薄く、生え際を上げる。こめかみは hair_grey で明るく。
+    older = [
+        (0, .03, -.018, .168, .186, .222, 0, 0),
+        (0, .028, -.075, .158, .135, .1, 0, 0),
+        (0, .078, -.012, .145, .065, .18, 0, 0),
+        (-.02, .09, .035, .1, .04, .08, -.3, .15),
     ]
-    bun = short + [(0, .076, -.161, .16, .151, .136, 0, 0)]
-    # 顔の前に出ないよう、顔の面を負のメタボールで削る。
-    face_cut = [(0, -.045, .17, .23, .2, .12, 0, 0)]
-    # 襟足を短く刈り上げる（長い髪には使わない）。
-    nape = face_cut + [(0, -.1, -.11, .27, .1, .15, 0, 0), (0, -.07, -.16, .22, .08, .1, 0, 0),
-                       (-.14, -.06, -.07, .08, .1, .12, 0, 0), (.14, -.06, -.07, .08, .1, .12, 0, 0)]
+    older_face = (0, -.028, .1, .15, .19, .12, 0, 0)
+    # 女性の患者：あごの下までのボブ。前髪を斜めに流す。
+    long = cap + [
+        (0, .072, -.022, .146, .065, .17, 0, 0),
+        (0, -.04, -.07, .18, .2, .11, 0, 0),
+        (-.074, -.045, -.002, .04, .2, .11, 0, -.05),
+        (.074, -.045, -.002, .04, .2, .11, 0, .05),
+        (-.062, -.128, -.04, .07, .05, .1, 0, 0),
+        (.062, -.128, -.04, .07, .05, .1, 0, 0),
+        (0, -.132, -.08, .12, .05, .08, 0, 0),
+        (-.022, .066, .088, .1, .035, .03, -.3, .25),
+        (.03, .072, .083, .07, .03, .03, .3, -.2),
+    ]
+    long_face = [(0, -.03, .105, .13, .16, .1, 0, 0)]
+    # 女性の職員：後ろでまとめる。
+    bun = cap + [(0, .072, -.01, .148, .065, .186, 0, 0), (0, .035, -.127, .068, .064, .058, 0, 0)]
     return {
-        'hair_short': (short, nape),
-        'hair_older': (older, nape),
-        'hair_long': (long, face_cut),
-        'hair_bun': (bun, nape),
+        'hair_short': (short, [face] + ears + nape),
+        'hair_older': (older, [older_face] + ears + nape),
+        'hair_long': (long, long_face),
+        'hair_bun': (bun, [face] + ears + nape),
     }
 
 
 def grey_sides():
-    return [(-.123, .036, .04, .034, .112, .061, -.29, -.12), (.123, .036, .04, .034, .112, .061, .29, .12)]
+    return [(-.077, .015, -.025, .014, .06, .07, 0, 0), (.077, .015, -.025, .014, .06, .07, 0, 0)]
 
 
 # ---- Blender に出す ----
@@ -661,6 +685,7 @@ MATERIAL_COLORS = {
     'shoe': '#493d3c', 'sole': '#2d2826', 'belt': '#3a3330', 'hair': '#9a9996', 'hairlight': '#cfcecb',
     'coat': '#ffffff', 'lapel': '#f2f5f6', 'collar': '#f1efeb', 'tag': '#ffffff', 'tagband': '#326863',
     'button': '#eadac8', 'pocket': '#f4f6f7', 'frame': '#303b44', 'eye': '#3a2c2b', 'lip': '#864f49',
+    'eyewhite': '#efe8e0', 'brow': '#3d302c', 'mouth': '#7a4a44',
 }
 
 
@@ -689,6 +714,13 @@ def to_object(part, rig):
     for poly, m in zip(mesh.polygons, part.mats):
         poly.material_index = m
         poly.use_smooth = True
+    if any(c is not None for c in part.colors):
+        # 肌の色に掛ける倍率（唇・頬・しわ）。three.js では vertexColors で使う。
+        attr = mesh.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+        for i, c in enumerate(part.colors):
+            r, g, b = c or (1, 1, 1)
+            attr.data[i].color = (r, g, b, 1)
+        mesh.color_attributes.active_color = attr
     mesh.validate()
     obj = bpy.data.objects.new(part.name, mesh)
     bpy.context.scene.collection.objects.link(obj)
@@ -729,6 +761,7 @@ def main():
     rig = make_armature()
     objs = [to_object(body(), rig), to_object(coat(), rig), to_object(tag(), rig), to_object(tag('tag_coat', .146), rig),
             to_object(buttons(), rig), to_object(glasses(), rig), to_object(collar('collar'), rig)]
+    objs += [to_object(head_part(kind), rig) for kind in ('head_man', 'head_woman', 'head_older')]
     for name, (balls, cut) in hair_styles().items():
         mesh = hair_meta(name, balls, cut)
         mesh.materials.append(material('hair'))
@@ -742,9 +775,16 @@ def main():
     rig.select_set(True)
     for o in objs:
         o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_skins=True,
-                              export_animations=False, export_materials='EXPORT', export_yup=True,
-                              export_apply=False, export_normals=True, export_texcoords=False)
+    options = dict(filepath=OUT, export_format='GLB', use_selection=True, export_skins=True,
+                   export_animations=False, export_materials='EXPORT', export_yup=True,
+                   export_apply=False, export_normals=True, export_texcoords=False)
+    # 頂点の色（頭だけが持つ）を書き出す。版によって引数の名前が違う。
+    for extra in (dict(export_vertex_color='ACTIVE'), dict(export_colors=True), {}):
+        try:
+            bpy.ops.export_scene.gltf(**options, **extra)
+            break
+        except TypeError:
+            continue
     print('wrote', OUT)
     if PREVIEW:
         objs.append(to_object(face_preview(), rig))
@@ -752,94 +792,126 @@ def main():
 
 
 def face_preview():
-    """見本だけに出す目・眉・口（ゲームでは three.js の顔がこの位置に乗る）。"""
+    """見本だけに出す目・眉・口（ゲームでは three.js の顔がこの位置に乗る。face.ts と同じ値）。"""
     part = Part('face')
     hx, hy, hz = HEAD
     w = {'head': 1}
     for s in (-1, 1):
-        blob(part, (s * .045, hy - .006, hz + .111), (.0105, .0145, .007), w, 'eye', n=12, m=8)
-        blob(part, (s * .047, hy + .035, hz + .113), (.0245, .005, .005), w, 'hair', n=12, m=6,
-             rot=Matrix.Rotation(-.11 * s, 3, 'Z'))
-    blob(part, (0, hy - .078, hz + .101), (.019, .004, .0045), w, 'lip', n=12, m=6)
+        blob(part, (s * .031, hy - .001, hz + .0675), (.0135, .0058, .005), w, 'eyewhite', n=16, m=8)
+        blob(part, (s * .0305, hy - .001, hz + .0718), (.0054, .0054, .0012), w, 'eye', n=12, m=6)
+        blob(part, (s * .031, hy + .0045, hz + .0715), (.0145, .0012, .0016), w, 'eye', n=12, m=4,
+             rot=Matrix.Rotation(-.06 * s, 3, 'Z'))
+        # まつげ（face.ts の上まぶたの帯）
+        blob(part, (s * .032, hy + .0053, hz + .0722), (.0135, .0011, .0018), w, 'eye', n=12, m=4,
+             rot=Matrix.Rotation(-.06 * s, 3, 'Z'))
+        blob(part, (s * .033, hy + .0215, hz + .0815), (.019, .0026, .002), w, 'brow', n=12, m=6,
+             rot=Matrix.Rotation(-.1 * s, 3, 'Z'))
+    blob(part, (0, hy - .0635, hz + .0975), (.0175, .0011, .0012), w, 'mouth', n=12, m=4)
     return part
 
 
+PREVIEW_LOOKS = [
+    # 名前, x, 部品, 色の差し替え
+    ('man', -1.05, ('body', 'collar', 'buttons', 'head_man', 'hair_short', 'face'),
+     {'shirt': '#5e827a', 'forearm': '#5e827a', 'hair': '#393638', 'pants': '#384e64'}),
+    ('woman', -.35, ('body', 'collar', 'buttons', 'head_woman', 'hair_long', 'face'),
+     {'shirt': '#b57a71', 'forearm': '#b57a71', 'hair': '#5e4841', 'pants': '#384e64'}),
+    ('older', .35, ('body', 'collar', 'buttons', 'head_older', 'hair_older', 'glasses', 'face'),
+     {'hair': '#9a9996'}),
+    ('doctor', 1.05, ('body', 'coat', 'tag_coat', 'head_man', 'hair_short', 'face'),
+     {'shirt': '#ffffff', 'forearm': '#ffffff', 'hair': '#413532', 'pants': '#314558'}),
+]
+
+
+def tinted(name, color):
+    key = name + color
+    mat = bpy.data.materials.get(key)
+    if mat:
+        return mat
+    mat = material(name).copy()
+    mat.name = key
+    h = color.lstrip('#')
+    rgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    lin = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in rgb]
+    next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (*lin, 1)
+    return mat
+
+
+def skin_with_colors():
+    """頭の肌：頂点の色を肌の色に掛ける（ゲームの vertexColors と同じ）。"""
+    mat = material('skin').copy()
+    mat.name = 'skin_head'
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = next(n for n in nodes if n.type == 'BSDF_PRINCIPLED')
+    attr = nodes.new('ShaderNodeVertexColor')
+    attr.layer_name = 'Col'
+    mul = nodes.new('ShaderNodeMix')
+    mul.data_type = 'RGBA'
+    mul.blend_type = 'MULTIPLY'
+    mul.inputs[0].default_value = 1
+    mul.inputs[6].default_value = bsdf.inputs['Base Color'].default_value
+    links.new(attr.outputs['Color'], mul.inputs[7])
+    links.new(mul.outputs[2], bsdf.inputs['Base Color'])
+    return mat
+
+
 def preview(rig, objs):
-    """見本：骨は基準の姿勢のまま、正面と斜めから撮る。"""
+    """見本：骨は基準の姿勢のまま、4人を並べて全身・顔の正面・斜め・後ろから撮る。"""
     scene = bpy.context.scene
+    by_name = {o.name: o for o in objs}
+    head_skin = skin_with_colors()
     for o in objs:
-        o.hide_render = o.name not in ('body', 'face', 'hair_older', 'hair_grey', 'glasses', 'collar', 'buttons')
-    # 2 体目：医師
-    show = {'body', 'face', 'coat', 'hair_short', 'tag_coat'}
-    copies = []
-    for o in objs:
-        if o.name in show:
-            c = o.copy()
-            c.data = o.data.copy()
-            if o.name == 'body':
-                for i, m in enumerate(c.data.materials):
-                    if m.name in ('shirt', 'forearm'):
-                        c.data.materials[i] = material('coat')
-            scene.collection.objects.link(c)
-            c.hide_render = False
-            c.location.x = .75
-            copies.append(c)
-    hair_dark = bpy.data.materials.new('hair_dark')
-    hair_dark.use_nodes = True
-    hair_dark.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.03, .025, .022, 1)
-    hair_dark.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .5
-    for c in copies:
-        if c.name.startswith('hair_short'):
-            c.data.materials[0] = hair_dark
-    # 3 体目：長い髪の患者
-    for o in objs:
-        if o.name in ('body', 'face', 'hair_long', 'collar', 'buttons'):
+        o.hide_render = True
+    for _, x, names, paint in PREVIEW_LOOKS:
+        for name in names:
+            o = by_name[name]
             c = o.copy()
             c.data = o.data.copy()
             scene.collection.objects.link(c)
             c.hide_render = False
-            c.location.x = -.75
-            if o.name == 'hair_long':
-                c.data.materials[0] = hair_dark
+            c.location.x = x
+            for i, m in enumerate(c.data.materials):
+                base = m.name
+                if name.startswith('head') and base == 'skin':
+                    c.data.materials[i] = head_skin
+                elif base in paint:
+                    c.data.materials[i] = tinted(base, paint[base])
     cam_data = bpy.data.cameras.new('cam')
-    cam_data.lens = 50
     cam = bpy.data.objects.new('cam', cam_data)
     scene.collection.objects.link(cam)
-    cam.location = (1.3, -2.9, 1.5)
-    look = Vector((0, 0, .95)) - cam.location
-    cam.rotation_euler = look.to_track_quat('-Z', 'Y').to_euler()
     scene.camera = cam
     sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))
-    sun.data.energy = 3.2
-    sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+    sun.data.energy = 3.0
+    sun.rotation_euler = (math.radians(50), 0, math.radians(25))
     scene.collection.objects.link(sun)
     fill = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'AREA'))
-    fill.data.energy = 220
+    fill.data.energy = 260
     fill.data.size = 3
-    fill.location = (-2.5, -2, 2.4)
-    fill.rotation_euler = Vector((2.5, 2, -1.4)).to_track_quat('Z', 'Y').to_euler()
+    fill.location = (-2.5, -2.5, 2.2)
+    fill.rotation_euler = Vector((2.5, 2.5, -.6)).to_track_quat('Z', 'Y').to_euler()
     scene.collection.objects.link(fill)
     world = bpy.data.worlds.new('w')
     world.use_nodes = True
     world.node_tree.nodes['Background'].inputs['Color'].default_value = (.82, .82, .8, 1)
-    world.node_tree.nodes['Background'].inputs['Strength'].default_value = .55
+    world.node_tree.nodes['Background'].inputs['Strength'].default_value = .6
     scene.world = world
-    bpy.ops.mesh.primitive_plane_add(size=8)
+    bpy.ops.mesh.primitive_plane_add(size=10)
     scene.render.engine = 'BLENDER_EEVEE'
-    scene.render.resolution_x, scene.render.resolution_y = 1200, 900
-    scene.render.filepath = PREVIEW
+    scene.render.resolution_x, scene.render.resolution_y = 1400, 900
     scene.view_settings.view_transform = 'Standard'
-    bpy.ops.render.render(write_still=True)
-    cam.location = (.75 + .9, -1.5, 1.45)
-    look = Vector((.75, 0, 1.25)) - cam.location
-    cam.rotation_euler = look.to_track_quat('-Z', 'Y').to_euler()
-    scene.render.filepath = PREVIEW.replace('.png', '-close.png')
-    bpy.ops.render.render(write_still=True)
-    cam.location = (-1.2, 2.6, 1.5)
-    look = Vector((0, 0, 1.0)) - cam.location
-    cam.rotation_euler = look.to_track_quat('-Z', 'Y').to_euler()
-    scene.render.filepath = PREVIEW.replace('.png', '-back.png')
-    bpy.ops.render.render(write_still=True)
+
+    def shoot(suffix, location, target, lens):
+        cam.location = location
+        cam.rotation_euler = (Vector(target) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        cam_data.lens = lens
+        scene.render.filepath = PREVIEW.replace('.png', suffix + '.png')
+        bpy.ops.render.render(write_still=True)
+    hy = HEAD[1]
+    shoot('', (.4, -4.6, 1.1), (0, 0, .9), 40)
+    for name, x, _, _ in PREVIEW_LOOKS:
+        shoot('-' + name, (x + .28, -.62, hy + .02), (x, 0, hy - .03), 70)
+    shoot('-profile', (-1.05 - .55, -.02, hy), (-1.05, -.02, hy - .02), 85)
+    shoot('-back', (-.6, 3.6, 1.4), (0, 0, 1.0), 45)
     print('preview', PREVIEW)
 
 

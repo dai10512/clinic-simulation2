@@ -15,11 +15,11 @@ function joint(parent: Group, x: number, y: number, z = 0) {
 
 function clothes(m: Model, { shirt, staff }: Appearance) {
   m.contour([
-    [0, -.057], [.185, -.054], [.207, -.03], [.206, .032], [.187, .178], [.204, .35],
-    [.2, .413], [.176, .459], [.091, .486], [0, .488],
+    [0, -.057], [.185, -.054], [.207, -.03], [.206, .032], [.187, .178], [.204, .37],
+    [.21, .46], [.18, .5], [.1, .525], [0, .53],
   ], .69, shirt)
-  m.rod(0, .514, 0, .121, .146, '#da9e89')
-  m.ball(0, .48, 0, .19, .053, .158, staff ? ink : '#f1efeb')
+  m.rod(0, .54, 0, .121, .12, '#da9e89')
+  m.ball(0, .51, 0, .19, .053, .158, staff ? ink : '#f1efeb')
   // 開いた襟と前立て。職員には名札だけを付ける。
   const trim = staff === '医師' ? teal : '#faf9f6'
   m.collar(trim)
@@ -42,6 +42,8 @@ const thigh = .425
 const shin = .455
 const ankle = .092
 const standing = .968
+const upper = .31
+const lower = .245
 
 function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance) {
   const pants = look.staff ? '#314558' : look.older ? '#5c5149' : '#384e64'
@@ -63,9 +65,10 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
     m.ball(0, -.012, -.002, .14, .116, .156, shoe)
   })
 
-  const shoulder = joint(chest, s * .193, .397)
-  const elbow = joint(shoulder, 0, -.267)
-  const hand = joint(elbow, 0, -.216)
+  // 肩峰は身長の約 0.818、上腕 0.186・前腕 0.146（Drillis & Contini）。people.py の SHOULDER・UPPER・LOWER と同じ。
+  const shoulder = joint(chest, s * .193, .467)
+  const elbow = joint(shoulder, 0, -upper)
+  const hand = joint(elbow, 0, -lower)
   const side = s < 0 ? '右' : '左'
   hip.name = side + 'の股関節'
   knee.name = side + 'の膝'
@@ -75,12 +78,12 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
   hand.name = side + 'の手首'
   m.part(shoulder, () => {
     m.ball(0, 0, 0, .145, .151, .152, look.shirt)
-    m.rod(0, -.132, 0, .144, .267, look.shirt, 0, 0, .82)
+    m.rod(0, -upper / 2, 0, .144, upper, look.shirt, 0, 0, .82)
   })
   m.part(elbow, () => {
     m.ball(0, 0, 0, .12, .122, .12, look.shirt)
-    m.rod(0, -.103, 0, .12, .207, look.shirt, 0, 0, .78)
-    m.rod(0, -.196, 0, .097, .039, '#f3f1ed')
+    m.rod(0, -(lower - .009) / 2, 0, .12, lower - .009, look.shirt, 0, 0, .78)
+    m.rod(0, -lower + .02, 0, .097, .039, '#f3f1ed')
   })
   m.part(hand, () => {
     m.ball(0, -.052, 0, .088, .156, .072, skin)
@@ -137,6 +140,7 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
     hand.rotation.z = s * .48 * amount
   }
   // 上腕と前腕を作業姿勢に。入力、引き戸、荷物で同じ関節を使う。
+  // 角度は、腕を実際の長さにしたあとも手先が前と同じ位置（キーボード・取っ手）に来る値。
   function reach(upper: number, lower: number, outward = .095) {
     shoulder.rotation.set(upper, 0, s * outward, 'ZXY')
     elbow.rotation.set(lower, 0, 0)
@@ -202,7 +206,7 @@ export function figure(m: Model, look: Appearance) {
 
   function holdDoor(amount: number) {
     expression('none', 0, 0)
-    left.reach(-.12 * amount, -.24 - 1.18 * amount)
+    left.reach(-.015 * amount, -.24 - 1.215 * amount)
   }
 
   function wait(amount: number, seated: boolean) {
@@ -215,8 +219,8 @@ export function figure(m: Model, look: Appearance) {
   }
 
   function typeKeys(t: number) {
-    left.reach(-.41, -1.28 + .044 * Math.sin(17 * t), -.16)
-    right.reach(-.41, -1.28 + .044 * Math.cos(19 * t), -.16)
+    left.reach(-.25, -1.39 + .044 * Math.sin(17 * t), -.16)
+    right.reach(-.25, -1.39 + .044 * Math.cos(19 * t), -.16)
     head.rotation.x = .186 - .164 * Math.sin(t * 1.45)
   }
 
@@ -229,10 +233,10 @@ export function figure(m: Model, look: Appearance) {
     const attend = MathUtils.smoothstep(time, 0, .36)
     chest.rotation.x += (low ? .17 : flex ? .11 : 0) * attend + .13 * typing
     head.rotation.x += (low ? .27 : flex || action === 'arms_forward_tremor' ? .13 : 0) * attend
-    if (flex) left.reach(-.25 - .57 * attend, -1.145 + (.6 + .32 * Math.cos(time * half)) * attend)
+    if (flex) left.reach(-.25 - .295 * attend, -1.145 + (.26 + .245 * Math.cos(time * half)) * attend)
     if (typing) {
-      left.reach(-.25 - .48 * typing, -1.145 + .18 * typing, -.12)
-      right.reach(-.25 - .48 * typing, -1.145 + .18 * typing, -.12)
+      left.reach(-.25 - .255 * typing, -1.145 - .04 * typing, -.12)
+      right.reach(-.25 - .255 * typing, -1.145 - .04 * typing, -.12)
       head.rotation.x += .14 * typing
     }
   }

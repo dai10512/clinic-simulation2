@@ -24,8 +24,8 @@ export function examView(camera: PerspectiveCamera, people: People) {
       case 'face_eyes_palsy_right':
         camera.position.set(x, 1.32, z - .7)
         target.set(x, 1.295, z)
-        height = .49
-        width = .52
+        height = .37
+        width = .39
         break
       case 'arms_forward_tremor':
         camera.position.set(x + .57, 1.36, z - 1.33)
