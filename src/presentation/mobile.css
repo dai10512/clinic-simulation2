@@ -44,9 +44,35 @@
   .visit .masthead { order: 0; z-index: 2; min-height: 44px; padding: 0 2px 0 12px; }
   .field { order: 1; flex: 1; }
   .dock { order: 2; z-index: 2; flex: none; padding: 8px var(--pad); }
-  /* 欄の高さ：受付・問診・診察は中くらい、カルテ・判断・答え合わせは高く、退室は低く。 */
-  [data-folded="false"][data-sheet="mid"] .dock { max-height: min(49dvh, 56%); }
-  [data-folded="false"][data-sheet="tall"] .dock { max-height: 80%; }
+  /* 小さい端末でも、固定の見出しと操作の間に本文を残す。 */
+  [data-folded="false"][data-sheet="mid"] .dock {
+    max-height: min(74%, max(320px, 42dvh));
+  }
+  /* カルテ・判断・答え合わせは、一覧を読めるよう高めに残す。 */
+  [data-folded="false"][data-sheet="tall"] .dock {
+    max-height: min(80%, max(420px, 62dvh));
+  }
+  .sheet { --section-gap: 12px; }
+  .sheet .actions button, .controls > button, #visit-panel > .main-action {
+    min-height: 48px;
+    padding-inline: 12px;
+  }
+  .sheet > .actions .primary { flex: 1; min-width: 44%; }
+  .chart .note { gap: 4px; padding-block: 8px; line-height: 1.65; }
+  .chart .note > svg { display: none; }
+  .chart .note button { width: 48px; min-height: 48px; }
+  .chart .placed button { width: 44px; min-height: 44px; }
+  .chart .note > span { overflow-wrap: anywhere; text-wrap: pretty; }
+  .chart .note .tag { margin-right: 4px; }
+  .chart-sheet .chart { margin-top: 8px; }
+  .chart-sheet .notes h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .chart-sheet .notes > p { font-size: 13px; margin-bottom: 4px; }
   [data-folded="false"][data-sheet="low"] .dock { max-height: min(30dvh, 36%); }
   .dock-head h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dock-head .modes { padding: 0; }

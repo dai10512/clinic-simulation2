@@ -34,6 +34,11 @@
 .sheet > .actions button { padding-inline: var(--s2); }
 .sheet > .actions button:not(.primary) { background: transparent; border-color: transparent; color: var(--primary); }
 .sheet > .actions .primary { min-width: 44%; }
+.result-sheet .sheet-body {
+  margin-bottom: 8px;
+  padding-bottom: 16px;
+  scroll-padding-bottom: 16px;
+}
 .result-sheet > .actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -79,22 +84,32 @@
 @keyframes mark { from { background: #a7eacc; box-shadow: inset 4px 0 var(--primary); } }
 
 /* 長いメモの一覧からも、同じ操作欄の中で S・O に直接ドラッグできる。 */
-@media (min-width: 721px) and (min-height: 680px) {
+@media (min-width: 900px) and (min-height: 680px) {
   .chart-sheet .sheet-body, .chart-sheet .chart { display: flex; flex-direction: column; min-height: 0; }
   .chart-sheet .sheet-body { flex: 1; overflow: hidden; }
   .chart-sheet .sheet-body::after { display: none; }
   .chart-sheet .tally { flex: none; }
-  .chart-sheet .chart { gap: var(--s3); flex: 1; }
-  .chart-sheet .notes { min-height: 0; flex: 1; }
+  .chart-sheet .chart { gap: 8px; margin-top: 8px; flex: 1; }
+  .chart-sheet .notes { min-height: 0; flex: 1; scrollbar-gutter: stable; }
+  .chart-sheet .note { padding-block: 2px; line-height: 1.45; }
+  .chart-sheet .notes h2 { margin-bottom: 0; font-size: 15px; }
+  .chart-sheet .notes > p { margin-bottom: 4px; font-size: 13px; }
+  .chart-sheet .more-notes {
+    float: right;
+    color: var(--primary);
+    font-size: 13px;
+    text-align: center;
+  }
   .chart-sheet .notes, .chart-sheet .bins section {
     overflow: auto;
     padding: 5px;
     margin: -5px;
     scroll-padding: 5px;
   }
-  .chart-sheet .bins { grid-template-columns: 1fr 1fr; flex: none; padding: 5px; gap: 12px; }
-  .chart-sheet .bins section { padding: 8px; max-height: 19dvh; font-size: 14px; }
-  .chart-sheet .bins > p { grid-column: 1 / -1; }
+  .chart-sheet .bins { grid-template-columns: 1fr 1fr; flex: none; gap: 8px; }
+  .chart-sheet .bins section { margin: 0; padding: 4px 8px; min-height: 64px; max-height: 14dvh; font-size: 14px; }
+  .chart-sheet .bins h2 { margin-bottom: 4px; font-size: 14px; }
+  .chart-sheet .bins > p { grid-column: 1 / -1; font-size: 13px; }
 }
 .summary { font-size: 14px; }
 .sheet .summary section + section { border-top: 1px solid var(--line); padding-top: var(--s3); }

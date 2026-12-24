@@ -17,6 +17,21 @@ export function Chart({ data }: CaseProps) {
   const left = ids.length - sorted
   const next = ids.find(id => !soapS.includes(id) && !soapO.includes(id))
 
+  const notes = useRef<HTMLElement>(null)
+  const [more, setMore] = useState(false)
+  useLayoutEffect(() => {
+    const list = notes.current
+    if (!list) return
+    const update = () => setMore(list.scrollTop + list.clientHeight < list.scrollHeight - 1)
+    const observer = new ResizeObserver(update)
+    observer.observe(list)
+    list.addEventListener('scroll', update)
+    return () => {
+      observer.disconnect()
+      list.removeEventListener('scroll', update)
+    }
+  }, [ids.length, next])
+
   const bins = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     // 追加したメモを欄内に収める。
@@ -65,10 +80,10 @@ export function Chart({ data }: CaseProps) {
         <button className="quiet" disabled={!game.lastPlacement} onClick={game.undoPlacement}><Icon name="undo" size={17}/>1手戻す</button>
       </div>
       <div className="pair chart">
-        <section className="notes" {...target('list')}>
+        <section ref={notes} className="notes" {...target('list')}>
           <h2>集めたメモ</h2>
           {ids.length === 0 ? <p>まだメモがありません。「問診」と「診察」で、先に情報を集めましょう。</p>
-            : <p>S・O を選ぶか、欄にドラッグします。もう一度押すと外せます。</p>}
+            : <p>S・O を押すか欄へドラッグ。再度押すと解除。</p>}
           {ids.map(id => <div key={id} className="note" {...draggable(id)}>
             <Icon name="grip" size={16}/>
             <span>{id === next && <b className="tag">次</b>}{memo(data, id)}</span>
@@ -90,7 +105,7 @@ export function Chart({ data }: CaseProps) {
               </div>)}
             </section>
           })}
-          <p>A・P は次の「判断」で選びます。</p>
+          <p>A・P は次の「判断」で選びます。{more && <b className="more-notes">↓ メモの続き</b>}</p>
         </div>
       </div>
     </div>
