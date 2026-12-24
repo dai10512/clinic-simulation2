@@ -49,8 +49,8 @@ export class ViewCamera {
     } else if (nav.greeting) {
       // 受付のカウンターの上から、前のベンチの3人を横に並べて見る。
       shot = '待合'
-      fov = MathUtils.clamp(2 * Math.atan(.56 / camera.aspect) * 180 / Math.PI, 46, 92)
-      camera.position.set(benches.x + .3, 1.72, -1.25)
+      fov = MathUtils.clamp(2 * Math.atan(.524 / camera.aspect) * 180 / Math.PI, 46, 92)
+      camera.position.set(benches.x + .3, 1.72, -1.15)
       camera.lookAt(benches.x + .3, .86, benches.front)
     } else if (focus) {
       shot = people.exam.onFoot ? '歩行' : people.exam.action

@@ -6,7 +6,7 @@ import { createClinic } from '../src/presentation/scene/world.ts'
 import { Navigation } from '../src/presentation/scene/navigation.ts'
 import { People } from '../src/presentation/scene/people/people.ts'
 import { interaction } from '../src/presentation/scene/interaction.ts'
-import { crosses, free } from '../src/presentation/scene/motion.ts'
+import { benches, crosses, free } from '../src/presentation/scene/motion.ts'
 import './visibility.mjs'
 
 globalThis.matchMedia = () => ({ matches: false })
@@ -124,7 +124,7 @@ for (const { figure } of nav.people.waiting) {
 assert.deepEqual(called, cases.map((_, i) => i), '見回したあとも、全員を押して呼べること')
 for (const [i, { figure }] of nav.people.waiting.entries()) {
   camera.clearViewOffset()
-  camera.position.set(nav.x = figure.root.position.x, 1.5, nav.z = -.75)
+  camera.position.set(nav.x = figure.root.position.x, 1.5, nav.z = benches.front - 1.23)
   camera.lookAt(part(figure.root, '上体'))
   camera.updateMatrixWorld()
   nav.aim()

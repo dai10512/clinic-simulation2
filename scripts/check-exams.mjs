@@ -82,7 +82,7 @@ for (const data of cases) {
   const feet = ['右の足首', '左の足首'].map(name => patient.getObjectByName(name))
   const footA = new Vector3()
   const footB = new Vector3()
-  for (let frame = 25; frame < 900 && !arrival.seated; frame++) {
+  for (let frame = 25; frame < 1080 && !arrival.seated; frame++) {
     frames(1)
     if (frame > 175 && frame < 270) {
       patient.worldToLocal(feet[0].getWorldPosition(footA))

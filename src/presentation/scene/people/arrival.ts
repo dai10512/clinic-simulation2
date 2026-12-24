@@ -8,11 +8,11 @@ const benchX = benches.x + 1.5 * benches.spacing
 const seatedYaw = Math.PI + seatAngle
 // 前のベンチの席から、ほかの人の足元を避けて抜け、廊下は看護師の前、戸口は片側を空けて通る。
 const route = (bench: number) => new CatmullRomCurve3([
-  [bench, benches.front - stand], ...(bench < benchX - .1 ? [[bench + .3, -.46]] : []),
-  [benchX + .1, -.42], [-5.42, -.51],
-  [-4.33, -.25], [-3.68, .04], [-3.36, .46], [-3.326, 1.089],
-  [-3.056, 1.308], [-2.5, 1.32], [-.29, 1.32], [.24, 1.159],
-  [.52, .62], [.325, .132], [-.087, -.281], [-.178, -.917], [-.256, -1.423],
+  [bench, benches.front - stand], ...(bench < benchX - .1 ? [[bench + .3, benches.front - .94]] : []),
+  [benchX + .1, benches.front - .9], [-5.9, -.2],
+  [-4.9, 0], [-3.95, .5], [-3.46, 1.05], [-3.4, 1.72],
+  [-3.06, 1.97], [-2.5, 2], [.26, 1.95], [.79, 1.66],
+  [1.07, 1.12], [.78, .6], [.4, .05], [.25, -.6], [0, -1.3],
   [-.53, front.z], [basket.x, front.z], [front.x, front.z],
 ].map(([x, z]) => new Vector3(x, 0, z)))
 const callTime = 1.15
@@ -63,7 +63,7 @@ export class Arrival {
 
   get calling() { return this.entering && this.time < callTime }
   get signal() { return this.calling ? Math.sin(Math.PI * this.time / callTime) : 0 }
-  get gone() { return this.exiting && this.body.z >= 1.22 }
+  get gone() { return this.exiting && this.body.z >= door.z + .62 }
   private get timing() { return this.shuffledEntry && !this.exiting ? this.shuffling : this.regular }
   get seated() { return this.time === this.timing.end }
   get entering() { return this.called && !this.seated && !this.exiting }
@@ -105,24 +105,24 @@ export class Arrival {
       camera.position.set(-.068, 1.22, -.786)
       camera.lookAt(basket.x, .84, front.z + .26)
     } else if (this.calling) {
-      camera.position.set(-.575, 1.51, 1.945)
+      camera.position.set(door.x - .875, 1.51, door.z + 1.345)
       camera.lookAt(door.x + .99, 1.31, door.z + .45)
-    } else if (x < -3.57) {
-      camera.position.set(-3.117, 1.52, -.895)
+    } else if (x < -3.7) {
+      camera.position.set(-3.117, 1.52, -.7)
       camera.lookAt(x, 1.02, z)
     } else if (x < -2.93) {
-      camera.position.set(-3.343, 1.56, 2.852)
+      camera.position.set(-3.4, 1.56, 3.5)
       camera.lookAt(x, 1.02, z)
-    } else if (x < -.79 && z > door.z) {
-      camera.position.set(.841, 1.53, 1.926)
+    } else if (x < door.x - 1.09 && z > door.z) {
+      camera.position.set(door.x + .541, 1.53, door.z + 1.326)
       camera.lookAt(x, 1.02, z)
-    } else if (z > -.05) {
-      camera.position.set(-1.61, 1.49, 1.976)
+    } else if (z > door.z - .65) {
+      camera.position.set(-1.2, 1.49, 2.5)
       camera.lookAt(x, 1.102, Math.max(door.z, z))
     } else if (shoulder) {
       return false
     } else if (this.exiting) {
-      camera.position.set(-.63, 1.49, -3.218)
+      camera.position.set(-.63, 1.49, -3.4)
       camera.lookAt(x, 1, z)
     } else {
       const sit = MathUtils.smootherstep(this.time, lower, end)

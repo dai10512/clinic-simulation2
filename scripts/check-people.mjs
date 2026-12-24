@@ -59,7 +59,7 @@ for (const data of cases) {
   assert.ok(!occupied.visible && bag.x < -5)
   let crossed = false
   let putDown = false
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 1080; i++) {
     const previous = body.z
     frames(nav, 1)
     checkBag()
@@ -85,9 +85,9 @@ for (const data of cases) {
       frames(nav, 1)
       assert.equal(nav.clinic.panel.x, door.x + door.w)
       // 戸口で停止しても、医師が横を通れる。
-      const doctor = { x: -.035, z: -.035 }
+      const doctor = { x: door.x - .335, z: door.z - .635 }
       move(blocks, doctor, 0, 1.8)
-      assert.ok(doctor.z > 1.5)
+      assert.ok(doctor.z > door.z + .9)
     }
     assert.equal(occupied.visible, crossed)
   }
@@ -160,13 +160,13 @@ const before = arrival.body.z
 frames(nav, 45)
 assert.ok(before > door.z && before === arrival.body.z, '医師の前で待たない')
 nav.visit('医師席')
-frames(nav, 500)
+frames(nav, 600)
 assert.ok(arrival.seated)
 for (const view of Object.keys(views)) {
   const test = setup(cases[0])
   test.start(false, false)
   test.visit(view)
-  frames(test, 900)
+  frames(test, 1080)
   assert.ok(test.people.arrival.seated, view + 'の撮影位置が通行を妨げています')
 }
 for (const reduced of [true, false]) {

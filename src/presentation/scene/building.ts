@@ -1,6 +1,6 @@
 import { interior } from './palette.ts'
 import { half, ink, Model, steel, teal, white } from './model.ts'
-import { divider, door, hall, roomWidth } from './motion.ts'
+import { divider, door, hall, outer, roomWidth } from './motion.ts'
 
 const height = 2.9
 const { plaster } = interior
@@ -50,7 +50,7 @@ function slidingDoor(m: Model, active: boolean) {
     // 室内のスイッチはついたてで隠れないよう、戸口の脇の壁に付ける。
     m.box(x - .91, 1.29, z + .115, .182, .218, .046, white)
     m.mark(x - .91, 1.29, z + .14)
-    m.at(divider.x - .0705, .252, -half, () => {
+    m.at(divider.x - .0705, door.z - .348, -half, () => {
       m.box(0, 1.29, 0, .182, .218, .046, white)
       m.mark(0, 1.29, .025)
     })
@@ -84,23 +84,23 @@ function examDivider(m: Model) {
 }
 
 function entrance(m: Model) {
-  wall(m, -8.54, -8.1)
-  wall(m, -3.5, -2.8)
-  m.box(-5.8, 2.655, 0, 4.6, .49, .18, plaster, 'wall')
-  m.box(-5.8, 2.36, 0, 4.6, .1, .2, ink)
-  for (const x of [-7.4, -4.2]) {
+  wall(m, outer.west - .09, -8.7)
+  wall(m, -4.1, hall.west)
+  m.box(-6.4, 2.655, 0, 4.6, .49, .18, plaster, 'wall')
+  m.box(-6.4, 2.36, 0, 4.6, .1, .2, ink)
+  for (const x of [-8, -4.8]) {
     m.block(x, 0, 1.4, .18, false)
     m.box(x, 1.16, 0, 1.4, 2.32, .03, interior.glass, 'glass')
     for (const y of [.1, 1, 1.085]) m.box(x, y, 0, 1.4, y < .2 ? .2 : .04, .05, teal)
     for (const dx of [-.68, .68]) m.box(x + dx, 1.15, 0, .05, 2.3, .1, ink)
   }
-  m.box(-5.8, .003, -.69, 2.15, .006, 1.15, '#545f61', 'cloth')
-  m.label('玄関', -5.8, 2.64, -.095, .63, .25, Math.PI)
+  m.box(-6.4, .003, -.69, 2.15, .006, 1.15, '#545f61', 'cloth')
+  m.label('玄関', -6.4, 2.64, -.095, .63, .25, Math.PI)
 }
 
 // 待合側の袖壁の北端を回って廊下に入る。正面に戸口を見せない。
 function partition(m: Model) {
-  m.at(-3.84, 1.62, half, () => {
+  m.at(-4, 2.27, half, () => {
     wall(m, -1.04, 1.04)
     for (const x of [-1.04, 1.04]) m.oak(x, 1.45, 0, .046, 2.9, .215)
     m.label('診察室', 0, 1.73, -.101, .772, .246, Math.PI)
@@ -112,12 +112,12 @@ function roof(m: Model) {
   m.part(m.roof, () => {
     // 検査室前の廊下で折れる L 字の屋根。
     for (const [y, h, edge, color] of [[3, .2, .35, interior.ceiling], [3.16, .12, .37, teal], [3.24, .04, .22, '#adb1b0']] as const) {
-      m.box(-1.675, y, .525, 13.55 + 2 * edge, h, 8.95 + 2 * edge, color)
-      m.box(6.725 + edge, y, -.875, 3.25, h, 6.15 + 2 * edge, color)
+      m.box(-1.5, y, 1, 16.2 + 2 * edge, h, 10.7 + 2 * edge, color)
+      m.box(8.55 + edge, y, -.675, 3.9, h, 7.35 + 2 * edge, color)
     }
-    for (const x of [-5.7, -.825, 3.125, 6.725]) {
-      for (const z of [-2.84, -.54, 1.4, 3.56]) {
-        if (x > 6 && z > 3) continue
+    for (const x of [-6.3, -.45, 4.25, 8.55]) {
+      for (const z of [-3, -.4, 2.05, 4.7]) {
+        if (x > 8 && z > 4) continue
         m.box(x, 2.866, z, 1.43, .067, .45, steel)
         m.box(x, 2.828, z, 1.37, .015, .39, '#fcfcf9', 'light')
       }
@@ -130,26 +130,26 @@ export function building(m: Model) {
   const middle = west + roomWidth
   const lab = west + roomWidth * 2
   // 床材は壁の下で突き合わせる。
-  m.box(-5.665, -.06, .525, 5.73, .12, 9.11, white, 'boards')
-  m.box(2.815, -.06, -.875, 11.23, .12, 6.31, interior.vinyl, 'tile')
-  m.box(-1.475, -.06, 3.68, 2.65, .12, 2.8, interior.vinyl, 'tile')
-  m.box(2.515, -.06, 3.68, 5.33, .12, 2.8, white, 'boards')
-  m.at(0, -3.95, 0, () => {
-    wall(m, -8.54, west)
-    windowWall(m, west, middle, -.792, 1.15)
-    windowWall(m, middle, lab, -.792 + roomWidth, 1.15)
-    windowWall(m, lab, east + .09, 6.54, 1.68)
+  m.box(-6.24, -.06, 1, 6.88, .12, 10.86, white, 'boards')
+  m.box(3.89, -.06, -.675, 13.38, .12, 7.51, interior.vinyl, 'tile')
+  m.box(-1.25, -.06, 4.755, 3.1, .12, 3.35, interior.vinyl, 'tile')
+  m.box(3.49, -.06, 4.755, 6.38, .12, 3.35, white, 'boards')
+  m.at(0, outer.north, 0, () => {
+    wall(m, outer.west - .09, west)
+    windowWall(m, west, middle, -.5, 1.35)
+    windowWall(m, middle, lab, -.5 + roomWidth, 1.35)
+    windowWall(m, lab, east + .09, 8.35, 1.9)
   })
-  m.at(-8.45, 0, half, () => windowWall(m, -4.91, 3.86, -.69, 4.56))
-  m.at(east, 0, -half, () => windowWall(m, -3.86, 2.11, 1.4, 1.06))
-  m.at(west, 0, half, () => opening(m, -4.91, 3.86, -1.4, 1.34, '待合'))
+  m.at(outer.west, 0, half, () => windowWall(m, -6.26, 4.26, -.95, 5.4))
+  m.at(east, 0, -half, () => windowWall(m, -4.26, 2.91, 2.05, 1.06))
+  m.at(west, 0, half, () => opening(m, -6.26, 4.26, -2.05, 1.34, '待合'))
   examDivider(m)
-  m.at(lab, 0, half, () => wall(m, -.51, 3.86))
-  for (const x of [-.15, lab]) m.at(x, 0, half, () => wall(m, -4.91, -2.29))
+  m.at(lab, 0, half, () => wall(m, -1.01, 4.26))
+  for (const x of [outer.staff, lab]) m.at(x, 0, half, () => wall(m, -6.26, -3.09))
   m.at(0, north, 0, () => {
     opening(m, west + .09, middle, door.x, door.w, '診察室 1')
     opening(m, middle, lab, door.x + roomWidth, door.w, '診察室 2')
-    opening(m, lab, east - .09, 6.12, 1.13, '検査室')
+    opening(m, lab, east - .09, 7.75, 1.13, '検査室')
   })
   slidingDoor(m, true)
   m.at(roomWidth, 0, 0, () => {
@@ -157,21 +157,21 @@ export function building(m: Model) {
     m.block(door.x, door.z, door.w, door.d, false)
   })
   m.at(0, south, 0, () => {
-    opening(m, west + .09, -.15, -1.61, 1.06, 'お手洗い', -1)
-    opening(m, -.15, lab, 1.02, 1.12, 'スタッフルーム', -1)
+    opening(m, west + .09, outer.staff, -1.35, 1.06, 'お手洗い', -1)
+    opening(m, outer.staff, lab, 1.6, 1.12, 'スタッフルーム', -1)
     wall(m, lab, east + .09)
-    m.oak(3.34, .9, -.12, 3.1, .085, .065)
-    m.oak(6.63, .9, -.12, 2.97, .085, .065)
+    m.oak(4.355, .9, -.12, 4.09, .085, .065)
+    m.oak(8.455, .9, -.12, 3.62, .085, .065)
   })
-  m.at(0, 5, 0, () => {
+  m.at(0, outer.south, 0, () => {
     entrance(m)
-    wall(m, west, -.15)
+    wall(m, west, outer.staff)
   })
-  m.at(0, 5, Math.PI, () => windowWall(m, -lab - .09, .15, -3.4, 1.76))
+  m.at(0, outer.south, Math.PI, () => windowWall(m, -lab - .09, -outer.staff, -4.1, 2.1))
   partition(m)
   for (const [name, x, z] of [
-    ['診察室 1', -.59, .949], ['診察室 2', -.59 + roomWidth, .949], ['検査室', 5.32, .949],
-    ['お手洗い', -2.43, 1.851], ['スタッフ', .218, 1.851],
+    ['診察室 1', door.x - .89, north + .349], ['診察室 2', door.x - .89 + roomWidth, north + .349], ['検査室', 6.95, north + .349],
+    ['お手洗い', -2.17, south - .349], ['スタッフ', .798, south - .349],
   ] as const) {
     m.box(x, 2.254, z, .047, .228, .513, white)
     for (const s of [-1, 1]) m.label(name, x + s * .025, 2.254, z, .467, .19, s * half)

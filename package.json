@@ -8,8 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run",
-    "check": "tsc -b && vitest run && oxlint && npm audit --audit-level=high"
+    "test": "vitest run --dir src",
+    "check": "tsc -b && vitest run --dir src && oxlint && npm audit --audit-level=high"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

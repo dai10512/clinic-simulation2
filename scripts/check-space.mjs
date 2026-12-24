@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { createClinic } from '../src/presentation/scene/world.ts'
 import { obstructed } from './visibility.mjs'
-import { aisle, bedside, chair, divider, door, free, hall, patientSeat, move, riseOffset, roomWidth, roomX, views } from '../src/presentation/scene/motion.ts'
+import { aisle, bedside, chair, counterAt, divider, door, free, hall, patientSeat, move, riseOffset, roomWidth, roomX, views } from '../src/presentation/scene/motion.ts'
 import { Navigation } from '../src/presentation/scene/navigation.ts'
 
 const clinic = createClinic()
@@ -25,7 +25,7 @@ function reach() {
     const [x, z] = queue[i]
     const name = x + ',' + z
     if (seen.has(name) || !free(blocks, x / 10, z / 10)) continue
-    assert.ok(Math.abs(x) < 130 && z < 200 && z > -110, '敷地を越えました')
+    assert.ok(Math.abs(x) < 150 && z < 215 && z > -110, '敷地を越えました')
     seen.add(name)
     queue.push([x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1])
   }
@@ -35,11 +35,11 @@ function reach() {
 const closed = reach()
 assert.ok(!closed(aisle.far, aisle.z), '閉じたドアを通れました')
 assert.ok(!closed(chair.x, chair.z))
-assert.ok(!closed(-6, -1.48))
+assert.ok(!closed(counterAt.x + .5, counterAt.z))
 const p = { x: -6, z: -.48 }
 move(blocks, p, .5, -5)
-assert.ok(p.z > -.79 && p.x > -5.51, 'カウンターに沿って滑れません')
-const inside = { x: -6, z: -1.48 }
+assert.ok(p.z > counterAt.z + .69 && p.x > -5.51, 'カウンターに沿って滑れません')
+const inside = { x: counterAt.x + .5, z: counterAt.z }
 move(blocks, inside, 0, 1)
 assert.ok(free(blocks, inside.x, inside.z), '家具から抜けられません')
 
@@ -51,21 +51,22 @@ nav.toggleDoor()
 assert.ok(display.open, '戸口で閉じました')
 frames(22)
 nav.cancel()
-assert.ok(nav.z < .2)
+assert.ok(nav.z < door.z - .4)
 const open = reach()
 for (const [name, [x, z]] of Object.entries(views)) {
   if (name !== '医師席') assert.ok(open(x, z), name)
 }
-for (const [x, z] of [[chair.x + riseOffset, chair.z], [1.4, 3.6], [4.1, 3.6], [-1.3, 3.5], [6.2, -1.6], [7, 1.4], [0, 15]]) {
+for (const [x, z] of [[chair.x + riseOffset, chair.z], [1.9, 4.3], [5.1, 4.3], [-1.2, 4.3], [7.7, -1.9], [8.6, 2.05], [0, 15]]) {
   assert.ok(open(x, z), [x, z].join(','))
 }
 assert.ok(!open(door.x + roomWidth, door.z), '診察室 2 の戸を通れました')
 assert.ok(open(door.x + roomWidth, door.z - .46), '奥から診察室 2 に行けません')
 assert.ok(!open(divider.x, aisle.z))
 const staff = { x: chair.x + riseOffset, z: chair.z }
-move(blocks, staff, 0, -.79)
+const around = staff.z - (divider.end - .54)
+move(blocks, staff, 0, -around)
 move(blocks, staff, 2 * (divider.x - staff.x), 0)
-move(blocks, staff, 0, .79)
+move(blocks, staff, 0, around)
 assert.ok(Math.abs(staff.x - roomX(chair.x + riseOffset, false)) < .01 && Math.abs(staff.z - chair.z) < .01)
 clinic.model.bake()
 clinic.model.main.updateMatrixWorld()
@@ -77,7 +78,7 @@ for (const active of [true, false]) {
   }
 }
 assert.ok(open(door.x, door.z) && open(aisle.far, aisle.z))
-assert.ok(hall.south - hall.north - .2 >= 1.2 && hall.south - hall.north - .2 <= 1.5)
+assert.ok(hall.south - hall.north - .2 >= 1.5 && hall.south - hall.north - .2 <= 1.8)
 for (const active of [true, false]) {
   assert.ok(Math.abs(roomX(bedside.x, active) - divider.x) < .6)
   assert.ok(!free(blocks, roomX(bedside.x, active), bedside.z))

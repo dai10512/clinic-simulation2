@@ -3,7 +3,7 @@ import { MathUtils } from 'three'
 import type { CaseData } from '../../../domain/case.ts'
 import { type Model, teal } from '../model.ts'
 import { Doctor } from './doctor.ts'
-import { benches, door, type Point } from '../motion.ts'
+import { benches, counterAt, door, type Point } from '../motion.ts'
 import { Examination } from './examination.ts'
 import { Arrival } from './arrival.ts'
 import type { Appearance } from './face.ts'
@@ -47,12 +47,12 @@ export class People {
       m.cameraBlocks.push({ x, z, w: .49, d: .39 })
       return person
     }
-    this.clerk = place({ ...staff, staff: '受付' }, -5.42, -2.106, .759)
+    this.clerk = place({ ...staff, staff: '受付' }, counterAt.x + .54, counterAt.z - .626, .759)
     this.clerk.typeKeys(0)
     this.nurse = place({ ...staff, staff: '看護師', shirt: people.uniform }, door.x + .99, door.z + .45, -1.33)
     this.doctor = new Doctor(m)
     this.standing = place({ woman: false, hair: '#564139', shirt: people.ochre, older: false },
-      -7.65, 3.26, 2.45)
+      -8.6, 4.2, 2.45)
     // 受付から見て左から 1・2・3 の順。
     this.waiting = cases.slice(0, benches.seats).map((item, i) => {
       const patient = figure(m, appearance(item.patient))

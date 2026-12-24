@@ -56,7 +56,7 @@ export class Navigation {
   z = 0
   private yaw = 0
   private pitch = 0
-  private map = { x: -.1, z: .53, angle: -.13, tilt: 1.19, zoom: 1 }
+  private map = { x: .45, z: 1, angle: -.13, tilt: 1.19, zoom: 1 }
 
   constructor(clinic: Clinic, update: (display: Display) => void) {
     this.clinic = clinic
@@ -145,7 +145,7 @@ export class Navigation {
     if (view === '全体') {
       this.overhead = true
       this.roof = false
-      this.map = { x: -.1, z: .53, angle: -.13, tilt: 1.19, zoom: 1 }
+      this.map = { x: .45, z: 1, angle: -.13, tilt: 1.19, zoom: 1 }
     } else {
       this.overhead = false
       this.greeting = this.lobby && view === '受付'
@@ -222,9 +222,9 @@ export class Navigation {
     const map = this.map
     const s = Math.sin(map.angle)
     const c = Math.cos(map.angle)
-    const scale = 27 * map.zoom / width
-    map.x = clamp(map.x - scale * (dx * c + dy * s), -12, 12)
-    map.z = clamp(map.z - scale * (dy * c - dx * s), -10, 19)
+    const scale = 32 * map.zoom / width
+    map.x = clamp(map.x - scale * (dx * c + dy * s), -13, 14)
+    map.z = clamp(map.z - scale * (dy * c - dx * s), -10, 20)
     this.wake()
   }
 
@@ -236,7 +236,7 @@ export class Navigation {
 
   private overview(camera: PerspectiveCamera) {
     const { x, z, tilt, angle, zoom } = this.map
-    const distance = Math.max(18, 26 / camera.aspect) * zoom
+    const distance = Math.max(21.5, 31 / camera.aspect) * zoom
     const flat = Math.cos(tilt) * distance
     camera.position.set(x + flat * Math.sin(angle), 1 + distance * Math.sin(tilt), z + flat * Math.cos(angle))
     camera.lookAt(x, 1, z)
