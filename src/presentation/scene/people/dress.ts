@@ -1,4 +1,4 @@
-import { Bone, Group, InstancedMesh, MeshStandardMaterial, type Object3D, Skeleton, SkinnedMesh } from 'three'
+import { BackSide, Bone, DoubleSide, FrontSide, Group, InstancedMesh, MeshStandardMaterial, type Object3D, Skeleton, SkinnedMesh } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ink, teal, white } from '../model.ts'
 import { people } from '../palette.ts'
@@ -64,10 +64,13 @@ function colors(look: Appearance): Record<string, string> {
 
 const dressed = new WeakSet<Object3D>()
 const materials = new Map<string, MeshStandardMaterial>()
-function material(color: string, glossy: boolean) {
-  const key = color + glossy
+// 白衣は前が開いていて内側も見えるので、両面を描く。ほかは外側だけ。
+function material(color: string, glossy: boolean, open: boolean) {
+  const key = color + glossy + open
   let found = materials.get(key)
-  if (!found) materials.set(key, found = new MeshStandardMaterial({ color, roughness: glossy ? .55 : .79 }))
+  if (!found) materials.set(key, found = new MeshStandardMaterial({
+    color, roughness: glossy ? .55 : .79, side: open ? DoubleSide : FrontSide, shadowSide: BackSide,
+  }))
   return found
 }
 
@@ -102,7 +105,7 @@ export function wear(root: Object3D, look: Appearance, templates: Template[]) {
     if (!wanted.has(part)) continue
     const skeleton = new Skeleton(mesh.skeleton.bones.map(b => bones.get(b.name)!))
     const name = (mesh.material as { name: string }).name
-    const clothed = new SkinnedMesh(mesh.geometry, material(paint[name] ?? white, name.startsWith('hair')))
+    const clothed = new SkinnedMesh(mesh.geometry, material(paint[name] ?? white, name.startsWith('hair'), name === 'coat' || name === 'lapel'))
     clothed.castShadow = true
     clothed.receiveShadow = true
     clothed.frustumCulled = false
