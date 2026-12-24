@@ -80,7 +80,7 @@
     "O": ["forehead", "eyes", "arm"]
   },
   "assessment": [
-    { "id": "bell", "label": "顔面神経麻痺（ベル麻痺）の疑い", "correct": true },
+    { "id": "bell", "label": "顔面神経麻痺（ベル麻痺）の疑い", "correct": true, "explanation": "昨日の朝、急に始まりました。右のおでこにしわが寄らず、目も閉じきりません。手足や言葉の症状はありません。" },
     { "id": "stroke", "label": "脳卒中の疑い", "correct": false },
     { "id": "parkinson", "label": "パーキンソン病の疑い", "correct": false }
   ],
