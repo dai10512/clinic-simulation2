@@ -10,8 +10,6 @@ from parts import B, PARTS, apply_mods, bent, cyl, finish, keep, material, rbox,
 
 # 収納の幅と扉の数。furniture.ts の cabinet() が、幅（cm）を名前にして選ぶ。
 CABINETS = [(.88, 2), (1.2, 3), (2.1, 4), (2.2, 4), (3.47, 7)]
-SCREENS = [1.11, 1.53]
-DOOR = 1.24
 
 
 def box(x, y, z, w, h, d, mat, bevel=.004, segments=2, **more):
@@ -134,11 +132,18 @@ def desk(side):
     box(0, .405, -.313, 1.77, .592, .03, 'white', .006)
     for dx in (-.91, .91):
         box(dx, .354, 0, .05, .708, .68, 'white', .012, 3)
+        for z in (-.3, .3):
+            cyl((dx, .004, z), .018, .008, 'plastic', vertices=16, bevel=.002)
+    # 天板の奥の配線口。
+    cyl((.6 * side, .773, -.29), .03, .004, 'plastic', vertices=24, bevel=.0015)
     box(-.61 * side, .36, 0, .51, .7, .643, 'pale', .008)
+    box(-.61 * side, .03, .31, .49, .05, .012, 'plastic', .003, 1)
     for i in range(3):
         y = .17 + i * .211
         box(-.61 * side, y, .327, .492, .203, .028, 'white', .007, 3)
         handle(-.61 * side, y + .05, .341, .14)
+        # 引き出しの名札入れ。
+        box(-.61 * side + .17 * side, y + .055, .3415, .06, .025, .003, 'metal', .001, 1)
     return finish('desk_right' if side > 0 else 'desk_left')
 
 
@@ -176,6 +181,7 @@ def cabinet(w, count):
         cx = w * ((i + .5) / count - .5)
         box(cx, .462, .254, w / count - .007, .719, .026, 'white', .008, 3)
         handle(cx, .765, .267, .135)
+        cyl((cx + .06, .765, .267), .007, .004, 'metal', axis='Z', vertices=12)
     return finish(f'cabinet_{round(w * 100)}')
 
 
@@ -224,6 +230,14 @@ def counter():
     for i in range(-23, 24):
         box(i * .069, .555, .428, .046, .763, .036, 'oak', .012, 2)
     box(0, 1.062, 0, 3.67, .079, .895, 'white', .034, 5)
+    # 天板の手前のふち（オーク）と、ペン立て・卓上の案内札。
+    box(0, 1.104, .43, 3.6, .012, .04, 'oak', .005, 2)
+    cyl((-1.25, 1.14, .1), .035, .09, 'teal', vertices=20, bevel=.006)
+    for i, dx in enumerate((-.012, .008, -.004)):
+        cyl((-1.25 + dx, 1.2 + .005 * i, .1 + .01 * (i - 1)), .004, .11, ('white', 'plastic', 'mint')[i], vertices=8)
+    box(1.1, 1.16, .12, .22, .14, .012, 'white', .004, 2, rx=-.25)
+    box(1.1, 1.16, .127, .19, .11, .002, 'mint', .001, 1, rx=-.25)
+    box(1.1, 1.108, .1, .22, .012, .08, 'plastic', .004, 1)
     return finish('counter')
 
 
@@ -242,6 +256,12 @@ def cart():
     bent([(.276, .91, -.17), (.35, .96, -.17), (.35, .96, .17), (.276, .91, .17)], .013, 'metal', .04)
     box(-.11, .623, 0, .318, .17, .32, 'mint', .02, 3)
     box(-.11, .72, 0, .332, .026, .331, 'white', .011, 3)
+    # 棚の四隅のバンパー。
+    for y in (.192, .517, .862):
+        for s in (-1, 1):
+            for z in (-.19, .19):
+                cyl((s * .298, y, z), .014, .036, 'wheel', vertices=12, bevel=.005)
+    box(.25, .623, .16, .06, .012, .012, 'metal', .004, 1)
     for i in range(3):
         box(.092, .896 + i * .035, 0, .27, .033, .23, 'mint' if i == 1 else 'white', .014, 3)
     return finish('cart')
@@ -281,68 +301,8 @@ def basket():
     return finish('basket')
 
 
-def fridge():
-    box(0, .837, 0, .72, 1.674, .652, 'pale', .025, 4)
-    for y, h in ((.368, .62), (1.17, .955)):
-        box(0, y, .338, .71, h, .085, 'white', .024, 4)
-        bent([(-.27, y - h * .3, .375), (-.27, y - h * .3, .425), (-.27, y + h * .3, .425), (-.27, y + h * .3, .375)],
-             .011, 'metal', .03)
-    return finish('fridge')
-
-
-def locker():
-    box(0, 1, 0, .543, 2, .54, 'body', .006)
-    box(0, 1, .274, .531, 1.977, .024, 'pale', .008, 3)
-    bent([(-.16, .985, .284), (-.16, .985, .315), (-.16, 1.15, .315), (-.16, 1.15, .284)], .008, 'metal', .015)
-    for j in range(3):
-        box(0, 1.727 + j * .039, .287, .245, .012, .006, 'metal', .003, 1)
-    return finish('locker')
-
-
-def table():
-    """休憩室の机。"""
-    box(0, .72, 0, 2.037, .06, .853, 'oak', .02, 4)
-    for s in (-1, 1):
-        for dx in (-.86, .86):
-            cone((dx, .345, s * .333), .021, .03, .69, 'plastic', vertices=24)
-    return finish('table')
-
-
-def toilet():
-    box(0, .525, -.295, .5, .8, .24, 'white', .06, 5)
-    box(0, .925, -.295, .52, .045, .262, 'white', .018, 4)
-    cyl((0, .952, -.295), .034, .012, 'metal', bevel=.003)
-    bowl_ = cone((0, .2, .1), .13, .215, .4, 'white', .03, 40)
-    seat = cyl((0, .43, .12), .235, .06, 'white', bevel=.02, vertices=48)
-    lid = cyl((0, .478, .12), .232, .035, 'linen', bevel=.015, vertices=48)
-    # 前後に長い楕円にする。
-    for obj in (bowl_, seat, lid):
-        for v in obj.data.vertices:
-            v.co.y = -.12 + (v.co.y + .12) * 1.25
-    box(0, .22, -.19, .24, .4, .2, 'white', .04, 3)
-    return finish('toilet')
-
-
-def screen(width):
-    """腰板付きのついたて。"""
-    box(0, .46, 0, width, .92, .07, 'oak', .01, 3)
-    box(0, 1.382, 0, width - .02, .924, .036, 'screen', .004, 1)
-    for s in (-1, 1):
-        box(s * (width / 2 - .035), 1.382, 0, .07, .924, .074, 'oak', .014, 3)
-    box(0, 1.863, 0, width, .042, .08, 'oak', .014, 3)
-    return finish(f'screen_{round(width * 100)}')
-
-
-def door(width):
-    box(0, 1.1, 0, width, 2.19, .064, 'oak', .012, 3)
-    for s in (-1, 1):
-        box(0, 1.43, s * .034, .24, 1.22, .009, 'screen', .004, 1)
-        bent([(-.49, .87, s * .03), (-.49, .87, s * .05), (-.49, 1.27, s * .05), (-.49, 1.27, s * .03)],
-             .006, 'metal', .015)
-    return finish('door')
-
-
 def fixtures():
+    from fittings import DOOR, SCREENS, door, fridge, locker, screen, table, toilet
     return [plant(), monitor(), keyboard(), desk(1), desk(-1), tray(), dispenser(),
             *(cabinet(w, n) for w, n in CABINETS), sink(), shelf(), counter(), cart(), stool(), bin_(), basket(),
             fridge(), locker(), table(), toilet(), *(screen(w) for w in SCREENS), door(DOOR)]

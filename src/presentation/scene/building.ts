@@ -3,7 +3,7 @@ import { half, ink, Model, steel, teal, white } from './model.ts'
 import { divider, door, hall, outer, roomWidth } from './motion.ts'
 
 const height = 2.9
-const { plaster } = interior
+const { plaster, wainscot } = interior
 
 function wall(m: Model, left: number, right: number) {
   const x = (left + right) / 2
@@ -11,7 +11,12 @@ function wall(m: Model, left: number, right: number) {
   m.box(x, height / 2, 0, w, height, .18, plaster, 'wall')
   m.oak(x, .066, 0, w, .132, .208, '#e4dbcc')
   m.block(x, 0, w, .2, false)
-  for (const side of [-1, 1]) m.face(x, .005, side * .108, w * 1.32, .38, 'shade', 0, -half)
+  for (const side of [-1, 1]) {
+    m.face(x, .005, side * .108, w * 1.32, .38, 'shade', 0, -half)
+    // 腰の高さまで温かい色の腰壁を張り、木の見切りで押さえる。
+    m.box(x, .52, side * .0925, w, .78, .005, wainscot, 'wall')
+    m.oak(x, .918, side * .097, w, .03, .014, '#d9c7b0')
+  }
 }
 
 function windowWall(m: Model, left: number, right: number, x: number, w: number) {
@@ -19,6 +24,8 @@ function windowWall(m: Model, left: number, right: number, x: number, w: number)
   wall(m, x + w / 2, right)
   m.block(x, 0, w, .36, false)
   m.box(x, .425, 0, w, .85, .18, plaster, 'wall')
+  // 窓の下も腰壁を続ける（見切りは窓台が兼ねる）。
+  for (const side of [-1, 1]) m.box(x, .4885, side * .0925, w, .713, .005, wainscot, 'wall')
   m.box(x, 2.7, 0, w, .4, .18, plaster, 'wall')
   m.box(x, 1.675, 0, w, 1.65, .018, interior.glass, 'glass')
   m.oak(x, .877, .072, w + .15, .055, .36)

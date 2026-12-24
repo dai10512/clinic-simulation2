@@ -13,6 +13,8 @@ export type Appearance = {
 
 export const { skin } = people
 const { blush, lip } = people
+const iris = '#5a3d2c'
+const lid = '#d9a690'
 
 // 顔の正面は +z。本人の右は -x。
 export function face(m: Model, head: Group, { hair, woman, older, staff }: Appearance) {
@@ -55,12 +57,20 @@ export function face(m: Model, head: Group, { hair, woman, older, staff }: Appea
     return part
   }
   function side(s: number) {
-    const eye = feature(s * .045, -.006, .111, () => {
-      m.ball(0, 0, 0, .021, .029, .014, '#3a2c2b', s * .35)
-      m.ball(-.003, .006, .007, .005, .006, .004, white)
+    // 白目・虹彩・瞳・光・上まぶたの線で、点ではなく目に見せる。
+    const eye = feature(s * .045, -.006, .109, () => {
+      m.ball(0, 0, 0, .032, .022, .011, '#f6f1ea', s * .35)
+      m.ball(-s * .001, -.0005, .0038, .0185, .0195, .007, iris, s * .35)
+      m.ball(-s * .001, -.0005, .0062, .0095, .0105, .005, '#17110f', s * .35)
+      m.ball(-.004, .0045, .0082, .0048, .0052, .003, white)
+      m.ball(.0035, -.004, .0078, .0024, .0026, .002, white)
+      m.ball(0, .0085, .0035, .036, .0062, .009, '#2e2322', s * .35, -s * .1)
+      m.ball(s * .0155, .0072, .002, .009, .0042, .007, '#2e2322', s * .35, -s * .55)
+      m.ball(0, .0125, .001, .034, .0035, .007, lid, s * .35, -s * .08)
     })
     const brow = feature(s * .047, .035, .113, () => {
-      m.ball(0, 0, 0, .049, .01, .01, older ? '#71645b' : hair, s * .37, -.11 * s)
+      m.ball(0, 0, 0, .049, .0085, .009, older ? '#71645b' : hair, s * .37, -.11 * s)
+      m.ball(s * .016, -.0015, -.001, .022, .007, .008, older ? '#71645b' : hair, s * .37, -.26 * s)
     })
     const corner = feature(s * .015, -.078, .1, () => {
       m.ball(s * .007, 0, -.002, .022, .007, .007, lip, s * .18)

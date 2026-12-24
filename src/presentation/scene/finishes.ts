@@ -85,7 +85,21 @@ function grain(ctx: Paint, kind: string) {
     }
   }
   if (kind === 'tile' || kind === 'paving') {
-    ctx.fillStyle = '#cfcecb'
+    // 1枚ずつ色をわずかに変え、目地に陰を付けて、一枚板に見えないようにする。
+    for (let i = 0; i < 512; i += 128) {
+      for (let j = 0; j < 512; j += 128) {
+        ctx.fillStyle = rand() > .5 ? '#ffffff' : '#8a7f70'
+        ctx.globalAlpha = .025 + rand() * .045
+        ctx.fillRect(i, j, 128, 128)
+      }
+    }
+    ctx.globalAlpha = 1
+    ctx.fillStyle = '#ffffff55'
+    for (let i = 0; i < 512; i += 128) {
+      ctx.fillRect(i + 1, 0, 1, 512)
+      ctx.fillRect(0, i + 1, 512, 1)
+    }
+    ctx.fillStyle = '#bdb8ae'
     for (let i = 0; i < 512; i += 128) {
       ctx.fillRect(i, 0, 1, 512)
       ctx.fillRect(0, i, 512, 1)
