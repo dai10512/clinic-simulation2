@@ -15,8 +15,8 @@ function joint(parent: Group, x: number, y: number, z = 0) {
 
 function clothes(m: Model, { shirt, staff }: Appearance) {
   m.contour([
-    [0, -.057], [.185, -.054], [.207, -.03], [.206, .032], [.187, .178], [.204, .37],
-    [.21, .46], [.18, .5], [.1, .525], [0, .53],
+    [0, -.057], [.185, -.054], [.207, -.03], [.206, .032], [.184, .178], [.19, .37],
+    [.194, .46], [.166, .5], [.1, .525], [0, .53],
   ], .69, shirt)
   m.rod(0, .54, 0, .121, .12, '#da9e89')
   m.ball(0, .51, 0, .19, .053, .158, staff ? ink : '#f1efeb')
@@ -66,7 +66,7 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
   })
 
   // 肩峰は身長の約 0.818、上腕 0.186・前腕 0.146（Drillis & Contini）。people.py の SHOULDER・UPPER・LOWER と同じ。
-  const shoulder = joint(chest, s * .193, .467)
+  const shoulder = joint(chest, s * .176, .467)
   const elbow = joint(shoulder, 0, -upper)
   const hand = joint(elbow, 0, -lower)
   const side = s < 0 ? '右' : '左'
@@ -77,8 +77,8 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
   elbow.name = side + 'の肘'
   hand.name = side + 'の手首'
   m.part(shoulder, () => {
-    m.ball(0, 0, 0, .145, .151, .152, look.shirt)
-    m.rod(0, -upper / 2, 0, .144, upper, look.shirt, 0, 0, .82)
+    m.ball(0, 0, 0, .135, .141, .142, look.shirt)
+    m.rod(0, -upper / 2, 0, .134, upper, look.shirt, 0, 0, .82)
   })
   m.part(elbow, () => {
     m.ball(0, 0, 0, .12, .122, .12, look.shirt)

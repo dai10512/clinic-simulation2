@@ -22,7 +22,8 @@ PREVIEW = ARGS[1] if len(ARGS) > 1 else None
 STANDING = .968
 HEAD = (0, STANDING + .677, .011)
 # 肩峰は身長の約 0.818、上腕 0.186・前腕 0.146（Drillis & Contini）。手首の高さは前と同じ約 0.88 m。
-SHOULDER = (.193, STANDING + .467)
+# 肩の x は、肩峰幅が日本人の成人男性の目安（約 39 cm）になる値。
+SHOULDER = (.176, STANDING + .467)
 UPPER, LOWER = .31, .245
 HIP_X, THIGH, SHIN = .096, .425, .455
 ARM_OPEN = .12
@@ -164,12 +165,12 @@ def torso(part, shell=0.0, skirt=False, mats=None):
         (1.03, .158, .101, .112, -.004),
         (1.10, .143, .095, .098, 0),
         (1.18, .147, .103, .099, .004),
-        (1.26, .158, .113, .103, .008),
-        (1.33, .166, .114, .104, .006),
-        (1.39, .180, .108, .102, .003),
-        (1.428, .190, .098, .096, 0),
-        (1.452, .182, .086, .088, -.002),
-        (1.470, .142, .072, .078, -.005),
+        (1.26, .158, .112, .102, .008),
+        (1.33, .165, .112, .102, .006),
+        (1.39, .166, .104, .099, .003),
+        (1.428, .172, .095, .093, 0),
+        (1.452, .164, .084, .086, -.002),
+        (1.470, .130, .071, .077, -.005),
         (1.486, .086, .058, .064, -.006),
         (1.498, .060, .050, .054, -.006),
     ]
@@ -192,7 +193,7 @@ def torso(part, shell=0.0, skirt=False, mats=None):
     for i in range(start, len(part.verts)):
         x, y, z = part.verts[i]
         w = dict(part.weights[i])
-        sh = .5 * smooth(.11, .18, abs(x)) * smooth(1.32, 1.43, y)
+        sh = .5 * smooth(.10, .165, abs(x)) * smooth(1.32, 1.43, y)
         if sh:
             for k in w:
                 w[k] *= 1 - sh
@@ -307,10 +308,14 @@ def arm(part, s, sleeve='shirt', extra=0.0, cuff='cuff', short=False):
     ]
     # 上の値は上腕 .267・前腕 .216 で決めた形。今の長さに合わせて伸ばす。
     rows = [(d * UPPER / .267 if d <= .267 else UPPER + (d - .267) * LOWER / .216, rx, rz) for d, rx, rz in rows]
+    # 上腕は日本人の目安（周り約 27 cm）に合わせて細くする。肘から先はそのまま。
+    rows = [(d, rx * (1 - .07 * smooth(UPPER + .03, UPPER - .03, d)), rz * (1 - .07 * smooth(UPPER + .03, UPPER - .03, d))) for d, rx, rz in rows]
     rows = lerp_profile(rows, 2)
     rings, weights, mats = [], [], []
     for d, rx, rz in rows:
-        rings.append(hring(sy - d, rx + extra, rz + extra, cx=sx, n=28))
+        # 白衣の袖は肩の上で細め、肩パッドのような角を作らない。
+        e = extra * (.35 + .65 * smooth(.0, .09, d))
+        rings.append(hring(sy - d, rx + e, rz + e, cx=sx, n=28))
         bend = smooth(UPPER - .05, UPPER + .05, d)
         top = smooth(-.04, .0, d)
         w = {'chest': 1 - top, 'shoulder.' + side: top * (1 - bend), 'elbow.' + side: top * bend}
@@ -369,7 +374,7 @@ def hand(part, s):
 def neck(part):
     hx, hy, hz = HEAD
     # 首。上の端は頭の中に隠れる。後ろ（うなじ）を少し高く。
-    rows = [(1.44, .062, .056), (1.49, .060, .054), (1.53, .057, .052), (1.575, .054, .049)]
+    rows = [(1.44, .060, .055), (1.49, .058, .053), (1.53, .055, .051), (1.575, .053, .048)]
     rings = [hring(y, rx, rz, cz=hz - .016, n=24) for y, rx, rz in rows]
     weights = [{'chest': 1 - smooth(1.50, 1.56, y), 'head': smooth(1.50, 1.56, y)} for y, _, _ in rows]
     part.loft(rings, weights, ['skin'] * len(rows))
