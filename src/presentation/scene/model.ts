@@ -1,7 +1,7 @@
 import {
   Box3, BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
-  IcosahedronGeometry, InstancedMesh, LatheGeometry, Object3D, PlaneGeometry,
-  SphereGeometry, TorusGeometry, Vector2, type Matrix4, type Texture, MeshStandardMaterial,
+  IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Object3D, PlaneGeometry,
+  SphereGeometry, TorusGeometry, Vector2, type Texture, MeshStandardMaterial,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Block } from './motion.ts'
@@ -59,8 +59,10 @@ export class Model {
   }
 
   // build で組む形は代わりの形として、家具の glb を読み込んだあとに隠す。
-  asset(name: string, tints: Record<string, string>, build: () => void) {
-    this.placements.push({ name, parent: this.current, matrix: this.origin.matrix.clone(), tints })
+  // 原点からずらすときと、植物のように大きさを変えるときだけ、位置と倍率を渡す。
+  asset(name: string, tints: Record<string, string>, build: () => void, x = 0, y = 0, z = 0, scale = 1) {
+    const matrix = new Matrix4().makeScale(scale, scale, scale).setPosition(x, y, z).premultiply(this.origin.matrix)
+    this.placements.push({ name, parent: this.current, matrix, tints })
     const previous = this.fallback
     this.fallback = name
     build()

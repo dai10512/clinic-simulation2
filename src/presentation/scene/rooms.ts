@@ -19,10 +19,12 @@ function consulting(m: Model, active: boolean) {
   const width = active ? 1.11 : 1.53
   m.at(active ? -.68 : 4.225, active ? -.045 : -.306, active ? half : 0, () => {
     m.block(0, 0, width, .08)
-    m.oak(0, .46, 0, width, .92, .074)
-    m.box(0, 1.382, 0, width, .924, .044, interior.screen)
-    for (const x of [-1, 1]) m.oak(x * (width / 2 - .035), 1.382, 0, .07, .924, .074)
-    m.oak(0, 1.863, 0, width, .038, .08)
+    m.asset('screen_' + Math.round(width * 100), {}, () => {
+      m.oak(0, .46, 0, width, .92, .074)
+      m.box(0, 1.382, 0, width, .924, .044, interior.screen)
+      for (const x of [-1, 1]) m.oak(x * (width / 2 - .035), 1.382, 0, .07, .924, .074)
+      m.oak(0, 1.863, 0, width, .038, .08)
+    })
   })
   workstation(m, active)
   consultingDetails(m, active)
@@ -40,11 +42,13 @@ function receptionDesk(m: Model) {
   })
   m.at(-5.96, -2.53, 0, () => {
     m.block(0, 0, 3.65, .89)
-    m.box(0, .08, 0, 3.41, .16, .694, ink)
-    m.soft(0, .587, 0, 3.57, .954, .814, interior.ceiling, .105)
-    m.oak(0, .555, .408, 3.29, .763, .025)
-    for (let i = -23; i <= 23; i++) m.oak(i * .069, .555, .434, .047, .763, .028)
-    m.soft(0, 1.062, 0, 3.67, .079, .895, white)
+    m.asset('counter', {}, () => {
+      m.box(0, .08, 0, 3.41, .16, .694, ink)
+      m.soft(0, .587, 0, 3.57, .954, .814, interior.ceiling, .105)
+      m.oak(0, .555, .408, 3.29, .763, .025)
+      for (let i = -23; i <= 23; i++) m.oak(i * .069, .555, .434, .047, .763, .028)
+      m.soft(0, 1.062, 0, 3.67, .079, .895, white)
+    })
     m.label('受付', 0, .632, .453, 1.05, .466)
   })
   counter(m)
@@ -93,20 +97,22 @@ function staff(m: Model) {
     for (let i = -1.5; i <= 1.5; i++) {
       const x = i * .543
       m.block(x, 0, .543, .569)
-      m.box(x, 1, 0, .543, 2, .54, '#9b9fa2')
-      m.box(x, 1, .274, .535, 1.981, .026, '#d4d7d6')
-      m.box(x - .16, 1.067, .304, .04, .168, .033, steel)
-      for (let j = 0; j < 3; j++) m.box(x, 1.727 + j * .039, .289, .245, .014, .005, steel)
+      m.asset('locker', {}, () => {
+        m.box(x, 1, 0, .543, 2, .54, '#9b9fa2')
+        m.box(x, 1, .274, .535, 1.981, .026, '#d4d7d6')
+        m.box(x - .16, 1.067, .304, .04, .168, .033, steel)
+        for (let j = 0; j < 3; j++) m.box(x, 1.727 + j * .039, .289, .245, .014, .005, steel)
+      }, x)
     }
   })
   // 机の北側を空け、入口からロッカーまで通れるようにする。
   m.at(2.78, 3.726, 0, () => {
     m.block(0, 0, 2.037, .853)
-    m.oak(0, .72, 0, 2.037, .075, .853)
-    for (const s of [-1, 1]) {
-      for (const dx of [-.86, .86]) m.rod(dx, .344, s * .333, .058, .688, ink)
-      seat(m, .52 * s, .744, Math.PI)
-    }
+    m.asset('table', {}, () => {
+      m.oak(0, .72, 0, 2.037, .075, .853)
+      for (const s of [-1, 1]) for (const dx of [-.86, .86]) m.rod(dx, .344, s * .333, .058, .688, ink)
+    })
+    for (const s of [-1, 1]) seat(m, .52 * s, .744, Math.PI)
     plant(m, 0, 0, .35, .758)
   })
 }
@@ -131,11 +137,13 @@ export function rooms(m: Model) {
   m.at(-2.39, 3.68, half, () => sink(m, 0, 0))
   m.at(-1.19, 4.451, Math.PI, () => {
     m.block(0, 0, .54, .896)
-    m.soft(0, .525, -.295, .521, .858, .276, white, .065)
-    m.rod(0, .953, -.295, .071, .014, steel)
-    m.rod(0, .167, .059, .321, .334, white)
-    m.ball(0, .313, .122, .471, .331, .627, white)
-    m.soft(0, .478, .122, .465, .075, .598, '#edf4f4')
+    m.asset('toilet', {}, () => {
+      m.soft(0, .525, -.295, .521, .858, .276, white, .065)
+      m.rod(0, .953, -.295, .071, .014, steel)
+      m.rod(0, .167, .059, .321, .334, white)
+      m.ball(0, .313, .122, .471, .331, .627, white)
+      m.soft(0, .478, .122, .465, .075, .598, '#edf4f4')
+    })
     m.rod(.457, .656, -.147, .045, .672, steel, half)
   })
 }

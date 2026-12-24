@@ -6,10 +6,12 @@ import { basket, bedside, roomX } from './motion.ts'
 
 function pedalBin(m: Model, x: number, z: number) {
   m.block(x, z, .274, .31)
-  m.rod(x, .194, z, .26, .388, '#d0dcdc', 0, 0, .86)
-  m.rod(x, .371, z, .264, .045, ink)
-  m.rod(x, .407, z, .274, .042, white)
-  m.box(x, .032, z + .114, .107, .035, .111, steel)
+  m.asset('bin', {}, () => {
+    m.rod(x, .194, z, .26, .388, '#d0dcdc', 0, 0, .86)
+    m.rod(x, .371, z, .264, .045, ink)
+    m.rod(x, .407, z, .274, .042, white)
+    m.box(x, .032, z + .114, .107, .035, .111, steel)
+  }, x, 0, z)
 }
 
 // 枕元と足元に布を分け、医師席に面したレールの中央を開けておく。
@@ -48,18 +50,20 @@ export function consultingDetails(m: Model, active: boolean) {
   seat(m, active ? -1.113 : 4.60, active ? .19 : -.66, Math.PI + (active ? -.18 : .18))
   m.at(roomX(basket.x, active), basket.z, 0, () => {
     m.block(0, 0, .37, .454)
-    m.box(0, .068, 0, .365, .052, .449, '#96765d')
-    for (const s of [-1, 1]) {
-      m.box(0, .183, s * .217, .364, .218, .016, '#c4a589')
-      m.box(s * .176, .183, 0, .016, .218, .424, '#c4a589')
-      for (let i = 0; i < 6; i++) {
-        m.box(0, .101 + i * .038, s * .225, .347, .009, .003, '#a37f62')
-        m.box(s * .184, .101 + i * .038, 0, .003, .009, .418, '#a37f62')
+    m.asset('basket', {}, () => {
+      m.box(0, .068, 0, .365, .052, .449, '#96765d')
+      for (const s of [-1, 1]) {
+        m.box(0, .183, s * .217, .364, .218, .016, '#c4a589')
+        m.box(s * .176, .183, 0, .016, .218, .424, '#c4a589')
+        for (let i = 0; i < 6; i++) {
+          m.box(0, .101 + i * .038, s * .225, .347, .009, .003, '#a37f62')
+          m.box(s * .184, .101 + i * .038, 0, .003, .009, .418, '#a37f62')
+        }
+        m.box(0, .298, s * .217, .374, .03, .022, ink)
+        m.box(s * .176, .298, 0, .022, .03, .419, ink)
+        for (const z of [-.17, .17]) m.rod(s * .146, .024, z, .038, .048, ink)
       }
-      m.box(0, .298, s * .217, .374, .03, .022, ink)
-      m.box(s * .176, .298, 0, .022, .03, .419, ink)
-      for (const z of [-.17, .17]) m.rod(s * .146, .024, z, .038, .048, ink)
-    }
+    })
   })
   const x = roomX(-1.57, active)
   pedalBin(m, x, -3.495)
@@ -76,24 +80,28 @@ export function consultingDetails(m: Model, active: boolean) {
 export function cart(m: Model) {
   m.at(7.1, -.952, -.26, () => {
     m.block(0, 0, .614, .406)
-    for (const s of [-1, 1]) for (const z of [-.17, .17]) {
-      m.rod(s * .276, .495, z, .025, .874, steel)
-      m.rod(s * .276, .055, z, .11, .04, ink, half)
-      m.rod(s * .276, .055, z, .053, .044, white, half)
-    }
-    for (const y of [.192, .517, .862]) {
-      m.box(0, y, 0, .606, .038, .39, white)
-      for (const s of [-1, 1]) m.box(0, y + .032, .19 * s, .606, .029, .015, steel)
-    }
-    m.rod(.276, .93, 0, .028, .36, steel, half)
-    m.box(-.11, .623, 0, .318, .17, .32, mint)
-    m.box(-.11, .72, 0, .332, .026, .331, white)
-    for (let i = 0; i < 3; i++) m.box(.092, .899 + i * .035, 0, .27, .034, .23, i === 1 ? mint : white)
+    m.asset('cart', {}, () => {
+      for (const s of [-1, 1]) for (const z of [-.17, .17]) {
+        m.rod(s * .276, .495, z, .025, .874, steel)
+        m.rod(s * .276, .055, z, .11, .04, ink, half)
+        m.rod(s * .276, .055, z, .053, .044, white, half)
+      }
+      for (const y of [.192, .517, .862]) {
+        m.box(0, y, 0, .606, .038, .39, white)
+        for (const s of [-1, 1]) m.box(0, y + .032, .19 * s, .606, .029, .015, steel)
+      }
+      m.rod(.276, .93, 0, .028, .36, steel, half)
+      m.box(-.11, .623, 0, .318, .17, .32, mint)
+      m.box(-.11, .72, 0, .332, .026, .331, white)
+      for (let i = 0; i < 3; i++) m.box(.092, .899 + i * .035, 0, .27, .034, .23, i === 1 ? mint : white)
+    })
   })
   m.block(6.899, -1.947, .43, .43)
-  m.rod(6.899, .031, -1.947, .416, .062, steel)
-  m.rod(6.899, .28, -1.947, .066, .46, steel)
-  m.rod(6.899, .51, -1.947, .39, .092, teal)
+  m.asset('stool', { cloth: teal }, () => {
+    m.rod(6.899, .031, -1.947, .416, .062, steel)
+    m.rod(6.899, .28, -1.947, .066, .46, steel)
+    m.rod(6.899, .51, -1.947, .39, .092, teal)
+  }, 6.899, 0, -1.947)
   m.at(8.23, -2.8, -half, () => {
     m.box(0, .425, 0, .276, .145, .044, white)
     for (const x of [-.09, 0, .09]) for (const dx of [-.014, .014]) {
@@ -105,11 +113,13 @@ export function cart(m: Model) {
 export function breakRoom(m: Model) {
   m.at(1.03, 4.492, Math.PI, () => {
     m.block(0, 0, .741, .76)
-    m.soft(0, .837, 0, .72, 1.674, .652, '#c4d3d3')
-    for (const [y, h] of [[.368, .62], [1.17, .955]]) {
-      m.soft(0, y, .338, .71, h, .092, white)
-      m.box(-.27, y, .404, .039, .399, .046, steel)
-    }
+    m.asset('fridge', {}, () => {
+      m.soft(0, .837, 0, .72, 1.674, .652, '#c4d3d3')
+      for (const [y, h] of [[.368, .62], [1.17, .955]]) {
+        m.soft(0, y, .338, .71, h, .092, white)
+        m.box(-.27, y, .404, .039, .399, .046, steel)
+      }
+    })
   })
   m.at(.31, 3.13, half, () => {
     m.soft(0, 1.039, 0, .533, .328, .391, white)

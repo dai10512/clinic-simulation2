@@ -57,12 +57,14 @@ function slidingDoor(m: Model, active: boolean) {
   })
   m.part(active ? m.panel : m.main, () => {
     m.at(x, z, 0, () => {
-      m.oak(0, 1.1, 0, w, 2.19, .069)
-      for (const s of [-1, 1]) {
-        m.box(0, 1.43, s * .036, .24, 1.22, .009, interior.screen)
-        m.box(-.49, 1.07, s * .041, .068, .4, .012, ink)
-        m.box(-.49, 1.07, s * .05, .018, .35, .008, white)
-      }
+      m.asset('door', {}, () => {
+        m.oak(0, 1.1, 0, w, 2.19, .069)
+        for (const s of [-1, 1]) {
+          m.box(0, 1.43, s * .036, .24, 1.22, .009, interior.screen)
+          m.box(-.49, 1.07, s * .041, .068, .4, .012, ink)
+          m.box(-.49, 1.07, s * .05, .018, .35, .008, white)
+        }
+      })
     })
   })
 }
