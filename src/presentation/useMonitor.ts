@@ -4,19 +4,17 @@ import type { MonitorState } from './scene/monitorView'
 export function useMonitor(chart: boolean, visits: number) {
   const [media] = useState(() => matchMedia('(min-width: 900px) and (min-height: 600px)'))
   const [wide, setWide] = useState(media.matches)
-  const [unavailable, setUnavailable] = useState(false)
+  // 表示できなかった来院だけを覚え、次の患者では 3D のモニターをもう一度試す。
+  const [failedVisit, setFailedVisit] = useState<number>()
   const [view, onView] = useState<MonitorState>('room')
-  const failed = useCallback(() => setUnavailable(true), [])
+  const failed = useCallback(() => setFailedVisit(visits), [visits])
   useLayoutEffect(() => {
     const resize = () => setWide(media.matches)
     media.addEventListener('change', resize)
     return () => media.removeEventListener('change', resize)
   }, [media])
 
-  // 次の患者では、3D のモニターをもう一度試す。
-  useLayoutEffect(() => setUnavailable(false), [visits])
-
-  const enabled = wide && !unavailable
+  const enabled = wide && failedVisit !== visits
   const project = enabled && chart
   const rect = project && typeof view === 'object' ? view : undefined
   const moving = enabled && (chart ? !rect : view !== 'room')

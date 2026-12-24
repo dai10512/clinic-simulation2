@@ -9,7 +9,7 @@ import { Modal } from './Modal'
 
 export function App() {
   const game = useGame()
-  const { phase, mode } = game
+  const { phase } = game
   const [help, setHelp] = useState(false)
   const showHelp = help || (phase === 'room' && !game.onboardingSeen)
   const [leaving, setLeaving] = useState(false)
@@ -21,8 +21,6 @@ export function App() {
     return () => clearTimeout(timer)
   }, [leaving, finish])
   const guide = getGuide(game)
-  // 未完了の項目を案内しながら、現在地は開いている画面に合わせる。
-  const current = phase === 'room' ? { interview: 1, exam: 2, chart: 3 }[mode] : guide.current
   // 採点前の最高点を保持し、同点での再挑戦と区別する。
   const [previous, setPrevious] = useState<number>()
   useLayoutEffect(() => useGame.subscribe((state, before) => {
@@ -43,7 +41,7 @@ export function App() {
       <div className="wrap masthead">
         <div className="brand"><img src="./favicon.svg" width="34" height="34" alt="" />脳神経内科クリニック（架空）</div>
         <span className="dev-badge">{DEV_BADGE}</span>
-        <Steps current={current} />
+        <Steps current={guide.current} />
         <button className="help" onClick={() => setHelp(true)} aria-label="操作ガイド">
           <Icon name="help" /><span>操作ガイド</span>
         </button>
@@ -61,7 +59,7 @@ export function App() {
         <p>待合では、番号か患者さんをタップすると、診察室に来ます。</p>
         <p>ドラッグで見回し、左下のスティックで歩きます。立つ・座ると視点の切り替えは、画面上のボタンを使います。</p>
         <p>椅子・ドア・モニターは丸い印をタップします。「全体」ではドラッグで回し、2本指で移動・拡大できます。</p>
-        <p>問診・診察を選ぶと返答や所見がメモに残ります。カルテでメモの S・O をタップして振り分けます。</p>
+        <p>問診・診察を選ぶと返答や所見がメモに残ります。必要のない質問・診察は1つ1点の減点です。カルテでメモの S・O をタップして振り分けます。</p>
         <p>判断では A と P を1つずつ選び、答え合わせに進みます。</p>
       </div>
       <div className="key-guide">
@@ -69,7 +67,7 @@ export function App() {
         <p>ドラッグで見回し、W・A・S・D、矢印キーか左下のスティックで歩きます。スペースで立つ／座るを切り替えます。</p>
         <p>中央の点を椅子・ドア・モニターに合わせ、案内が出たら E を押します。丸い印のクリックやタップでも使えます。</p>
         <p>「全体」ではドラッグで回し、右ドラッグで移動、ホイールで拡大できます。タッチでは2本指で移動・拡大できます。</p>
-        <p>「問診」と「診察」の項目を選ぶと、返答や所見がメモに残ります。数字キーでも選べます。</p>
+        <p>「問診」と「診察」の項目を選ぶと、返答や所見がメモに残ります。数字キーでも選べます。必要のない質問・診察は1つ1点の減点です。</p>
         <p>カルテでは、メモを S と O に振り分けます。問診・診察・カルテはいつでも行き来できます。Esc でカルテを閉じます。</p>
         <p>判断では数字で A、Z・X・C・V・B・N で P を選び、Enter で答え合わせができます。</p>
       </div>

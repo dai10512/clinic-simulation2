@@ -19,8 +19,9 @@ export function getGuide(state: Game) {
   const examCount = state.doneExams.length
   return guideFor({
     phase: state.phase,
-    askedCount, askedTotal: state.caseData?.history.length ?? 0,
-    examCount, examTotal: state.caseData?.exams.length ?? 0,
+    mode: state.mode,
+    askedCount,
+    examCount,
     memoCount: askedCount + examCount,
     sortedCount: state.soapS.length + state.soapO.length,
     assessmentChosen: !!state.assessmentId,
@@ -52,8 +53,8 @@ export function useShortcuts() {
         else return
       } else if (phase === 'decision') {
         const plan = planKeys.findIndex(key => event.code === 'Key' + key)
-        if (index !== null && data.assessment[index]) game.setAssessment(data.assessment[index].id)
-        else if (data.decision[plan]) game.setDecision(data.decision[plan].id)
+        if (index !== null && game.assessment[index]) game.setAssessment(game.assessment[index].id)
+        else if (game.decision[plan]) game.setDecision(game.decision[plan].id)
         else if (event.key === 'Enter' && game.assessmentId && game.decisionId &&
           !(target instanceof Element && target.closest('button, a, summary'))) game.submit()
         else return

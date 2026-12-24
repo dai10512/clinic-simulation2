@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import case01 from '../infrastructure/cases/case-01-parkinsonism.json'
+import case02 from '../infrastructure/cases/case-02-essential-tremor.json'
 import { parseCase } from './case'
 import { review } from './scoring'
 
 const c = parseCase(case01)
 const none = { askedHistory: [], doneExams: [], soapS: [], soapO: [], assessmentId: null, decisionId: null }
+const perfect = {
+  askedHistory: c.history.filter((h) => h.required).map((h) => h.id),
+  doneExams: c.exams.filter((e) => e.required).map((e) => e.id),
+  soapS: c.soap.S,
+  soapO: c.soap.O,
+  assessmentId: c.assessment.find((a) => a.correct)!.id,
+  decisionId: c.decision.find((d) => d.correct)!.id,
+}
 
 describe('review（答え合わせ）', () => {
-  it('すべて正しく答えると満点になる', () => {
-    const r = review(c, {
-      askedHistory: c.history.map((h) => h.id),
-      doneExams: c.exams.map((e) => e.id),
-      soapS: c.soap.S,
-      soapO: c.soap.O,
-      assessmentId: c.assessment.find((a) => a.correct)!.id,
-      decisionId: c.decision.find((d) => d.correct)!.id,
-    })
+  it('必要なものだけを選び、すべて正しく答えると満点になる', () => {
+    const r = review(c, perfect)
+    expect(r.extras).toEqual([])
     expect(r.score).toBe(r.maxScore)
     expect(r.missedHistory).toEqual([])
     expect(r.missedExams).toEqual([])
@@ -26,6 +29,23 @@ describe('review（答え合わせ）', () => {
     expect(r.score).toBe(0)
     expect(r.missedHistory.map((h) => h.id)).toEqual(c.history.filter((h) => h.required).map((h) => h.id))
     expect(r.missedExams.map((e) => e.id)).toEqual(c.exams.filter((e) => e.required).map((e) => e.id))
+  })
+
+  it('全部押すと、必須でないものの分だけ減点し、何を減点したかが出る', () => {
+    const r = review(c, { ...perfect, askedHistory: c.history.map((h) => h.id), doneExams: c.exams.map((e) => e.id) })
+    expect(r.extras.map((e) => e.id)).toEqual(['patellar'])
+    expect(r.score).toBe(r.maxScore - 1)
+  })
+
+  it('必須でなくても、大事な理由が書かれた問診は減点しない', () => {
+    const c2 = parseCase(case02)
+    const r = review(c2, { ...none, askedHistory: ['symptoms', 'meds'] })
+    expect(r.extras).toEqual([])
+    expect(r.score).toBe(1)
+  })
+
+  it('減点しても0点より下にならない', () => {
+    expect(review(c, { ...none, doneExams: ['patellar'] }).score).toBe(0)
   })
 
   it('必須でない診察はやらなくても聞き逃しに出ない', () => {

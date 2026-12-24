@@ -49,3 +49,16 @@ it('待合の番号で患者を呼び、診察中は番号が効かない', () =
   callPatient(0)
   expect(useGame.getState().caseData).toBe(cases[1])
 })
+
+it('患者を呼ぶと、その症例の判断の選択肢がそろい、判断から戻っても並びが変わらない', () => {
+  const [first] = bundledCaseRepository.list()
+  useGame.getState().startCase(first!)
+  const { assessment, decision, goDecision, backToRoom } = useGame.getState()
+  expect(new Set(assessment)).toEqual(new Set(first!.assessment))
+  expect(new Set(decision)).toEqual(new Set(first!.decision))
+  goDecision()
+  backToRoom()
+  goDecision()
+  expect(useGame.getState().assessment).toBe(assessment)
+  expect(useGame.getState().decision).toBe(decision)
+})

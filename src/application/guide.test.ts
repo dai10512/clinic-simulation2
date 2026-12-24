@@ -3,10 +3,9 @@ import { guideFor, waitingForPatient, type GuideInput } from './guide'
 
 const base: GuideInput = {
   phase: 'room',
+  mode: 'interview',
   askedCount: 0,
-  askedTotal: 5,
   examCount: 0,
-  examTotal: 3,
   memoCount: 0,
   sortedCount: 0,
   assessmentChosen: false,
@@ -17,20 +16,23 @@ describe('guideFor', () => {
   it('受付は 0 番目', () => {
     expect(guideFor({ ...base, phase: 'reception' }).current).toBe(0)
   })
-  it('質問が残っていれば問診。あと何個かを出す', () => {
-    const g = guideFor({ ...base, askedCount: 2, memoCount: 2 })
-    expect(g.current).toBe(1)
-    expect(g.next).toContain('あと3個')
+  it('問診・診察では、全部押すことを促さず、必要なものを選ぶよう案内する', () => {
+    for (const [mode, current] of [['interview', 1], ['exam', 2]] as const) {
+      const g = guideFor({ ...base, mode })
+      expect(g.current).toBe(current)
+      expect(g.next).toContain('必要だと思う')
+      expect(g.next).toContain('減点')
+    }
   })
-  it('質問が済めば診察', () => {
-    const g = guideFor({ ...base, askedCount: 5, examCount: 1, memoCount: 6 })
-    expect(g.current).toBe(2)
-    expect(g.next).toContain('あと2個')
+  it('1つでも選んだら、次の段階への進み方を出す', () => {
+    expect(guideFor({ ...base, askedCount: 1, memoCount: 1 }).next).toContain('「診察」へ')
+    expect(guideFor({ ...base, mode: 'exam', examCount: 1, memoCount: 1 }).next).toContain('カルテ')
   })
-  it('診察が済めばカルテ。振り分けが終われば判断へ促す', () => {
-    const all = { ...base, askedCount: 5, examCount: 3, memoCount: 8 }
-    expect(guideFor({ ...all, sortedCount: 3 }).next).toContain('あと5個')
-    const done = guideFor({ ...all, sortedCount: 8 })
+  it('カルテでは振り分けの残りを出し、終われば判断へ促す', () => {
+    const chart = { ...base, mode: 'chart' as const }
+    expect(guideFor(chart).next).toContain('情報を集めましょう')
+    expect(guideFor({ ...chart, memoCount: 8, sortedCount: 3 }).next).toContain('あと5個')
+    const done = guideFor({ ...chart, memoCount: 8, sortedCount: 8 })
     expect(done.current).toBe(3)
     expect(done.next).toContain('判断へ進みましょう')
   })

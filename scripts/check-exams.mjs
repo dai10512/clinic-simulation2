@@ -14,7 +14,7 @@ import { obstructed } from './visibility.mjs'
 // ストア内の拡張子なしの参照を Node で読む。
 const hook = registerHooks({
   resolve(name, context, next) {
-    return next(name === '../domain/scoring' ? name + '.ts' : name, context)
+    return next(['../domain/scoring', './shuffle'].includes(name) ? name + '.ts' : name, context)
   },
 })
 const { useGame } = await import('../src/application/gameStore.ts')

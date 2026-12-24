@@ -10,16 +10,19 @@ function SkipExit({ finish }: { finish: () => void }) {
   return null
 }
 
-export class SceneSlot extends Component<MonitorProps & { data: CaseData | null; visits: number; failed: () => void; locked: boolean; finish?: () => void }> {
-  state = { failed: false }
+type SceneSlotProps = MonitorProps & { data: CaseData | null; visits: number; failed: () => void; locked: boolean; finish?: () => void }
+type SceneSlotState = { failed: boolean; visits: number }
+
+export class SceneSlot extends Component<SceneSlotProps, SceneSlotState> {
+  state = { failed: false, visits: this.props.visits }
 
   static getDerivedStateFromError() {
     return { failed: true }
   }
 
   // 次の患者を呼んだら、3D をもう一度試す。
-  componentDidUpdate(before: { visits: number }) {
-    if (this.state.failed && before.visits !== this.props.visits) this.setState({ failed: false })
+  static getDerivedStateFromProps({ visits }: SceneSlotProps, state: SceneSlotState) {
+    return visits === state.visits ? null : { failed: false, visits }
   }
 
   componentDidCatch() {
