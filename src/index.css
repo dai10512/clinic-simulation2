@@ -149,7 +149,7 @@ dialog > button { width: 100%; }
 }
 .touch-guide { display: none; }
 dialog:has(> .guide) { width: min(520px, 100% - 32px); padding: var(--s4); }
-.guide { font-size: var(--body); line-height: 1.55; }
+.guide { font-size: var(--body); line-height: 1.55; padding-bottom: 16px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
 .guide section + section { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
 .guide h3 { color: var(--deep); font-size: 1em; margin: 0 0 4px; }
 .guide p + p, .guide p + div { margin-top: 4px; }
