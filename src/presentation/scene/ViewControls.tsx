@@ -54,7 +54,7 @@ export function ViewControls({ nav, display }: { nav: Navigation; display: Displ
         {close && <button disabled={open && !canClose} onClick={() => nav.toggleDoor()}>
           {open ? 'ドアを閉める' : 'ドアを開ける'}
         </button>}
-        {(!lobby || sitting) && <button onClick={() => nav.toggleSeat()}>{sitting ? '立つ' : '医師席に座る'}</button>}
+        {!greeting && <button onClick={() => nav.toggleSeat()}>{sitting ? '立つ' : '医師席に座る'}</button>}
         <button onClick={() => nav.visit('全体')}>
           <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M2 4l5-2 6 2 5-2v14l-5 2-6-2-5 2zM7 2v14m6-12v14" fill="none" stroke="currentColor" strokeWidth="1.6"/>

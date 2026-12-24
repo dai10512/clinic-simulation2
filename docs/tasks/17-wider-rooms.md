@@ -1,4 +1,4 @@
-# 工程20：部屋を1.2倍に広げる（未着手）
+# 工程20：部屋を1.2倍に広げる（完了・2026-12-24）
 
 先に `AGENTS.md`、`docs/spec.md`、`docs/plan.md`、`docs/design.md` を読む。
 

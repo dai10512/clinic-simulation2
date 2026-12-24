@@ -6,7 +6,7 @@ import { createClinic } from '../src/presentation/scene/world.ts'
 import { Navigation } from '../src/presentation/scene/navigation.ts'
 import { People } from '../src/presentation/scene/people/people.ts'
 import { interaction } from '../src/presentation/scene/interaction.ts'
-import { benches, crosses, free } from '../src/presentation/scene/motion.ts'
+import { benches, chair, crosses, free } from '../src/presentation/scene/motion.ts'
 import './visibility.mjs'
 
 globalThis.matchMedia = () => ({ matches: false })
@@ -97,7 +97,13 @@ const clinic = createClinic()
 const nav = new Navigation(clinic, () => {})
 nav.people = new People(clinic.model, cases[0], cases)
 clinic.model.bake()
+// 開いた直後は医師席に座り、「待合」で待っている人を見られる。
+nav.start(true, false, undefined, true)
+assert.ok(nav.lobby && nav.sitting && !nav.greeting && nav.x === chair.x && nav.z === chair.z, '医師席から始まること')
+nav.visit('受付')
+assert.ok(nav.greeting && !nav.sitting, '待合の視点に移れること')
 nav.start(true, false)
+assert.ok(nav.greeting, '2回目からの受付は待合の視点にすること')
 const camera = new PerspectiveCamera(63, 1.4, .035, 160)
 nav.frame(camera, 1 / 60)
 camera.updateMatrixWorld()

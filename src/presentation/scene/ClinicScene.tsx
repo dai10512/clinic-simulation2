@@ -62,7 +62,7 @@ function Stage({ nav, fail, phase, rect, numbers, finish, chart, project, onView
   const visits = useGame(game => game.visits)
   useLayoutEffect(() => {
     const { mode, caseData } = useGame.getState()
-    nav.start(reception, mode === 'chart', caseData?.id)
+    nav.start(reception, mode === 'chart', caseData?.id, visits === 0)
   }, [nav, reception, visits])
   useLayoutEffect(() => {
     nav.setChart(chart)

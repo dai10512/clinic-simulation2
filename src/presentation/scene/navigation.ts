@@ -42,7 +42,7 @@ export class Navigation {
   chart = false
   view: PlayerView = '肩ごし'
   overhead = false
-  // 患者を選ぶ前。greeting のあいだは、カウンター越しに待っている全員を映す。
+  // 患者を選ぶ前。greeting は待合の視点で、カウンター越しに待っている全員を映す。
   lobby = false
   greeting = false
   roof = false
@@ -104,9 +104,10 @@ export class Navigation {
     this.resetPointer()
   }
 
-  start(reception: boolean, returning: boolean, id?: string) {
+  // first は開いた直後。待合ではなく、診察室の医師席から始める。
+  start(reception: boolean, returning: boolean, id?: string, first = false) {
     this.lobby = reception
-    this.visit(reception ? '受付' : '医師席')
+    this.visit(reception && !first ? '受付' : '医師席')
     if (reception || id) this.people?.choose(id)
     const arrival = this.people?.arrival
     if (!reception && arrival) {
