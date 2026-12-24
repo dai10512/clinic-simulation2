@@ -48,28 +48,37 @@ const subscribe = (change: () => void) => {
 }
 const touch = () => coarse().matches
 
-// 3D の道具の列。数が変わっても先頭の位置がそろうよう、いつも出るボタンを先に並べる。
+// 3D の道具の列。「見え方」（どこから見るか）と「動作」（体やドアを動かす）を分けて並べ、間に区切りを入れる。
+// 見え方は今の視点が押された見た目になり、動作は押すたびに切り替わる白いボタンにする。
 export function ViewControls({ nav, display }: { nav: Navigation; display: Display }) {
   const { overhead, lobby, greeting, roof, sitting, close, open, canClose, target } = display
   const stick = useSyncExternalStore(subscribe, touch)
+  const actions = overhead || !greeting || close
   return <>
-    <div className="view-switch" role="toolbar" aria-label="視点と移動">
-      <button aria-pressed={!overhead && !greeting && display.view === '肩ごし'} onClick={() => nav.select('肩ごし')}>肩ごし</button>
-      <button aria-pressed={!overhead && !greeting && display.view === '目線'} onClick={() => nav.firstPerson()}>
-        {overhead ? '一人称に戻る' : '目線'}
-      </button>
-      {overhead ? <button onClick={() => nav.toggleRoof()}>{roof ? '屋根を外す' : '屋根を戻す'}</button> : <>
-        {!greeting && <button className="seat" onClick={() => nav.toggleSeat()}>{sitting ? '立つ' : '医師席に座る'}</button>}
-        <button onClick={() => nav.visit('全体')}>
+    <div className="view-switch" role="toolbar" aria-label="視点と動作">
+      <div className="tool-group" role="group" aria-label="見え方">
+        <button aria-pressed={!overhead && !greeting && display.view === '肩ごし'} onClick={() => nav.select('肩ごし')}>肩ごし</button>
+        <button aria-pressed={!overhead && !greeting && display.view === '目線'} onClick={() => nav.firstPerson()}>
+          {overhead ? '一人称に戻る' : '目線'}
+        </button>
+        <button aria-pressed={overhead} onClick={() => nav.visit('全体')}>
           <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M2 4l5-2 6 2 5-2v14l-5 2-6-2-5 2zM7 2v14m6-12v14" fill="none" stroke="currentColor" strokeWidth="1.6"/>
           </svg>全体
         </button>
-        {close && <button className="door" disabled={open && !canClose} onClick={() => nav.toggleDoor()}>
-          {open ? 'ドアを閉める' : 'ドアを開ける'}
-        </button>}
+        {lobby && <button aria-pressed={greeting} onClick={() => nav.visit('受付')}>待合</button>}
+      </div>
+      {actions && <>
+        <span className="tool-sep" aria-hidden="true" />
+        <div className="tool-group action" role="group" aria-label="動作">
+          {overhead ? <button onClick={() => nav.toggleRoof()}>{roof ? '屋根を外す' : '屋根を戻す'}</button> : <>
+            {!greeting && <button className="seat" onClick={() => nav.toggleSeat()}>{sitting ? '席を立つ' : '医師席に座る'}</button>}
+            {close && <button className="door" disabled={open && !canClose} onClick={() => nav.toggleDoor()}>
+              {open ? 'ドアを閉める' : 'ドアを開ける'}
+            </button>}
+          </>}
+        </div>
       </>}
-      {lobby && <button aria-pressed={greeting} onClick={() => nav.visit('受付')}>待合</button>}
     </div>
     {!overhead && target !== undefined && <div className="reticle" data-active={!!target} aria-hidden="true" />}
     {target && <div className="use-hint" aria-hidden="true"><kbd>E</kbd>{target}</div>}

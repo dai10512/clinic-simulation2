@@ -121,6 +121,10 @@
   .use-hint { top: 59%; padding-block: 3px; }
 }
 
+/* 見え方と動作の2組。組は中身をそのまま列に並べ、区切りの線で分ける。動作は白地に枠で、見え方と見分ける。 */
+.view-switch .tool-group { display: contents; }
+.view-switch .tool-sep { flex: none; align-self: stretch; width: 1px; margin: 4px 2px; background: #b9d3cf; }
+.view-switch .action button { background: white; border: 1px solid #b9d3cf; }
 .view-switch button[aria-pressed="true"] {
   background: var(--deep);
   color: white;
@@ -177,4 +181,5 @@
     text-wrap: balance;
   }
   .space .view-switch svg { display: none; }
+  .space .view-switch .tool-sep { width: auto; height: 1px; margin: 3px 4px; }
 }
