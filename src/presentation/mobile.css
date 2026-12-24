@@ -1,4 +1,4 @@
-/* 小さい画面では、主ボタンをスクロールする本文から分ける。 */
+/* 小さい画面では、行間と余白を詰める。主ボタンの固定は visit.css・sheet.css で全画面共通。 */
 @media (width < 900px), (height < 600px) {
   .visit { --pad: 10px; --gap: 8px; }
   .field { touch-action: none; }
@@ -6,28 +6,7 @@
   .controls .options button { padding: 5px 8px; line-height: 1.35; }
   .controls > button { padding-block: 5px; }
   .dock { font-size: 14px; line-height: 1.45; }
-  .dock .sheet {
-    display: flex;
-    flex-direction: column;
-    overflow: visible;
-    margin: 0;
-    padding: 0;
-  }
-  .sheet-body {
-    display: block;
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    padding: 4px;
-    margin: -4px;
-    scroll-padding: 4px;
-  }
-  .sheet .actions {
-    flex: none;
-    gap: 5px;
-    margin-top: var(--gap);
-    padding-top: var(--gap);
-  }
+  .sheet .actions { gap: 5px; padding-top: var(--gap); }
   .sheet .actions button { padding: 4px; }
   .result-sheet .actions svg { display: none; }
   .response { max-height: 8em; overflow: auto; overscroll-behavior: contain; }
@@ -36,44 +15,52 @@
   .note > span { min-width: 0; }
   .dock-head h1 { font-size: 17px; }
   .score strong { font-size: 26px; }
+  /* 案内は1行に収め、はみ出す分は省く（全文は読み上げと title で読める）。 */
+  .hud-guide { align-items: center; white-space: nowrap; }
+  .hud-guide svg { margin-top: 0; flex: none; }
+  .hud-guide span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .modes span { display: inline; font-size: 13px; }
+  .modes svg { display: none; }
+  .modes button { padding: 3px; gap: 3px; }
+  .modes button[aria-pressed="true"] { flex-grow: 1.4; border-color: var(--primary); }
 }
 
-/* 縦持ちは下段を実際に使える高さの約半分までに制限する。 */
+/* 縦持ち：上に院名の1行、まん中に 3D、下に作業の欄（シート）。 */
 @media (width < 900px) and (orientation: portrait), (max-width: 599px) {
-  .visit[data-folded="false"] {
+  .visit {
+    --stick: clamp(52px, 8dvh, 76px);
     display: flex;
     flex-direction: column;
   }
-  [data-folded="false"] .field { flex: 1; }
-  [data-folded="false"] .dock {
-    flex: none;
-    align-self: stretch;
-    max-height: min(49dvh, 56%);
+  .column { display: contents; }
+  .visit .masthead, .dock {
+    background: var(--glass);
+    border: 1px solid #ffffffd9;
+    border-radius: var(--panel);
+    box-shadow: var(--float);
+    backdrop-filter: blur(16px);
   }
-  .fold svg { transform: rotate(90deg); }
-  [data-folded="true"] .fold svg { transform: rotate(-90deg); }
-  .visit { --stick: clamp(52px, 8dvh, 76px); }
-}
-
-/* 問診と診察はタブに件数を添え、同じ段の右端に開閉ボタンを置く。 */
-@media (max-width: 720px), (height < 600px) {
-  .room [data-folded="false"][data-wide="false"] .dock-head {
-    position: absolute;
-    right: var(--pad);
-    top: var(--pad);
-  }
-  .room [data-wide="false"] .dock-head h1 {
+  .visit .masthead { order: 0; z-index: 2; min-height: 44px; padding: 0 2px 0 12px; }
+  .field { order: 1; flex: 1; }
+  .dock { order: 2; z-index: 2; flex: none; padding: 8px var(--pad) 6px; }
+  /* 欄の高さ：受付・問診・診察は中くらい、カルテ・判断・答え合わせは高く、退室は低く。 */
+  [data-folded="false"][data-sheet="mid"] .dock { max-height: min(49dvh, 56%); }
+  [data-folded="false"][data-sheet="tall"] .dock { max-height: 80%; }
+  [data-folded="false"][data-sheet="low"] .dock { max-height: min(30dvh, 36%); }
+  /* 頭の1行：段階の丸・見出し（診察室ではタブ）・開閉。その下に案内の1行。 */
+  .dock-head { grid-template-areas: "steps title fold" "guide guide guide"; row-gap: 6px; }
+  .dock-head[data-room="true"] { grid-template-areas: "steps modes fold" "guide guide guide"; }
+  .dock-head[data-room="true"] h1 {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .room [data-wide="false"] .dock-head b, .modes svg { display: none; }
-  [data-wide="false"] .modes { margin-right: 50px; padding: 0; }
-  .modes span { display: inline; font-size: 13px; }
-  .modes button { padding: 3px; gap: 3px; }
-  .modes button[aria-pressed="true"] { flex-grow: 1.4; border-color: var(--primary); }
+  .dock-head h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock-head .modes { padding: 0; }
+  .fold svg { transform: rotate(90deg); }
+  [data-folded="true"] .fold svg { transform: rotate(-90deg); }
 }
 
 @media (height < 600px), (max-width: 720px) and (max-height: 740px) {
@@ -98,6 +85,7 @@
   .result-sheet .score { padding: 6px 10px; }
 }
 
+/* 横持ちの低い画面：欄は左、道具は 3D の下端。 */
 @media (min-width: 600px) and (height < 600px) {
   .visit { --stick: 56px; --width: clamp(288px, 40vw, 340px); }
   .controls .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }

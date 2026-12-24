@@ -1,0 +1,63 @@
+import type { Ref } from 'react'
+import { useGame } from '../application/gameStore'
+import { DEV_BADGE, DISCLAIMER } from '../application/notices'
+import { getGuide } from './game'
+import { Icon } from './Icon'
+import { Steps } from './Steps'
+
+// 院名と札、操作ガイド。PC は作業の欄の頭、スマートフォンは画面の上の1行。
+export function Masthead({ help }: { help: () => void }) {
+  return <header className="masthead">
+    <div className="brand"><img src="./favicon.svg" width="26" height="26" alt="" /><span>脳神経内科クリニック</span></div>
+    <span className="dev-badge">架空・{DEV_BADGE}</span>
+    <button className="help" onClick={help} aria-label="操作ガイド">
+      <Icon name="help" /><span>操作ガイド</span>
+    </button>
+  </header>
+}
+
+function Modes({ count }: { count: string }) {
+  const { mode, setMode } = useGame()
+  return <nav className="modes" aria-label="診察室の操作">
+    <button aria-pressed={mode === 'interview'} onClick={() => setMode('interview')}><Icon name="chat"/>問診
+      {mode === 'interview' && <span>{count}</span>}
+    </button>
+    <button aria-pressed={mode === 'exam'} onClick={() => setMode('exam')}><Icon name="exam"/>診察
+      {mode === 'exam' && <span>{count}</span>}
+    </button>
+    <button aria-pressed={mode === 'chart'} onClick={() => setMode('chart')}><Icon name="chart"/>カルテ</button>
+  </nav>
+}
+
+type DockHeadProps = {
+  title: string
+  folded: boolean
+  leaving: boolean
+  toggle: () => void
+  heading: Ref<HTMLHeadingElement>
+  fold: Ref<HTMLButtonElement>
+}
+
+// 欄の頭：段階 → 次にすること → タブ。たたんでも段階と案内は残す。
+export function DockHead({ title, folded, leaving, toggle, heading, fold }: DockHeadProps) {
+  const game = useGame()
+  const guide = getGuide(game)
+  const { phase, mode, caseData: data, askedHistory, doneExams } = game
+  const count = mode === 'interview' ? `${askedHistory.length} / ${data?.history.length}` : `${doneExams.length} / ${data?.exams.length}`
+  return <div className="dock-head" data-room={phase === 'room'}>
+    <Steps current={guide.current} />
+    <h1 ref={heading} tabIndex={-1}>{title}</h1>
+    {phase === 'room' && <Modes count={count} />}
+    {!leaving && <button ref={fold} className="fold" aria-expanded={!folded} aria-controls="visit-panel"
+      aria-label={folded ? '操作欄を開く' : '操作欄をたたむ'} onClick={toggle}>
+      <Icon name="chevron" size={18} />
+    </button>}
+    <p className="hud-guide" aria-live="polite" title={guide.next}>
+      <Icon name="next" size={16} /><span>{guide.next}</span>
+    </p>
+  </div>
+}
+
+export function Disclaimer() {
+  return <p className="disclaimer"><Icon name="info" size={14} />{DISCLAIMER}</p>
+}
