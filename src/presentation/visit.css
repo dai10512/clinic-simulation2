@@ -103,7 +103,7 @@ main { min-height: 0; overflow: clip; padding: 0; }
 .controls .options button { line-height: 1.45; gap: var(--s2); padding-inline: 10px; }
 .waiting-list button > div { display: grid; gap: 1px; font-weight: 500; font-size: 14px; }
 .waiting-list strong { font-size: var(--body); }
-.waiting-list small { font-size: 12px; color: var(--muted); }
+.waiting-list small { font-size: 14px; color: var(--muted); }
 .waiting-list .number {
   flex: none;
   display: grid;

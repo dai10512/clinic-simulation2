@@ -114,6 +114,14 @@ assert.deepEqual(called, cases.flatMap((_, i) => [i, i, i]))
 // 歩いて近づいたときも、照準を合わせて E で呼べる。見回すと正面の構図をやめる。
 nav.rotate(1, 0)
 assert.ok(!nav.greeting && nav.canAim)
+nav.frame(camera, 1 / 60)
+camera.updateMatrixWorld()
+called.length = 0
+for (const { figure } of nav.people.waiting) {
+  const point = part(figure.root, '上体').project(camera)
+  actions.click(point.x, point.y)
+}
+assert.deepEqual(called, cases.map((_, i) => i), '見回したあとも、全員を押して呼べること')
 for (const [i, { figure }] of nav.people.waiting.entries()) {
   camera.clearViewOffset()
   camera.position.set(nav.x = figure.root.position.x, 1.5, nav.z = -.75)
