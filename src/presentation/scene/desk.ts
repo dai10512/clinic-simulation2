@@ -1,5 +1,5 @@
 import { half, ink, mint, type Model, steel, teal, white } from './model.ts'
-import { roomX } from './motion.ts'
+import { chair, roomX } from './motion.ts'
 import { monitor, plant } from './furniture.ts'
 
 export function dispenser(m: Model, x: number, y: number, z: number) {
@@ -36,14 +36,16 @@ export function clock(m: Model, x: number, y: number, z: number, size: number) {
 
 export function workstation(m: Model, active: boolean) {
   const side = active ? 1 : -1
-  const pcX = roomX(-2.345, active)
-  const angle = side * 2.01
+  // 医師が患者さんの話を聞きながら打てるよう、画面とキーボードを椅子の左手前に寄せる。
+  const pcZ = -2.42
+  const pcX = roomX(-2.22, active)
+  const angle = side * Math.atan2(chair.x + 2.22, chair.z - pcZ)
   if (active) {
-    m.computer.position.set(pcX, .774, -1.965)
+    m.computer.position.set(pcX, .774, pcZ)
     m.computer.rotation.y = angle
     m.part(m.computer, () => monitor(m, 0, 0, 0, 0, true))
   } else {
-    m.at(pcX, -1.965, angle, () => monitor(m, 0, .774, 0))
+    m.at(pcX, pcZ, angle, () => monitor(m, 0, .774, 0))
   }
   // 手前の引き出しに書類を寄せ、医師側にキーボードとマウスの余白を取る。
   m.at(roomX(-2.28, active), -1.95, side * half, () => {
@@ -59,7 +61,7 @@ export function workstation(m: Model, active: boolean) {
       }
     })
     plant(m, -.795 * side, -.203, .394, .774)
-    pens(m, .695 * side, .774, .18)
+    pens(m, -.08 * side, .774, -.25)
     dispenser(m, -.815 * side, .774, .21)
     clock(m, .719 * side, .89, -.196, .232)
     // 二段の書類受け。上の用紙には色付きの見出しだけを置く。

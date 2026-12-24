@@ -2,7 +2,7 @@ export type Block = { x: number; z: number; w: number; d: number }
 export type Point = { x: number; z: number }
 
 export const door = { x: .85, z: 1.1, w: 1.24, d: .1 }
-export const chair = { x: -1.02, z: -2.58, w: .61, d: .61 }
+export const chair = { x: -1.35, z: -2.58, w: .61, d: .61 }
 export const patientSeat = { x: -1.41, z: -1.04 }
 export const seatAngle = Math.atan2(patientSeat.x - chair.x, patientSeat.z - chair.z)
 export const riseOffset = .72
@@ -80,7 +80,7 @@ export const views = {
   待合: [-5.9, 5.5, .25, -.203],
   廊下: [-.4, 2.65, -1.34, -.063],
   診察室: [-.1, -3.6, 2.84, -.33],
-  医師席: [chair.x, chair.z, Math.PI - .63, -.145],
+  医師席: [chair.x, chair.z, Math.PI - .35, -.145],
   ドア: [1.412, 2.36, .395, .03],
   お手洗い: [-1.35, 3.43, -3.02, -.32],
   スタッフルーム: [1.6, 3.42, -2.12, -.23],
