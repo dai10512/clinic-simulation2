@@ -44,7 +44,11 @@ export function Decision({ data }: CaseProps) {
   return <article className="sheet decision-sheet" tabIndex={0}>
     <div className="sheet-body">
       <b className="sheet-label">{data.patient.name}</b>
-      <Summary data={data} />
+      {/* S・O は開けば見られるようにたたみ、A と P を先に見せる。 */}
+      <details className="summary-fold">
+        <summary>カルテの S・O を見る（{game.soapS.length + game.soapO.length}件）</summary>
+        <Summary data={data} />
+      </details>
       <div className="pair choices">
         <Options title="① 考えられること（A）" hint="集めた情報から、いちばんありそうなものを1つ選びます。"
           choices={game.assessment} selected={game.assessmentId} select={game.setAssessment}/>

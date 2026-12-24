@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type PointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useSyncExternalStore, type PointerEvent } from 'react'
 import type { Display, Navigation } from './navigation'
 
 function Stick({ nav }: { nav: Navigation }) {
@@ -39,31 +39,40 @@ function Stick({ nav }: { nav: Navigation }) {
   </div>
 }
 
+// 移動スティックはタッチのときだけ出す（PC はキーで歩く）。
+const coarse = () => matchMedia('(pointer: coarse)')
+const subscribe = (change: () => void) => {
+  const media = coarse()
+  media.addEventListener('change', change)
+  return () => media.removeEventListener('change', change)
+}
+const touch = () => coarse().matches
+
+// 3D の道具の列。数が変わっても先頭の位置がそろうよう、いつも出るボタンを先に並べる。
 export function ViewControls({ nav, display }: { nav: Navigation; display: Display }) {
   const { overhead, lobby, greeting, roof, sitting, close, open, canClose, target } = display
+  const stick = useSyncExternalStore(subscribe, touch)
   return <>
-    <div className="view-switch">
-      {lobby && <button aria-pressed={greeting} onClick={() => nav.visit('受付')}>待合</button>}
+    <div className="view-switch" role="toolbar" aria-label="視点と移動">
       <button aria-pressed={!overhead && !greeting && display.view === '肩ごし'} onClick={() => nav.select('肩ごし')}>肩ごし</button>
       <button aria-pressed={!overhead && !greeting && display.view === '目線'} onClick={() => nav.firstPerson()}>
         {overhead ? '一人称に戻る' : '目線'}
       </button>
-      {overhead ? <>
-        <button onClick={() => nav.toggleRoof()}>{roof ? '屋根を外す' : '屋根を戻す'}</button>
-      </> : <>
-        {close && <button disabled={open && !canClose} onClick={() => nav.toggleDoor()}>
-          {open ? 'ドアを閉める' : 'ドアを開ける'}
-        </button>}
-        {!greeting && <button onClick={() => nav.toggleSeat()}>{sitting ? '立つ' : '医師席に座る'}</button>}
+      {overhead ? <button onClick={() => nav.toggleRoof()}>{roof ? '屋根を外す' : '屋根を戻す'}</button> : <>
+        {!greeting && <button className="seat" onClick={() => nav.toggleSeat()}>{sitting ? '立つ' : '医師席に座る'}</button>}
         <button onClick={() => nav.visit('全体')}>
           <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M2 4l5-2 6 2 5-2v14l-5 2-6-2-5 2zM7 2v14m6-12v14" fill="none" stroke="currentColor" strokeWidth="1.6"/>
           </svg>全体
         </button>
+        {close && <button className="door" disabled={open && !canClose} onClick={() => nav.toggleDoor()}>
+          {open ? 'ドアを閉める' : 'ドアを開ける'}
+        </button>}
       </>}
+      {lobby && <button aria-pressed={greeting} onClick={() => nav.visit('受付')}>待合</button>}
     </div>
     {!overhead && target !== undefined && <div className="reticle" data-active={!!target} aria-hidden="true" />}
     {target && <div className="use-hint" aria-hidden="true"><kbd>E</kbd>{target}</div>}
-    {!overhead && <Stick nav={nav} />}
+    {stick && !overhead && <Stick nav={nav} />}
   </>
 }

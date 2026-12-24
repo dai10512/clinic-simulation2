@@ -14,15 +14,17 @@ const dir = new URL('../src/infrastructure/cases/', import.meta.url)
 const cases = readdirSync(dir).filter(file => file.endsWith('.json'))
   .map(file => JSON.parse(readFileSync(new URL(file, dir), 'utf8')))
 
-// 画面の幅・高さ、視点ボタンや操作欄を除いた領域の左・上・幅・高さ（想定値）。
+// 画面の幅・高さ、3D の道具の列と作業の欄を除いた領域の左・上・幅・高さ（想定値）。
+// 縦持ちは上に院名の1行・下にシート・右端に道具の列、横持ちは左に欄・下端に道具の列。
 const layouts = [
-  [390, 844, 8, 192, 374, 240],
-  [360, 640, 8, 192, 344, 135],
-  [844, 390, 346, 136, 494, 222],
-  [844, 390, 397, 136, 396, 196],
-  [768, 1024, 10, 180, 748, 320],
-  [390, 844, 8, 192, 374, 612],
-  [844, 390, 4, 136, 836, 222],
+  [390, 844, 8, 62, 312, 370],
+  [360, 640, 8, 62, 282, 249],
+  [844, 390, 346, 4, 494, 326],
+  [844, 390, 388, 4, 452, 382],
+  [768, 1024, 10, 66, 686, 437],
+  [390, 844, 8, 62, 312, 626],
+  [844, 390, 4, 4, 836, 326],
+  [1280, 800, 420, 18, 842, 712],
 ]
 const part = (person, name) => person.getObjectByName(name).getWorldPosition(new Vector3())
 function visible(camera, main, person, point, label) {

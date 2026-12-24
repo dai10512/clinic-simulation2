@@ -1,7 +1,7 @@
 main { min-height: 0; overflow: clip; padding: 0; }
 .visit {
-  --pad: 18px;
-  --gap: 14px;
+  --pad: 16px;
+  --gap: 12px;
   --stick: 88px;
   --width: clamp(340px, 30vw, 408px);
   display: grid;
@@ -60,30 +60,30 @@ main { min-height: 0; overflow: clip; padding: 0; }
 .patient { color: #cce6e2; font-size: var(--small); font-weight: 600; }
 .speech b { display: inline-block; margin-right: var(--s2); color: #92ebd1; font-size: 14px; }
 
+/* 欄は高さいっぱい。中身だけがスクロールし、主ボタンと注意書きは下に残る。 */
 .dock {
-  grid-area: dock;
   position: relative;
-  align-self: start;
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  max-height: 100%;
   min-width: 0;
   min-height: 0;
-  padding: var(--pad);
+  padding: 12px var(--pad) 10px;
 }
-.dock-head { display: flex; align-items: center; gap: var(--s3); flex: none; }
-.dock-head h1 { font-size: 21px; }
-.dock-head > b { font-size: 14px; color: var(--primary); }
-.dock .fold { margin-left: auto; min-height: 38px; min-width: 38px; padding: 6px; color: var(--primary); }
+.dock .fold { min-height: 36px; min-width: 36px; padding: 6px; color: var(--primary); }
 #visit-panel:not([hidden]), .controls {
   display: flex;
   flex-direction: column;
   min-height: 0;
   gap: var(--gap);
 }
+#visit-panel:not([hidden]) { flex: 1; }
+.controls { flex: 1; }
 .controls > button { flex: none; }
-.controls .options, .dock .sheet {
+.controls > .main-action, #visit-panel > .main-action { margin-top: auto; }
+.controls .options {
+  flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
@@ -91,7 +91,6 @@ main { min-height: 0; overflow: clip; padding: 0; }
   margin: -5px;
   scroll-padding: 5px;
 }
-.modes span { display: none; }
 .modes { display: flex; flex: none; gap: 3px; padding: 4px; background: #e6efee; border-radius: var(--radius); }
 .modes button { min-height: 40px; padding: 6px; gap: 5px; flex: 1; background: transparent; border-color: transparent; color: var(--muted); white-space: nowrap; }
 .modes button[aria-pressed="true"] { background: var(--paper); box-shadow: var(--shadow); color: var(--primary); }
@@ -115,26 +114,24 @@ main { min-height: 0; overflow: clip; padding: 0; }
   border-radius: 50%;
 }
 .fold svg { transform: rotate(180deg); }
+/* たたむと、院名・段階・案内・注意書きだけの小さな札にして、3D を広く使う。 */
 .visit[data-folded="true"] {
-  grid-template-columns: 100%;
-  grid-template-rows: 100%;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "field";
 }
-[data-folded="true"] .dock {
+[data-folded="true"] .column {
   grid-area: field;
-  place-self: end;
-  padding: 0;
-  border-radius: var(--radius);
+  z-index: 1;
+  place-self: start;
+  width: min(360px, 100%);
 }
-[data-folded="true"] .dock-head > :not(.fold) { display: none; }
-[data-folded="true"] .fold { padding-inline: var(--s4); min-height: 44px; }
+[data-folded="true"] .dock { padding-block: 8px; gap: 8px; }
+[data-folded="true"] .dock-head .modes { display: none; }
 [data-folded="true"] .fold svg { transform: none; }
 
 @media (max-width: 980px), (max-height: 650px) {
-  .visit { --gap: 10px; --pad: 12px; --stick: 74px; --width: min(340px, 43vw); }
+  .visit { --gap: 8px; --pad: 12px; --stick: 74px; --width: min(340px, 43vw); }
   .visit[data-wide="true"] { --width: min(386px, 45vw); }
-  .dock-head h1 { font-size: 19px; }
-  .dock-head { gap: var(--s2); }
   .controls .options button { font-size: 14px; min-height: 44px; padding-block: 6px; }
   .response { padding: 8px 12px; font-size: 14px; line-height: 1.45; gap: 8px; }
   .response .portrait { width: 36px; }

@@ -23,22 +23,28 @@
 @media (hover: hover) {
   .patient-numbers button:enabled:hover { background: var(--deep); border-color: white; }
 }
+/* 3D の道具は下端に1列、左寄せ（ボタンの数が変わっても先頭の位置が動かない）。 */
+.field { --toolbar: 52px; }
+.space:not([inert]) { bottom: var(--toolbar); }
 .view-switch {
   position: absolute;
-  top: 0;
+  bottom: calc(-1 * var(--toolbar));
   left: 0;
   padding: 4px;
   border-radius: calc(var(--radius) + 4px);
   background: #fffffff2;
   box-shadow: var(--float);
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: start;
   max-width: 100%;
+  overflow: auto hidden;
   gap: 6px;
 }
 .view-switch button {
+  flex: none;
   gap: 5px;
+  white-space: nowrap;
   font-size: 14px;
   min-height: 38px;
   padding: 5px 12px;
@@ -68,13 +74,6 @@
   .view-switch { gap: 4px; }
   .view-switch button { min-height: 34px; padding: 4px 7px; font-size: 13px; }
 }
-
-/* 診察は上の視点ボタンを避けて映す。 */
-[data-exam="true"] .field {
-  --toolbar: 50px;
-}
-[data-exam="true"] .space { top: var(--toolbar); }
-[data-exam="true"] .view-switch { top: calc(-1 * var(--toolbar)); }
 
 .reticle, .use-hint {
   position: absolute;
@@ -144,12 +143,38 @@
 }
 @media (width < 900px), (height < 600px), (pointer: coarse) {
   .visit .field { --toolbar: 56px; }
-  .space:not([inert]) { top: var(--toolbar); }
-  .space .view-switch { top: calc(-1 * var(--toolbar)); }
-  .view-switch button { padding-inline: 5px; }
+  .view-switch button { padding-inline: 6px; }
   .view-switch { gap: 3px; }
 }
 @media (max-width: 720px) {
   .view-switch button { font-size: 13px; padding-inline: 3px; }
   .view-switch svg { display: none; }
+}
+
+/* 縦持ちのスマートフォンは、道具を 3D の右端に縦1列で置く（mobile.css と同じ条件）。照準は道具を除いた 3D の中央に合う。 */
+@media (width < 900px) and (orientation: portrait), (max-width: 599px) {
+  .visit .field { --toolbar: 0px; --rail: 62px; }
+  .space:not([inert]) { right: var(--rail); }
+  .space .view-switch {
+    top: 0;
+    bottom: auto;
+    left: auto;
+    right: calc(-1 * var(--rail));
+    width: calc(var(--rail) - 6px);
+    max-height: 100%;
+    flex-direction: column;
+    overflow: hidden auto;
+    padding: 3px;
+    gap: 3px;
+  }
+  .space .view-switch button {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    padding: 3px 2px;
+    font-size: 12px;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .space .view-switch svg { display: none; }
 }

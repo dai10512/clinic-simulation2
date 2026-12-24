@@ -1,109 +1,144 @@
-/* 画面の上下に重ねる案内。中央の空きはドラッグできる。 */
+/* 置き場所は2つ：作業の欄（.column）と 3D（.field）。欄の中は上から
+   院名 → 段階 → 次にすること → タブ → 中身（ここだけスクロール）→ 主ボタン → 注意書き。 */
 #root {
   --edge: clamp(12px, 1.4vw, 22px);
   --float: 0 10px 34px #102e3226, 0 2px 6px #102e3212;
-  --glass: #f9fdfcef;
+  --glass: #f9fdfcf2;
 }
-.hud-header, .hud-footer, .dock {
-  background: var(--glass);
+.column, .view-switch {
   backdrop-filter: blur(16px);
+}
+.column {
+  grid-area: dock;
+  z-index: 2; /* 3D の canvas（position: fixed）より手前に出す */
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--glass);
   border: 1px solid #ffffffd9;
   border-radius: var(--panel);
   box-shadow: var(--float);
+  overflow: hidden;
 }
-.hud-header, .hud-footer { z-index: 2; margin-inline: var(--edge); }
-.hud-header { margin-top: var(--edge); }
-.hud-footer { align-self: center; margin-bottom: var(--edge); }
-.hud-header .masthead {
-  width: 100%;
-  min-height: 48px;
-  padding-inline: var(--s5);
-  gap: var(--s3);
-}
-.hud-header .brand { font-size: 15px; gap: var(--s2); }
-.hud-header .brand img { width: 28px; height: 28px; }
-.hud-header .steps { margin: auto; }
-.hud-header .steps li + li::before { width: clamp(8px, 1.2vw, 24px); }
-.hud-header .help { margin: 0; min-height: 38px; }
-.hud-header .steps [aria-current] {
-  text-decoration: none;
-  padding: 3px 8px 3px 0;
-  background: linear-gradient(to left, var(--soft), transparent);
-  border-radius: 0 6px 6px 0;
-}
-.hud-guide {
-  z-index: 1;
+
+/* 院名・札・操作ガイド */
+.visit .masthead {
+  flex: none;
   display: flex;
   align-items: center;
-  align-self: center;
   gap: 6px;
-  max-width: calc(100% - 16px);
-  margin-top: var(--s2);
-  padding: 6px var(--s3);
-  border-radius: var(--radius);
+  min-height: 50px;
+  padding: 6px 8px 6px 14px;
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+}
+.visit .brand {
+  min-width: 0;
+  gap: 5px;
+  font-size: 13.5px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.visit .brand span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.visit .brand img { width: 22px; height: 22px; flex: none; }
+.visit .masthead .dev-badge { flex: none; padding: 1px 6px; font-size: 11px; }
+.visit .masthead .help { flex: none; margin-left: auto; min-width: 38px; min-height: 38px; padding: 4px; }
+.visit .masthead .help span { display: none; }
+
+/* 段階（押せない丸の並び）・見出し・開閉・案内・タブ */
+.dock-head {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "steps title fold" "guide guide guide" "modes modes modes";
+  align-items: center;
+  column-gap: var(--s3);
+  row-gap: var(--s2);
+}
+.dock-head .steps { grid-area: steps; }
+.dock-head h1 { grid-area: title; min-width: 0; font-size: 20px; letter-spacing: .02em; }
+.dock-head .fold { grid-area: fold; }
+.dock-head .hud-guide { grid-area: guide; }
+.dock-head .modes { grid-area: modes; }
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  list-style: none;
+}
+.steps li { display: grid; place-items: center; }
+.steps li > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #8fb7af;
+  background: #ffffffb8;
   color: white;
-  background: #18383bf2;
-  box-shadow: var(--shadow);
+  font: 700 12px/1 var(--font);
+}
+.steps li[data-done="true"] > span:first-child { background: #8fc4b8; border-color: #8fc4b8; }
+.steps li[aria-current] > span:first-child {
+  width: 22px;
+  height: 22px;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hud-guide {
+  display: flex;
+  align-items: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--deep);
+  background: var(--soft);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.45;
-  pointer-events: none;
 }
-.hud-guide svg { color: #98ead5; }
-.hud-footer { min-height: 30px; padding: 4px 8px; font-size: 12px; text-align: center; }
+.hud-guide svg { margin-top: 3px; color: var(--primary); }
+.disclaimer {
+  flex: none;
+  display: flex;
+  align-items: start;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.disclaimer svg { margin-top: 2px; }
 
-@media (max-width: 1130px), (max-height: 500px) {
-  #root { --edge: 10px; }
-  .hud-header .masthead { padding-inline: 10px; min-height: 42px; gap: 6px; }
-  .hud-header .brand { gap: 5px; font-size: 13px; letter-spacing: 0; }
-  .hud-header .brand img { width: 24px; height: 24px; }
-  .hud-header .dev-badge { font-size: 11px; padding-inline: 4px; }
-  .hud-header .help { min-height: 38px; padding: 4px; }
-  .hud-header .help span { display: none; }
-  .hud-header .steps { font-size: 12px; }
-  .hud-header .steps span { width: 20px; height: 20px; font-size: 12px; }
-  .hud-header .steps li { gap: 4px; }
-  .hud-header .steps li + li::before { margin: 0 0 0 5px; width: 8px; }
-  .hud-guide { margin-top: 6px; padding: 5px 10px; }
-  .hud-footer { min-height: 24px; padding-block: 2px; gap: 4px; }
+@media (max-width: 980px), (max-height: 650px) {
+  .visit .brand img { display: none; }
+  .visit .brand { font-size: 13px; }
+  .visit .masthead { min-height: 44px; padding: 3px 4px 3px 10px; }
+  .dock-head { row-gap: 6px; column-gap: var(--s2); }
+  .dock-head h1 { font-size: 18px; }
+  .hud-guide { padding: 4px 8px; font-size: 13px; }
+  .disclaimer { padding-top: 5px; font-size: 11px; }
 }
-@media (max-width: 880px) {
-  .hud-header .masthead { flex-wrap: wrap; row-gap: 0; padding-bottom: 7px; }
-  .hud-header .help { margin-left: auto; }
-  .hud-header .steps { order: 1; width: 100%; justify-content: space-between; }
-  .hud-header .steps li { flex-direction: row; gap: 2px; }
-  .hud-header .steps li + li::before { display: none; }
-  .hud-header .steps [aria-current] { padding: 0; }
+@media (max-width: 1130px) {
+  #root { --edge: 10px; }
 }
 @media (max-width: 720px), (max-height: 500px) {
   #root { --edge: 8px; }
-  .hud-header .masthead { padding-inline: 8px; }
-  .hud-header .brand { font-size: 12px; gap: 4px; }
-  .hud-guide { font-size: 13px; }
-  .hud-footer { font-size: 11px; line-height: 1.4; }
-}
-@media (max-width: 400px) {
-  .masthead .brand img, .hud-header .steps li:not([aria-current]) span { display: none; }
-  .masthead .brand { font-size: 12px; }
-  .hud-header .masthead { padding-inline: 6px; gap: 4px; }
-  .hud-guide { text-wrap: balance; text-align: center; }
-  .hud-footer { padding-inline: 5px; }
-}
-@media (max-width: 350px) {
-  .hud-header .brand { font-size: 0; }
-  .hud-header .brand img { display: block; }
 }
 @media (max-height: 500px) {
   #root { --edge: 4px; }
-  .hud-header .brand { font-size: 0; }
-  .hud-header .brand img { display: block; }
-  .hud-header .masthead { gap: 4px; }
-  .hud-guide { margin-top: 3px; padding-block: 3px; line-height: 1.35; }
-}
-@media (max-height: 500px) and (min-width: 620px) {
-  .hud-header .masthead { flex-wrap: nowrap; padding-bottom: 0; }
-  .hud-header .steps { order: 0; width: auto; gap: 4px; }
-}
-@media (max-height: 500px) and (max-width: 720px) {
-  .hud-header .brand, .hud-header .steps li:not([aria-current]) span { display: none; }
+  .visit .masthead { min-height: 40px; }
+  .hud-guide { padding-block: 2px; line-height: 1.35; }
 }
