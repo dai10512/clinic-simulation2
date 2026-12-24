@@ -26,7 +26,7 @@ aws amplifygen3 help >/dev/null 2>&1 || {
 }
 gh auth status >/dev/null 2>&1 || { echo "先に gh auth login で GitHub にログインしてください。" >&2; exit 1; }
 
-echo "== 1/5 AWS のログイン（プロファイル: $AWS_PROFILE）"
+echo "== 1/5 AWS のログイン（プロファイル: ${AWS_PROFILE}）"
 aws sts get-caller-identity >/dev/null 2>&1 || aws sso login
 account=$(aws sts get-caller-identity --query Account --output text)
 echo "アカウント: $account"
