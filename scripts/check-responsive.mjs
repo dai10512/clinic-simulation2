@@ -6,7 +6,7 @@ import { createClinic } from '../src/presentation/scene/world.ts'
 import { Navigation } from '../src/presentation/scene/navigation.ts'
 import { People } from '../src/presentation/scene/people/people.ts'
 import { interaction } from '../src/presentation/scene/interaction.ts'
-import { free } from '../src/presentation/scene/motion.ts'
+import { crosses, free } from '../src/presentation/scene/motion.ts'
 import './visibility.mjs'
 
 globalThis.matchMedia = () => ({ matches: false })
@@ -124,5 +124,17 @@ for (const [i, { figure }] of nav.people.waiting.entries()) {
   actions.key()
 }
 assert.deepEqual(called.slice(-cases.length), cases.map((_, i) => i))
+// 番号と呼び出しは、壁や戸の向こうの人には届かない。
+const seen = view => {
+  nav.visit(view)
+  nav.select('目線')
+  nav.frame(camera, 1 / 60)
+  return nav.people.waiting.map(({ arrival }) => !crosses(clinic.model.walls, camera.position, arrival.body))
+}
+for (const view of ['受付', '待合']) assert.ok(seen(view).every(Boolean), view + 'から番号が見えません')
+for (const view of ['診察室', '医師席', '検査室', 'スタッフルーム', 'お手洗い']) {
+  assert.ok(!seen(view).some(Boolean), view + 'から壁越しに番号が見えます')
+}
 clinic.model.dispose()
+console.log('壁越しに番号が見えないことを確認')
 console.log('患者を押す・近づいて E で呼ぶ操作を確認')

@@ -3,7 +3,7 @@ import { MathUtils } from 'three'
 import type { CaseData } from '../../../domain/case.ts'
 import { type Model, teal } from '../model.ts'
 import { Doctor } from './doctor.ts'
-import { door, type Point } from '../motion.ts'
+import { benches, door, type Point } from '../motion.ts'
 import { Examination } from './examination.ts'
 import { Arrival } from './arrival.ts'
 import type { Appearance } from './face.ts'
@@ -54,7 +54,7 @@ export class People {
     this.standing = place({ woman: false, hair: '#564139', shirt: people.ochre, older: false },
       -7.65, 3.26, 2.45)
     // 受付から見て左から 1・2・3 の順。
-    this.waiting = cases.slice(0, 4).map((item, i) => {
+    this.waiting = cases.slice(0, benches.seats).map((item, i) => {
       const patient = figure(m, appearance(item.patient))
       const motions = new Set(item.exams.map(exam => exam.animation))
       const arrival = new Arrival(m, patient, motions.has('gait_shuffling'), 3 - i)

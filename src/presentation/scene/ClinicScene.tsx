@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera } from 'three'
 import { PatientNumbers } from './PatientNumbers'
 import { placeNumbers } from './numbers'
+import type { Block } from './motion'
 import { useGame, type Phase } from '../../application/gameStore'
 import { MonitorView, type MonitorProps } from './monitorView'
 import { connect } from './input'
@@ -17,6 +18,8 @@ import { ViewControls } from './ViewControls'
 import './scene.css'
 
 type StageProps = MonitorProps & { finish?: () => void; nav: Navigation; fail: () => void; phase: Phase; rect: DOMRect; numbers: RefObject<HTMLDivElement | null> }
+
+const noWalls: Block[] = []
 
 function Stage({ nav, fail, phase, rect, numbers, finish, chart, project, onView, openChart }: StageProps) {
   const { camera, gl, invalidate, size } = useThree()
@@ -118,7 +121,9 @@ function Stage({ nav, fail, phase, rect, numbers, finish, chart, project, onView
       }
       renderer.render(scene, camera)
       nav.aim()
-      if (numbers.current && nav.people) placeNumbers(numbers.current, nav.people.waiting, camera, size)
+      if (numbers.current && nav.people) {
+        placeNumbers(numbers.current, nav.people.waiting, camera, size, nav.overhead ? noWalls : model.walls)
+      }
       if (finish && nav.people?.arrival.gone) finish()
     } catch {
       fail()

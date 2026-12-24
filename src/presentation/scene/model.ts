@@ -26,6 +26,8 @@ export class Model {
   occupied = new Group()
   blocks: Block[] = []
   cameraBlocks: Block[] = []
+  // 向こう側の人の番号を隠し、呼べなくする壁と診察室の戸。
+  walls: Block[] = []
   placements: Placement[] = []
   private fallback = ''
   private current = this.main
@@ -187,9 +189,9 @@ export class Model {
             if (parent === this.computer) bounds.applyMatrix4(parent.matrix)
             const { min, max } = bounds
             if (max.y > 1.17 && min.y < 2.15) {
-              this.cameraBlocks.push({
-                x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, w: max.x - min.x, d: max.z - min.z,
-              })
+              const block = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, w: max.x - min.x, d: max.z - min.z }
+              this.cameraBlocks.push(block)
+              if (surface === 'wall') this.walls.push(block)
             }
           }
           mesh.setMatrixAt(i, matrix)

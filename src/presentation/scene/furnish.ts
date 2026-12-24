@@ -7,7 +7,7 @@ import { ink, mint, steel, teal, white, type Model } from './model.ts'
 const url = new URL('./furniture.glb', import.meta.url).href
 
 // glb の材質の名前（役割）ごとに、場面の仕上げと、置き場所で色を決めないときの色を決める。
-const roles: Record<string, { surface: string; tint: string }> = {
+export const roles: Record<string, { surface: string; tint: string }> = {
   cloth: { surface: 'cloth', tint: ink },
   metal: { surface: 'metal', tint: steel },
   frame: { surface: 'plastic', tint: ink },

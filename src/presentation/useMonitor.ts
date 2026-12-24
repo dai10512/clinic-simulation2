@@ -7,7 +7,11 @@ export function useMonitor(chart: boolean, visits: number) {
   // 表示できなかった来院だけを覚え、次の患者では 3D のモニターをもう一度試す。
   const [failedVisit, setFailedVisit] = useState<number>()
   const [view, onView] = useState<MonitorState>('room')
-  const failed = useCallback(() => setFailedVisit(visits), [visits])
+  // 3D が落ちると視点の知らせが来ないので、部屋に戻ったことにして次の来院の操作を止めない。
+  const failed = useCallback(() => {
+    setFailedVisit(visits)
+    onView('room')
+  }, [visits])
   useLayoutEffect(() => {
     const resize = () => setWide(media.matches)
     media.addEventListener('change', resize)

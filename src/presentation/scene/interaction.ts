@@ -1,5 +1,6 @@
 import { Matrix4, Raycaster, Vector2, Vector3, type Camera, type Intersection, type Object3D } from 'three'
 import type { Navigation } from './navigation.ts'
+import { crosses } from './motion.ts'
 
 export type Action = '座る' | 'カルテを開く' | 'ドアを開ける' | 'ドアを閉める' | `${number}番の患者を呼ぶ`
 
@@ -11,7 +12,7 @@ function visible(hit: Intersection) {
 }
 
 export function interaction(nav: Navigation, camera: Camera, openChart: () => void, call: (index: number) => void = () => {}) {
-  const { main, seat, panel, switchPlate, computer } = nav.clinic.model
+  const { main, seat, panel, switchPlate, computer, walls } = nav.clinic.model
   const targets = [seat, panel, switchPlate, computer]
   const ray = new Raycaster()
   const hits: Intersection[] = []
@@ -29,6 +30,7 @@ export function interaction(nav: Navigation, camera: Camera, openChart: () => vo
     for (const [i, { arrival }] of nav.people?.waiting.entries() ?? []) {
       const { x, z } = arrival.body
       if (!nav.greeting && Math.hypot(x - nav.x, z - nav.z) > 2.6) continue
+      if (crosses(walls, camera.position, arrival.body)) continue
       for (const y of [.75, 1.15]) {
         const distance = ray.ray.distanceSqToPoint(body.set(x, y, z))
         if (distance >= best) continue

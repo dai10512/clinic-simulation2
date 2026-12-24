@@ -14,7 +14,7 @@ export const front = {
 }
 export const aisle = { z: front.z, near: -1.59, far: -.15 }
 export const basket = { x: -.84, z: front.z + stand }
-export const benches = { x: -6.75, front: .48, back: 2.04, spacing: .607 }
+export const benches = { x: -6.75, front: .48, back: 2.04, spacing: .607, seats: 4 }
 export const roomWidth = 3.95
 export const bedside = { x: .64, z: -1.68 }
 export const hall = { west: -2.8, east: 8.35, north: door.z, south: 2.2 }
@@ -31,6 +31,21 @@ function clearance(b: Block, x: number, z: number) {
   const dx = Math.abs(b.x - x) - b.w / 2
   const dz = Math.abs(b.z - z) - b.d / 2
   return dx > 0 && dz > 0 ? Math.sqrt(dx * dx + dz * dz) : Math.max(dx, dz)
+}
+
+// 2点を結ぶ線が、上から見た長方形のどれかを横切るか。
+export function crosses(blocks: Block[], from: Point, to: Point) {
+  for (const { x, z, w, d } of blocks) {
+    const dx = to.x - from.x
+    const dz = to.z - from.z
+    // 線に平行な辺で 0 で割らないよう、ごく小さい値に置き換える。
+    const px = (x - from.x) / (dx || 1e-9)
+    const pz = (z - from.z) / (dz || 1e-9)
+    const hx = Math.abs(w / 2 / (dx || 1e-9))
+    const hz = Math.abs(d / 2 / (dz || 1e-9))
+    if (Math.max(px - hx, pz - hz, 0) < Math.min(px + hx, pz + hz, 1)) return true
+  }
+  return false
 }
 
 export function free(blocks: Block[], x: number, z: number, from?: Point) {
