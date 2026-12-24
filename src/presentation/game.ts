@@ -36,8 +36,14 @@ export function useShortcuts() {
       if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return
       const game = useGame.getState()
       const { phase, mode, caseData: data } = game
-      if (!data) return
       const index = numberedOptionIndex(event)
+      if (phase === 'reception') {
+        if (index === null || !game.cases[index]) return
+        event.preventDefault()
+        game.callPatient(index)
+        return
+      }
+      if (!data) return
       if (phase === 'room') {
         if (mode === 'chart' && event.key === 'Escape') game.setMode('interview')
         else if (document.querySelector('.visit[data-moving="true"]')) return

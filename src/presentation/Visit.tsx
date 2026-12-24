@@ -8,20 +8,25 @@ import { Chart, MonitorRecord } from './Chart'
 import { Icon } from './Icon'
 import { Portrait } from './Portrait'
 
-function Reception({ data }: CaseProps) {
-  const { enterRoom, backToTitle } = useGame()
-  const { patient } = data
-  return <div className="controls intake">
-    <div className="intake-details">
-      <h2>{data.title}</h2>
-      <dl>
-        <dt>患者名</dt><dd>{patient.name}</dd>
-        <dt>年齢・性別</dt><dd>{patient.age}歳 {patient.sex}</dd>
-        <dt>主訴</dt><dd>{patient.chiefComplaint}</dd>
-      </dl>
+// 3D の番号と同じ並びの一覧。3D が出ないときも、ここから呼べる。
+function WaitingList() {
+  const { cases, bestScores, startCase } = useGame()
+  return <div className="controls">
+    <p>あなたは脳神経内科クリニック（架空）の医師です。<wbr/>選んだ患者さんが診察室に来ます。</p>
+    <div className="options waiting-list">
+      {cases.map((data, i) => {
+        const { patient, reviewedBy } = data
+        const best = bestScores[data.id]
+        return <button key={data.id} onClick={() => startCase(data)}>
+          <b className="number">{i + 1}</b>
+          <div>
+            <strong>{patient.name}</strong>
+            <div>{patient.age}歳 {patient.sex}・「{patient.chiefComplaint}」</div>
+            <small>{best ? `最高 ${best.score}/${best.max} 点` : '未挑戦'}{reviewedBy === null && '・医師の監修前'}</small>
+          </div>
+        </button>
+      })}
     </div>
-    <button className="primary" onClick={enterRoom}>診察室に呼ぶ <Icon name="next" /></button>
-    <button className="quiet" onClick={backToTitle}><Icon name="back" />症例を選び直す</button>
   </div>
 }
 
@@ -74,24 +79,23 @@ function Response({ data }: CaseProps) {
   </div>
 }
 
-type VisitProps = CaseProps & { previous?: number; leaving: boolean; finish: () => void }
+type VisitProps = { previous?: number; leaving: boolean; finish: () => void }
 
-export function Visit({ data, previous, leaving, finish }: VisitProps) {
-  const { phase, mode, cases, askedHistory, doneExams } = useGame()
+export function Visit({ previous, leaving, finish }: VisitProps) {
+  const { phase, mode, caseData: data, visits, askedHistory, doneExams } = useGame()
   const [folded, setFolded] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const fold = useRef<HTMLButtonElement>(null)
-  const reception = phase === 'reception'
   const room = phase === 'room'
-  const count = mode === 'interview' ? `${askedHistory.length} / ${data.history.length}` : `${doneExams.length} / ${data.exams.length}`
+  const count = mode === 'interview' ? `${askedHistory.length} / ${data?.history.length}` : `${doneExams.length} / ${data?.exams.length}`
   const chart = room && mode === 'chart' && !folded
-  const { moving, rect, scene } = useMonitor(chart)
+  const { moving, rect, scene } = useMonitor(chart, visits)
   const openChart = useCallback(() => {
     if (useGame.getState().phase !== 'room') return
     setFolded(false)
     useGame.getState().setMode('chart')
   }, [])
-  const title = reception ? '受付' : room ? { interview: '問診', exam: '診察', chart: 'カルテ（SOAP）' }[mode]
+  const title = !data ? '受付' : room ? { interview: '問診', exam: '診察', chart: 'カルテ（SOAP）' }[mode]
     : phase === 'decision' ? '判断' : leaving ? '患者さんが退室しています' : '答え合わせ'
 
   // たたんだまま数字キーで選んだときも、返答・所見を読めるようにする。
@@ -109,14 +113,13 @@ export function Visit({ data, previous, leaving, finish }: VisitProps) {
   return <div className="visit" data-folded={folded} data-moving={moving}
     data-wide={chart || phase === 'decision' || phase === 'result'} data-exam={room && mode === 'exam'}>
     <section className="field">
-      <SceneSlot data={data} {...scene} openChart={openChart}
+      <SceneSlot data={data} visits={visits} {...scene} openChart={openChart}
         locked={chart || moving || phase === 'decision' || phase === 'result'} finish={leaving ? finish : undefined} />
-      {rect && <MonitorRecord data={data} rect={rect} />}
+      {data && rect && <MonitorRecord data={data} rect={rect} />}
     </section>
     <section className="dock" aria-label="操作欄">
       <div className="dock-head">
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
-        {reception && <span className="case-id">症例 {cases.indexOf(data) + 1}</span>}
         {room && mode === 'interview' && <b>質問済み {count}</b>}
         {room && mode === 'exam' && <b>診察済み {count}</b>}
         {!leaving && <button ref={fold} className="fold" aria-expanded={!folded} aria-controls="visit-panel"
@@ -125,15 +128,15 @@ export function Visit({ data, previous, leaving, finish }: VisitProps) {
         </button>}
       </div>
       <div id="visit-panel" key={title} hidden={folded}>
+        {!data && <WaitingList />}
         {room && <Modes count={count} />}
-        {reception && <Reception data={data} />}
-        {room && (mode === 'chart' ? <Chart data={data} /> : <>
+        {data && room && (mode === 'chart' ? <Chart data={data} /> : <>
           <Response data={data} />
           <Actions data={data} />
         </>)}
-        {phase === 'decision' && <Decision data={data} />}
+        {data && phase === 'decision' && <Decision data={data} />}
         {leaving ? <button onClick={finish}>飛ばす<Icon name="next" /></button>
-          : phase === 'result' && <Result data={data} previous={previous} />}
+          : data && phase === 'result' && <Result data={data} previous={previous} />}
       </div>
     </section>
   </div>

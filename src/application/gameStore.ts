@@ -2,14 +2,16 @@ import { create } from 'zustand'
 import type { Animation, CaseData, CaseRepository } from '../domain/case'
 import { review } from '../domain/scoring'
 
-/** 1症例の進み方：受付 → 診察室（問診・診察・カルテ）→ 判断 → 答え合わせ */
-export type Phase = 'title' | 'reception' | 'room' | 'decision' | 'result'
+/** 1症例の進み方：受付（待合の患者を選ぶ）→ 診察室（問診・診察・カルテ）→ 判断 → 答え合わせ */
+export type Phase = 'reception' | 'room' | 'decision' | 'result'
 export type RoomMode = 'interview' | 'exam' | 'chart'
 
 type State = {
   /** 遊べる症例の一覧 */
   cases: CaseData[]
   caseData: CaseData | null
+  /** 患者を呼んだ回数。同じ症例の遊び直しも、新しい来院として扱う */
+  visits: number
   phase: Phase
   mode: RoomMode
   /** 聞いた問診の id（聞いた順） */
@@ -38,7 +40,8 @@ type State = {
   /** 起動時に一度だけ呼び、症例の一覧を読み込む */
   init: (repo: CaseRepository) => void
   startCase: (c: CaseData) => void
-  enterRoom: () => void
+  /** 待合の番号（0 から）で患者を呼ぶ。受付のときだけ効く */
+  callPatient: (index: number) => void
   setMode: (m: RoomMode) => void
   ask: (historyId: string) => void
   examine: (examId: string) => void
@@ -53,11 +56,11 @@ type State = {
   setAssessment: (id: string) => void
   setDecision: (id: string) => void
   submit: () => void
-  backToTitle: () => void
+  backToReception: () => void
 }
 
 const initialProgress = {
-  phase: 'title' as Phase,
+  phase: 'reception' as Phase,
   mode: 'interview' as RoomMode,
   askedHistory: [],
   doneExams: [],
@@ -106,6 +109,7 @@ const addOnce = (list: string[], id: string) => (list.includes(id) ? list : [...
 export const useGame = create<State>((set, get) => ({
   cases: [],
   caseData: null,
+  visits: 0,
   ...initialProgress,
   tutorialSeen: readSeen(TUTORIAL_KEY),
   onboardingSeen: readSeen(ONBOARDING_KEY),
@@ -113,8 +117,12 @@ export const useGame = create<State>((set, get) => ({
 
   init: (repo) => set({ cases: repo.list() }),
 
-  startCase: (c) => set({ ...initialProgress, caseData: c, phase: 'reception' }),
-  enterRoom: () => set({ phase: 'room', mode: 'interview' }),
+  startCase: (c) => set((s) => ({ ...initialProgress, caseData: c, phase: 'room', visits: s.visits + 1 })),
+  callPatient: (index) => {
+    const { phase, cases, startCase } = get()
+    const next = cases[index]
+    if (phase === 'reception' && next) startCase(next)
+  },
   setMode: (mode) => set({ mode, feedback: null, animation: 'none' }),
 
   ask: (historyId) => {
@@ -197,5 +205,5 @@ export const useGame = create<State>((set, get) => ({
     }
     set({ phase: 'result', bestScores })
   },
-  backToTitle: () => set({ ...initialProgress, caseData: null }),
+  backToReception: () => set({ ...initialProgress, caseData: null }),
 }))

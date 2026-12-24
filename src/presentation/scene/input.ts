@@ -13,8 +13,9 @@ declare global {
   }
 }
 
-export function connect(nav: Navigation, canvas: HTMLCanvasElement, camera: Camera, fail: () => void, openChart: () => void) {
-  const actions = interaction(nav, camera, openChart)
+export function connect(nav: Navigation, canvas: HTMLCanvasElement, camera: Camera, fail: () => void,
+  openChart: () => void, call: (index: number) => void) {
+  const actions = interaction(nav, camera, openChart, call)
   const abort = new AbortController()
   const signal = abort.signal
   const keys = /^(Key[WASD]|Arrow(Left|Right|Up|Down))$/
@@ -32,7 +33,7 @@ export function connect(nav: Navigation, canvas: HTMLCanvasElement, camera: Came
       e.preventDefault()
       if (e.repeat) return
       if (e.code === 'KeyE') actions.key()
-      else nav.toggleSeat()
+      else if (!nav.lobby || nav.sitting) nav.toggleSeat()
     }
   }, { signal })
   window.addEventListener('keyup', e => nav.keys.delete(e.code), { signal })

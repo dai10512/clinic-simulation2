@@ -8,7 +8,6 @@ const rest = new Vector3(basket.x, .452, basket.z)
 // 持ち手を原点にし、手を離したらかごの底に置いたままにする。
 export function bag(m: Model, patient: Figure) {
   const tote = new Group()
-  tote.name = '患者の手荷物'
   m.main.add(tote)
   m.part(tote, () => {
     m.soft(0, -.237, 0, .134, .242, .286, '#a55d36', .025)
@@ -20,7 +19,7 @@ export function bag(m: Model, patient: Figure) {
     }
     m.rod(0, 0, 0, .021, .116, ink, half)
   })
-  return (sit: number, progress: number, exiting: boolean, bend: number) => {
+  const move = (sit: number, progress: number, exiting: boolean, bend: number) => {
     tote.visible = patient.root.visible
     const held = progress < .5
     if (held || bend > 0) patient.carry(tote.position, sit, bend, exiting)
@@ -32,4 +31,5 @@ export function bag(m: Model, patient: Figure) {
       tote.rotation.y = patient.root.rotation.y
     }
   }
+  return { tote, move }
 }

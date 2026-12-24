@@ -11,7 +11,6 @@ it('判断からカルテに戻っても回答とメモを保持し、次の症�
   const decision = first!.decision.find((choice) => choice.correct)!
 
   game.startCase(first!)
-  game.enterRoom()
   game.ask(question.id)
   game.examine(exam.id)
   game.placeSoap('S', question.id)
@@ -32,8 +31,21 @@ it('判断からカルテに戻っても回答とメモを保持し、次の症�
 
   game.startCase(next!)
   expect(useGame.getState()).toMatchObject({
-    phase: 'reception', askedHistory: [], doneExams: [], soapS: [], soapO: [],
+    phase: 'room', mode: 'interview', askedHistory: [], doneExams: [], soapS: [], soapO: [],
     assessmentId: null, decisionId: null, feedback: null, lastPlacement: null,
   })
   expect(useGame.getState().bestScores[first!.id]).toBe(saved)
+})
+
+it('待合の番号で患者を呼び、診察中は番号が効かない', () => {
+  useGame.getState().init(bundledCaseRepository)
+  useGame.getState().backToReception()
+  expect(useGame.getState()).toMatchObject({ phase: 'reception', caseData: null })
+  const { cases, visits, callPatient } = useGame.getState()
+  callPatient(cases.length)
+  expect(useGame.getState().phase).toBe('reception')
+  callPatient(1)
+  expect(useGame.getState()).toMatchObject({ phase: 'room', caseData: cases[1], visits: visits + 1 })
+  callPatient(0)
+  expect(useGame.getState().caseData).toBe(cases[1])
 })

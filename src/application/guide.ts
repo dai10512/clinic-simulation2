@@ -18,7 +18,7 @@ export type GuideInput = {
 }
 
 export type Guide = {
-  /** STEPS の何番目が「いま」か（title のときは -1） */
+  /** STEPS の何番目が「いま」か */
   current: number
   /** 次にすること（短い案内文） */
   next: string
@@ -30,10 +30,8 @@ export type Guide = {
  */
 export function guideFor(g: GuideInput): Guide {
   switch (g.phase) {
-    case 'title':
-      return { current: -1, next: '症例を選びましょう' }
     case 'reception':
-      return { current: 0, next: '患者さんの情報を見て「診察室に呼ぶ」を押しましょう' }
+      return { current: 0, next: '待合の患者さんを番号で選んで、診察室に呼びましょう' }
     case 'room': {
       const askLeft = g.askedTotal - g.askedCount
       if (askLeft > 0) {

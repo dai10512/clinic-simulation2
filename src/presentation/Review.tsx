@@ -126,9 +126,9 @@ export function Result({ data, previous }: CaseProps & { previous?: number }) {
       </div>
     </div>
     <div className="actions">
-      <button onClick={game.backToTitle}>タイトルへ</button>
+      <button onClick={game.backToReception}>待合へ戻る</button>
       <button onClick={() => startCase(data)}><Icon name="retry" size={17}/>もう一度遊ぶ</button>
-      {next && <button className="primary" onClick={() => startCase(next)}>次の症例へ<Icon name="next" size={17}/></button>}
+      {next && <button className="primary" onClick={() => startCase(next)}>次の患者へ<Icon name="next" size={17}/></button>}
     </div>
   </article>
 }

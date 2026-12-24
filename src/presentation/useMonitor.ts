@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useState } from 'react'
 import type { MonitorState } from './scene/monitorView'
 
-export function useMonitor(chart: boolean) {
+export function useMonitor(chart: boolean, visits: number) {
   const [media] = useState(() => matchMedia('(min-width: 900px) and (min-height: 600px)'))
   const [wide, setWide] = useState(media.matches)
   const [unavailable, setUnavailable] = useState(false)
@@ -12,6 +12,9 @@ export function useMonitor(chart: boolean) {
     media.addEventListener('change', resize)
     return () => media.removeEventListener('change', resize)
   }, [media])
+
+  // 次の患者では、3D のモニターをもう一度試す。
+  useLayoutEffect(() => setUnavailable(false), [visits])
 
   const enabled = wide && !unavailable
   const project = enabled && chart

@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect } from 'react'
-import type { CaseProps } from '../game'
+import type { CaseData } from '../../domain/case'
 import type { MonitorProps } from './monitorView'
 import { Portrait } from '../Portrait'
 
@@ -10,11 +10,16 @@ function SkipExit({ finish }: { finish: () => void }) {
   return null
 }
 
-export class SceneSlot extends Component<CaseProps & MonitorProps & { failed: () => void; locked: boolean; finish?: () => void }> {
+export class SceneSlot extends Component<MonitorProps & { data: CaseData | null; visits: number; failed: () => void; locked: boolean; finish?: () => void }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+
+  // 次の患者を呼んだら、3D をもう一度試す。
+  componentDidUpdate(before: { visits: number }) {
+    if (this.state.failed && before.visits !== this.props.visits) this.setState({ failed: false })
   }
 
   componentDidCatch() {
@@ -24,8 +29,8 @@ export class SceneSlot extends Component<CaseProps & MonitorProps & { failed: ()
   render() {
     const placeholder = this.props.finish ? <SkipExit finish={this.props.finish} /> : <div className="scene">
       <div className="window" />
-      <Portrait data={this.props.data} />
-      {this.state.failed && <p className="scene-error" role="alert">3Dを表示できません。メニューから診察を続けられます。</p>}
+      {this.props.data && <Portrait data={this.props.data} />}
+      {this.state.failed && <p className="scene-error" role="alert">3Dを表示できません。メニューから患者を選び、診察を続けられます。</p>}
     </div>
     if (this.state.failed) return placeholder
     const { locked, finish, chart, project, onView, openChart } = this.props

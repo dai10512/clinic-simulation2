@@ -30,7 +30,6 @@ function capture(canvas: HTMLCanvasElement, view: View) {
 export async function render(host: HTMLElement, images: HTMLImageElement[]) {
   const game = useGame.getState()
   game.init(bundledCaseRepository)
-  game.startCase(useGame.getState().cases[0])
   useGame.setState({ onboardingSeen: true })
   const root = createRoot(host)
   root.render(<ClinicScene chart={false} project={false} locked={false} onView={() => {}} openChart={() => {}} />)
@@ -41,7 +40,7 @@ export async function render(host: HTMLElement, images: HTMLImageElement[]) {
     window.__clinicPause?.(true)
     for (const [i, view] of views.entries()) {
       if (view === '医師席') {
-        game.enterRoom()
+        game.callPatient(0)
         await frame()
         await frame()
         window.__clinicPlay?.('none')

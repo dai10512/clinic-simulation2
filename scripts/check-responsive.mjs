@@ -5,6 +5,7 @@ import { PerspectiveCamera, Raycaster, Vector3 } from 'three'
 import { createClinic } from '../src/presentation/scene/world.ts'
 import { Navigation } from '../src/presentation/scene/navigation.ts'
 import { People } from '../src/presentation/scene/people/people.ts'
+import { interaction } from '../src/presentation/scene/interaction.ts'
 import { free } from '../src/presentation/scene/motion.ts'
 import './visibility.mjs'
 
@@ -23,47 +24,105 @@ const layouts = [
   [390, 844, 8, 192, 374, 612],
   [844, 390, 4, 136, 836, 222],
 ]
+const part = (person, name) => person.getObjectByName(name).getWorldPosition(new Vector3())
+function visible(camera, main, person, point, label) {
+  const ray = new Raycaster(camera.position, point.clone().sub(camera.position).normalize(), 0,
+    point.distanceTo(camera.position) - .01)
+  const hidden = ray.intersectObject(main, true).some(hit =>
+    hit.object.parent.visible && !hit.object.material.transparent && !person.getObjectById(hit.object.id))
+  assert.ok(!hidden, label + ' が隠れています')
+}
+
 for (const data of cases) {
   const clinic = createClinic()
   const nav = new Navigation(clinic, () => {})
   const model = clinic.model
   nav.people = new People(model, data, cases)
   model.bake()
-  const patient = model.main.getObjectByName('患者')
   const doctor = model.main.getObjectByName('医師')
   const camera = new PerspectiveCamera(63, 1, .035, 160)
-  nav.setCompact(true, false)
+  nav.setCompact(true)
   for (const reception of [true, false]) {
-    nav.start(reception, true)
+    nav.start(reception, true, reception ? undefined : data.id)
     if (reception) assert.ok(free(model.blocks, nav.x, nav.z))
+    const patient = model.main.getObjectByName('患者')
     for (const [width, height, left, top, w, h] of layouts) {
       camera.setViewOffset(w, h, -left, -top, width, height)
       nav.frame(camera, 1 / 60)
       camera.updateMatrixWorld()
       model.main.updateMatrixWorld()
-      assert.ok(doctor.visible && patient.visible)
-      function check(person, part) {
-        const point = person.getObjectByName(part).getWorldPosition(new Vector3())
-        const label = [data.id, reception ? '受付' : '医師席', w, h, person.name, part].join(' ')
-        if (person === patient) {
-          const ray = new Raycaster(camera.position, point.clone().sub(camera.position).normalize(), 0,
-            point.distanceTo(camera.position) - .01)
-          const hidden = ray.intersectObject(model.main).some(hit =>
-            hit.object.parent.visible && !hit.object.material.transparent && !patient.getObjectById(hit.object.id))
-          assert.ok(!hidden, label + ' が隠れています')
-        }
+      const place = (point, label) => {
         point.project(camera)
         const x = ((1 + point.x) * width / 2 - left) / w
         const y = ((1 - point.y) * height / 2 - top) / h
         assert.ok(point.z < 1 && x > 0 && x < 1 && y > 0 && y < 1, label + ' が領域外です')
-        if (person === patient) assert.ok(x > .32 && x < .68, label + ' が中央から離れています')
+        return x
       }
+      if (reception) {
+        // 選ぶ前は、全員の顔と番号が左から順に見えること。
+        assert.ok(nav.greeting && !doctor.visible)
+        let last = 0
+        for (const [i, { figure, arrival }] of nav.people.waiting.entries()) {
+          for (const name of ['右の目', '左の目', '右の肩', '左の肩']) {
+            const label = ['受付', w, h, i + 1 + '番', name].join(' ')
+            const point = part(figure.root, name)
+            visible(camera, model.main, figure.root, point, label)
+            place(point, label)
+          }
+          const x = place(new Vector3(arrival.body.x, 1.42, arrival.body.z), `受付 ${w} ${h} ${i + 1}番の番号`)
+          assert.ok((x - last) * w > 48, `${i + 1}番の番号が重なっています`)
+          last = x
+        }
+        continue
+      }
+      assert.ok(doctor.visible && patient.visible)
       for (const side of ['左', '右']) {
-        for (const part of ['目', '肩', '足首']) check(patient, side + 'の' + part)
-        check(doctor, side + 'の肩')
+        for (const name of ['目', '肩', '足首']) {
+          const label = [data.id, '医師席', w, h, side + 'の' + name].join(' ')
+          const point = part(patient, side + 'の' + name)
+          visible(camera, model.main, patient, point, label)
+          const x = place(point, label)
+          assert.ok(x > .32 && x < .68, label + ' が中央から離れています')
+        }
+        place(part(doctor, side + 'の肩'), '医師の肩')
       }
     }
   }
   model.dispose()
   console.log(data.id, '受付・医師席の構図を', layouts.length, '通りで確認')
 }
+
+// 待合では、体のどこを押してもその人だけを呼ぶ。
+const clinic = createClinic()
+const nav = new Navigation(clinic, () => {})
+nav.people = new People(clinic.model, cases[0], cases)
+clinic.model.bake()
+nav.start(true, false)
+const camera = new PerspectiveCamera(63, 1.4, .035, 160)
+nav.frame(camera, 1 / 60)
+camera.updateMatrixWorld()
+clinic.model.main.updateMatrixWorld()
+const called = []
+const actions = interaction(nav, camera, () => {}, i => called.push(i))
+for (const { figure } of nav.people.waiting) {
+  for (const name of ['右の目', '左の肩', '上体']) {
+    const point = part(figure.root, name).project(camera)
+    actions.click(point.x, point.y)
+  }
+}
+assert.deepEqual(called, cases.flatMap((_, i) => [i, i, i]))
+// 歩いて近づいたときも、照準を合わせて E で呼べる。見回すと正面の構図をやめる。
+nav.rotate(1, 0)
+assert.ok(!nav.greeting && nav.canAim)
+for (const [i, { figure }] of nav.people.waiting.entries()) {
+  camera.clearViewOffset()
+  camera.position.set(nav.x = figure.root.position.x, 1.5, nav.z = -.75)
+  camera.lookAt(part(figure.root, '上体'))
+  camera.updateMatrixWorld()
+  nav.aim()
+  assert.equal(nav.target, `${i + 1}番の患者を呼ぶ`)
+  actions.key()
+}
+assert.deepEqual(called.slice(-cases.length), cases.map((_, i) => i))
+clinic.model.dispose()
+console.log('患者を押す・近づいて E で呼ぶ操作を確認')

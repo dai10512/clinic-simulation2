@@ -54,6 +54,7 @@ for (const data of cases) {
   frames(nav, 10)
   assert.equal(body.z, benches.front)
   assert.ok(!free(blocks, legs.x, legs.z))
+  const home = body.x
   nav.start(false, false)
   assert.ok(!occupied.visible && bag.x < -5)
   let crossed = false
@@ -74,7 +75,7 @@ for (const data of cases) {
     } else assert.ok(!putDown)
     const lowering = body.x <= front.x && body.z >= front.z &&
       Math.abs((body.x - front.x) * Math.cos(seatAngle) - (body.z - front.z) * Math.sin(seatAngle)) < .001
-    const active = body.x === bench.x + 1.5 * benches.spacing ? leaving : lowering ? sitting : obstacles
+    const active = body.x === home ? leaving : lowering ? sitting : obstacles
     assert.ok(free(active, body.x, body.z), '壁・家具・人と接触 ' + JSON.stringify(body))
     assert.ok(!free(blocks, body.x, body.z))
     if (previous >= door.z && body.z < door.z && Math.abs(body.x - door.x) < door.w / 2) {
