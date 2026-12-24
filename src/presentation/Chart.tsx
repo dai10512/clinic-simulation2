@@ -95,8 +95,8 @@ export function Chart({ data }: CaseProps) {
       </div>
     </div>
     <div className="actions">
-      <button onClick={() => setMode('interview')}><Icon name="back" size={17}/>診察室に戻る<kbd aria-hidden="true">Esc</kbd></button>
-      <button className="primary" onClick={() => left ? setConfirm(true) : goDecision()}>判断へ進む<Icon name="next" size={17}/></button>
+      <button onClick={() => setMode('interview')}>診察室に戻る<kbd aria-hidden="true">Esc</kbd></button>
+      <button className="primary" onClick={() => left ? setConfirm(true) : goDecision()}>判断へ進む</button>
     </div>
     {!game.tutorialSeen && <Modal title="カルテの書き方" close={game.dismissTutorial}>
       <p>集めたメモを、次の2つに振り分けましょう。</p>

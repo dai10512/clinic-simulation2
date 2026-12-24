@@ -29,9 +29,9 @@
   align-items: center;
   gap: 6px;
   min-height: 50px;
-  padding: 6px 8px 6px 14px;
+  padding: 6px 8px 0 16px;
   background: transparent;
-  border-bottom: 1px solid var(--line);
+  border-bottom: none;
 }
 .visit .brand {
   min-width: 0;
@@ -42,11 +42,11 @@
 }
 .visit .brand span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .visit .brand img { width: 22px; height: 22px; flex: none; }
-.visit .masthead .dev-badge { flex: none; padding: 1px 6px; font-size: 11px; }
+.visit .masthead .dev-badge { flex: none; padding: 0; background: none; color: var(--muted); font-size: 11px; font-weight: 500; }
 .visit .masthead .help { flex: none; margin-left: auto; min-width: 38px; min-height: 38px; padding: 4px; }
 .visit .masthead .help span { display: none; }
 
-/* 段階（押せない丸の並び）・見出し・開閉・案内・タブ */
+/* 段階（押せない丸の並び）・見出し・開閉・案内・タブ。枠や塗りを減らし、線と文字の色で分ける。 */
 .dock-head {
   flex: none;
   display: grid;
@@ -100,22 +100,19 @@
   align-items: start;
   gap: 6px;
   min-width: 0;
-  padding: 6px 10px;
-  border-radius: 8px;
-  color: var(--deep);
-  background: var(--soft);
+  padding: 0;
+  color: var(--primary);
+  background: none;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.45;
 }
-.hud-guide svg { margin-top: 3px; color: var(--primary); }
 .disclaimer {
   flex: none;
   display: flex;
   align-items: start;
   gap: 4px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
+  padding-top: 2px;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.4;
@@ -128,8 +125,8 @@
   .visit .masthead { min-height: 44px; padding: 3px 4px 3px 10px; }
   .dock-head { row-gap: 6px; column-gap: var(--s2); }
   .dock-head h1 { font-size: 18px; }
-  .hud-guide { padding: 4px 8px; font-size: 13px; }
-  .disclaimer { padding-top: 5px; font-size: 11px; }
+  .hud-guide { font-size: 13px; }
+  .disclaimer { padding-top: 0; font-size: 11px; }
 }
 @media (max-width: 1130px) {
   #root { --edge: 10px; }
@@ -140,5 +137,5 @@
 @media (max-height: 500px) {
   #root { --edge: 4px; }
   .visit .masthead { min-height: 40px; }
-  .hud-guide { padding-block: 2px; line-height: 1.35; }
+  .hud-guide { line-height: 1.35; }
 }

@@ -51,14 +51,14 @@ main { min-height: 0; overflow: clip; padding: 0; }
   gap: var(--s3);
   padding: var(--s3);
   border-radius: var(--radius);
-  color: white;
-  background: #18383bf2;
+  color: var(--ink);
+  background: var(--base);
   line-height: 1.55;
 }
 .portrait { border-radius: 50%; }
 .response .portrait { width: 44px; flex: none; }
-.patient { color: #cce6e2; font-size: var(--small); font-weight: 600; }
-.speech b { display: inline-block; margin-right: var(--s2); color: #92ebd1; font-size: 14px; }
+.patient { color: var(--muted); font-size: var(--small); font-weight: 600; }
+.speech b { display: inline-block; margin-right: var(--s2); color: var(--primary); font-size: 14px; }
 
 /* 欄は高さいっぱい。中身だけがスクロールし、主ボタンと注意書きは下に残る。 */
 .dock {
@@ -91,12 +91,13 @@ main { min-height: 0; overflow: clip; padding: 0; }
   margin: -5px;
   scroll-padding: 5px;
 }
-.modes { display: flex; flex: none; gap: 3px; padding: 4px; background: #e6efee; border-radius: var(--radius); }
-.modes button { min-height: 40px; padding: 6px; gap: 5px; flex: 1; background: transparent; border-color: transparent; color: var(--muted); white-space: nowrap; }
-.modes button[aria-pressed="true"] { background: var(--paper); box-shadow: var(--shadow); color: var(--primary); }
+/* タブは下線だけ。選んでいるものを色と太い下線で示す。 */
+.modes { display: flex; flex: none; gap: 0; padding: 0; background: none; border-bottom: 1px solid var(--line); border-radius: 0; }
+.modes button { min-height: 40px; padding: 6px; gap: 5px; flex: 1; background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; color: var(--muted); white-space: nowrap; }
+.modes button[aria-pressed="true"] { background: transparent; box-shadow: none; color: var(--primary); border-bottom-color: var(--primary); }
 .options { display: grid; gap: var(--s2); }
 .options button { justify-content: start; min-height: 50px; padding: 10px 12px; text-align: left; gap: var(--s3); }
-.options kbd { font: 600 14px/24px var(--font); text-align: center; color: var(--muted); background: var(--base); border: 1px solid var(--line); min-width: 26px; border-radius: 6px; }
+.options kbd { font: 600 14px/24px var(--font); text-align: center; color: var(--muted); background: none; border: none; min-width: 18px; }
 .options .done { color: var(--deep); background: #f0faf7; }
 .options span, .options svg { margin-left: auto; display: flex; color: var(--primary); }
 .controls .options button { line-height: 1.45; gap: var(--s2); padding-inline: 10px; }

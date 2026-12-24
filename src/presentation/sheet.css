@@ -17,7 +17,7 @@
 .sheet-label + * { margin-top: var(--s2); }
 .pair { display: grid; gap: var(--s4); }
 .pair > *, .chart section { min-width: 0; }
-.sheet .actions { border-top: 1px solid var(--line); padding-top: var(--s3); }
+.sheet .actions { padding-top: var(--s2); }
 .sheet-body::after { content: ""; display: block; height: var(--gap); }
 .summary-fold > summary {
   padding: 8px 10px;
@@ -41,7 +41,7 @@
   height: 26px;
   border-radius: 7px;
 }
-.tally { border-block: 1px solid var(--line); color: var(--primary); }
+.tally { border-bottom: 1px solid var(--line); color: var(--primary); }
 .tally progress { flex: 1; min-width: 0; width: 0; height: 8px; accent-color: var(--primary); }
 .tally button { padding-inline: var(--s1); font-size: 14px; gap: 4px; }
 .chart section { border-radius: var(--radius); }

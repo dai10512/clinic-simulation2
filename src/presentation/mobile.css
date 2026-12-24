@@ -17,7 +17,6 @@
   .score strong { font-size: 26px; }
   /* 案内は1行に収め、はみ出す分は省く（全文は読み上げと title で読める）。 */
   .hud-guide { align-items: center; white-space: nowrap; }
-  .hud-guide svg { margin-top: 0; flex: none; }
   .hud-guide span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .modes span { display: inline; font-size: 13px; }
   .modes svg { display: none; }

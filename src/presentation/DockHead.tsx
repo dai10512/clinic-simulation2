@@ -53,7 +53,7 @@ export function DockHead({ title, folded, leaving, toggle, heading, fold }: Dock
       <Icon name="chevron" size={18} />
     </button>}
     <p className="hud-guide" aria-live="polite" title={guide.next}>
-      <Icon name="next" size={16} /><span>{guide.next}</span>
+      <span>{guide.next}</span>
     </p>
   </div>
 }

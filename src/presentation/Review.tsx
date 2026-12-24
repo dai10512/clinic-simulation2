@@ -57,9 +57,9 @@ export function Decision({ data }: CaseProps) {
       </div>
     </div>
     <div className="actions">
-      <button onClick={game.backToRoom}><Icon name="back" size={17}/>カルテに戻る</button>
+      <button onClick={game.backToRoom}>カルテに戻る</button>
       <button className="primary" disabled={!game.assessmentId || !game.decisionId} onClick={game.submit}>
-        答え合わせ<Icon name="next" size={17}/>
+        答え合わせ
       </button>
     </div>
   </article>
@@ -135,7 +135,7 @@ export function Result({ data, previous }: CaseProps & { previous?: number }) {
     <div className="actions">
       <button onClick={game.backToReception}>待合へ戻る</button>
       <button onClick={() => startCase(data)}><Icon name="retry" size={17}/>もう一度遊ぶ</button>
-      {next && <button className="primary" onClick={() => startCase(next)}>次の患者へ<Icon name="next" size={17}/></button>}
+      {next && <button className="primary" onClick={() => startCase(next)}>次の患者へ</button>}
     </div>
   </article>
 }

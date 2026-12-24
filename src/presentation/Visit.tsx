@@ -45,7 +45,7 @@ function Actions({ data }: CaseProps) {
       </button>)}
     </div>
     <button className="primary main-action" onClick={() => setMode(interview ? 'exam' : 'chart')}>
-      {interview ? '診察へ' : 'カルテを開く'}<Icon name="next" />
+      {interview ? '診察へ' : 'カルテを開く'}
     </button>
   </div>
 }
@@ -113,7 +113,7 @@ export function Visit({ previous, leaving, finish, help }: VisitProps) {
             <Actions data={data} />
           </>)}
           {data && phase === 'decision' && <Decision data={data} />}
-          {leaving ? <button className="main-action" onClick={finish}>飛ばす<Icon name="next" /></button>
+          {leaving ? <button className="main-action" onClick={finish}>飛ばす</button>
             : data && phase === 'result' && <Result data={data} previous={previous} />}
         </div>
         <Disclaimer />
