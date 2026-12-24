@@ -81,7 +81,6 @@ export function ViewControls({ nav, display }: { nav: Navigation; display: Displ
       </>}
     </div>
     {!overhead && target !== undefined && <div className="reticle" data-active={!!target} aria-hidden="true" />}
-    {target && <div className="use-hint" aria-hidden="true"><kbd>E</kbd>{target}</div>}
     {stick && !overhead && <Stick nav={nav} />}
   </>
 }

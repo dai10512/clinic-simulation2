@@ -75,13 +75,11 @@
   .view-switch button { min-height: 34px; padding: 4px 7px; font-size: 13px; }
 }
 
-.reticle, .use-hint {
+.reticle {
   position: absolute;
   pointer-events: none;
   left: 50%;
   transform: translate(-50%, -50%);
-}
-.reticle {
   top: 50%;
   width: 6px;
   height: 6px;
@@ -94,31 +92,6 @@
   height: 12px;
   border: 2px solid white;
   background: var(--primary);
-}
-.use-hint {
-  top: 68%;
-  padding: 6px 12px 6px 8px;
-  display: flex;
-  gap: var(--s2);
-  align-items: center;
-  color: white;
-  background: #18383bf2;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 6px;
-  box-shadow: var(--float);
-  white-space: nowrap;
-}
-.use-hint kbd {
-  padding-inline: 7px;
-  font: 700 14px/1.6 var(--font);
-  color: var(--deep);
-  background: var(--soft);
-  border-radius: 4px;
-}
-[data-folded="true"] .use-hint { top: 80%; }
-@media (max-height: 500px) {
-  .use-hint { top: 59%; padding-block: 3px; }
 }
 
 /* 見え方と動作の2組。組は中身をそのまま列に並べ、区切りの線で分ける。動作は白地に枠で、見え方と見分ける。 */

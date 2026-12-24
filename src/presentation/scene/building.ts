@@ -176,12 +176,5 @@ export function building(m: Model) {
   })
   m.at(0, outer.south, Math.PI, () => windowWall(m, -lab - .09, -outer.staff, -4.1, 2.1))
   partition(m)
-  for (const [name, x, z] of [
-    ['診察室 1', door.x - .89, north + .349], ['診察室 2', door.x - .89 + roomWidth, north + .349], ['検査室', 6.95, north + .349],
-    ['お手洗い', -2.17, south - .349], ['スタッフ', .798, south - .349],
-  ] as const) {
-    m.box(x, 2.254, z, .047, .228, .513, white)
-    for (const s of [-1, 1]) m.label(name, x + s * .025, 2.254, z, .467, .19, s * half)
-  }
   roof(m)
 }
