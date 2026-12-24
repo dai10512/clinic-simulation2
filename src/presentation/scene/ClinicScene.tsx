@@ -8,6 +8,7 @@ import { Navigation, type Display } from './navigation'
 import { connectPlayback } from './playback'
 import { People } from './people/people'
 import { createClinic } from './world'
+import { furnishLater } from './furnish'
 import { Lighting } from './Lighting'
 import { ViewControls } from './ViewControls'
 import './scene.css'
@@ -39,6 +40,16 @@ function Stage({ nav, fail, phase, rect, finish, chart, project, onView, openCha
       model.dispose()
     }
   }, [nav, model, camera, gl, invalidate, fail, openChart])
+  // Blender の家具は読み込みを待たずに始め、届いたら差し替えて影を描き直す。
+  useLayoutEffect(() => {
+    let alive = true
+    void furnishLater(model, () => alive).then(done => {
+      if (!done) return
+      refreshShadows.current = true
+      invalidate()
+    })
+    return () => { alive = false }
+  }, [model, invalidate])
   useLayoutEffect(() => {
     nav.setCompact(compact, reception)
   }, [nav, compact, reception])

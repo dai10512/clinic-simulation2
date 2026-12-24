@@ -66,18 +66,20 @@ function reception(m: Model) {
   for (const z of [benches.front, benches.back]) {
     m.at(benches.x, z, Math.PI, () => {
       m.block(0, 0, 2.506, .657)
-      for (const x of [-1, 1]) for (const dz of [-.212, .212]) m.rod(x, .18, dz, .055, .36, steel)
-      m.oak(0, .359, 0, 2.491, .099, .58)
-      for (let i = 0; i < 4; i++) {
-        const x = (i - 1.5) * benches.spacing
-        const color = z < 1 ? interior.bench : interior.seat
-        m.soft(x, .469, 0, .597, .147, .582, color, .055, 0, 'cloth')
-        m.soft(x, .727, -.257, .597, .57, .132, color, .061, -.12, 'cloth')
-      }
-      for (const x of [-1.225, 1.225]) {
-        m.box(x, .497, 0, .045, .298, .473, white)
-        m.oak(x, .665, 0, .075, .049, .542)
-      }
+      const color = z < 1 ? interior.bench : interior.seat
+      m.asset('bench', { cloth: color }, () => {
+        for (const x of [-1, 1]) for (const dz of [-.212, .212]) m.rod(x, .18, dz, .055, .36, steel)
+        m.oak(0, .359, 0, 2.491, .099, .58)
+        for (let i = 0; i < 4; i++) {
+          const x = (i - 1.5) * benches.spacing
+          m.soft(x, .469, 0, .597, .147, .582, color, .055, 0, 'cloth')
+          m.soft(x, .727, -.257, .597, .57, .132, color, .061, -.12, 'cloth')
+        }
+        for (const x of [-1.225, 1.225]) {
+          m.box(x, .497, 0, .045, .298, .473, white)
+          m.oak(x, .665, 0, .075, .049, .542)
+        }
+      })
     })
   }
 }

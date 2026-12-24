@@ -68,6 +68,10 @@ export function shelf(m: Model, x: number, z: number) {
 
 export function bed(m: Model, x: number, z: number) {
   m.block(x, z, .84, 2.05)
+  m.at(x, z, 0, () => m.asset('bed', {}, () => bedFrame(m, 0, 0)))
+}
+
+function bedFrame(m: Model, x: number, z: number) {
   for (const dx of [-.325, .325]) for (const dz of [-.86, .86]) {
     m.rod(x + dx, .304, z + dz, .052, .574, steel)
     m.rod(x + dx, .025, z + dz, .069, .05, ink)
@@ -84,31 +88,35 @@ export function seat(m: Model, x: number, z: number, angle = 0, doctor = false, 
   m.at(x, z, angle, () => {
     m.block(0, 0, doctor ? chair.w : .51, doctor ? chair.d : .53)
     const color = doctor ? ink : teal
-    m.soft(0, .45, 0, .506, .099, .478, color, .048, 0, 'cloth')
-    m.soft(0, .765, -.237, .497, .398, .087, color, .043, -.11, 'cloth')
-    for (const s of [-1, 1]) {
-      m.rod(s * .188, .555, -.194, .029, .276, steel)
-      if (!doctor) {
-        for (const dz of [-.184, .184]) m.rod(s * .196, .208, dz, .031, .416, steel)
-      } else {
-        m.rod(s * .263, .544, .018, .028, .235, steel)
-        m.soft(s * .263, .664, .012, .067, .056, .327, ink)
-      }
-    }
-    if (!doctor) return
     if (active) {
       m.mark(0, .792, -.18)
       m.mark(0, .792, -.296, Math.PI)
     }
-    m.rod(0, .235, 0, .087, .361, steel)
-    for (let i = 0; i < 5; i++) {
-      const a = i * Math.PI * .4
-      const px = Math.sin(a) * .245
-      const pz = Math.cos(a) * .245
-      m.box(px / 2, .089, pz / 2, .046, .033, .269, ink, 'matte', a)
-      m.ball(px, .039, pz, .078, .078, .078, ink)
-    }
+    m.asset(doctor ? 'office_chair' : 'chair', { cloth: color }, () => chairFrame(m, color, doctor))
   })
+}
+
+function chairFrame(m: Model, color: string, doctor: boolean) {
+  m.soft(0, .45, 0, .506, .099, .478, color, .048, 0, 'cloth')
+  m.soft(0, .765, -.237, .497, .398, .087, color, .043, -.11, 'cloth')
+  for (const s of [-1, 1]) {
+    m.rod(s * .188, .555, -.194, .029, .276, steel)
+    if (!doctor) {
+      for (const dz of [-.184, .184]) m.rod(s * .196, .208, dz, .031, .416, steel)
+    } else {
+      m.rod(s * .263, .544, .018, .028, .235, steel)
+      m.soft(s * .263, .664, .012, .067, .056, .327, ink)
+    }
+  }
+  if (!doctor) return
+  m.rod(0, .235, 0, .087, .361, steel)
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * .4
+    const px = Math.sin(a) * .245
+    const pz = Math.cos(a) * .245
+    m.box(px / 2, .089, pz / 2, .046, .033, .269, ink, 'matte', a)
+    m.ball(px, .039, pz, .078, .078, .078, ink)
+  }
 }
 
 export const screen = { height: .349, width: .612, rise: .348, front: .058 }

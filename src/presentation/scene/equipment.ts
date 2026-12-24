@@ -25,17 +25,19 @@ function curtain(m: Model, active: boolean) {
   function folds(n: number) {
     const width = .108 * n
     m.block(width / 2, 0, width, .09, false)
-    for (let i = 0; i < n; i++) {
-      const x = (i + .5) * .108
-      m.rod(x, 2.575, 0, .015, .149, steel)
-      for (const s of [-1, 1]) {
-        const dx = x + s * .027
-        const a = s * .82
-        m.box(dx, 1.338, 0, .081, 2.334, .009, s > 0 ? interior.linen : '#e5e2da', 'cloth', a)
-        m.box(dx, 2.346, 0, .082, .046, .011, interior.hem, 'cloth', a)
-        m.box(dx, .21, 0, .082, .078, .011, interior.hem, 'cloth', a)
+    m.asset('curtain', {}, () => {
+      for (let i = 0; i < n; i++) {
+        const x = (i + .5) * .108
+        m.rod(x, 2.575, 0, .015, .149, steel)
+        for (const s of [-1, 1]) {
+          const dx = x + s * .027
+          const a = s * .82
+          m.box(dx, 1.338, 0, .081, 2.334, .009, s > 0 ? interior.linen : '#e5e2da', 'cloth', a)
+          m.box(dx, 2.346, 0, .082, .046, .011, interior.hem, 'cloth', a)
+          m.box(dx, .21, 0, .082, .078, .011, interior.hem, 'cloth', a)
+        }
       }
-    }
+    })
   }
   m.at(rail, foot - 2.19, -half, () => folds(8))
   m.at(rail + side * .108, foot, active ? 0 : Math.PI, () => folds(8))
