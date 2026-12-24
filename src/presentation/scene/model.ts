@@ -11,7 +11,9 @@ import { steel, white } from './palette.ts'
 export { ink, mint, steel, teal, white } from './palette.ts'
 export const half = Math.PI / 2
 
-type Batch = { geometry: BufferGeometry; surface: string; items: { matrix: Matrix4; tint: string }[] }
+type Batch = { geometry: BufferGeometry; surface: string; fallback: string; items: { matrix: Matrix4; tint: string }[] }
+// Blender で作った家具を置く場所。読み込むまでは、同じ場所に箱を組んだ代わりの形を出す。
+export type Placement = { name: string; parent: Group; matrix: Matrix4; tints: Record<string, string> }
 
 // 屋根・引き戸・医師席・人物の関節を独立して扱い、同じ形と仕上げをまとめて描く。
 export class Model {
@@ -24,6 +26,8 @@ export class Model {
   occupied = new Group()
   blocks: Block[] = []
   cameraBlocks: Block[] = []
+  placements: Placement[] = []
+  private fallback = ''
   private current = this.main
   private batches = new Map<Group, Map<string, Batch>>()
   private materials = new Map<string, ReturnType<typeof finish>>()
@@ -54,6 +58,21 @@ export class Model {
     this.origin.matrix.copy(parent)
   }
 
+  // build で組む形は代わりの形として、家具の glb を読み込んだあとに隠す。
+  asset(name: string, tints: Record<string, string>, build: () => void) {
+    this.placements.push({ name, parent: this.current, matrix: this.origin.matrix.clone(), tints })
+    const previous = this.fallback
+    this.fallback = name
+    build()
+    this.fallback = previous
+  }
+
+  surface(kind: string) {
+    let material = this.materials.get(kind)
+    if (!material) this.materials.set(kind, material = finish(kind))
+    return material
+  }
+
   private put(key: string, create: () => BufferGeometry, tint: string, surface: string,
     x: number, y: number, z: number, w: number, h: number, d: number, ry = 0, rx = 0, rz = 0) {
     const obj = this.shape
@@ -66,12 +85,14 @@ export class Model {
     if (!list) this.batches.set(this.current, list = new Map())
     // 脚・取っ手・水栓などのステンレスは形にかかわらずまとめる。
     if (tint === steel) surface = 'metal'
-    const id = key + '/' + surface
+    // 床の影と操作の印は、家具を差し替えても残す。
+    const fallback = surface === 'shade' || surface === 'mark' ? '' : this.fallback
+    const id = key + '/' + surface + '/' + fallback
     let batch = list.get(id)
     if (!batch) {
       let geometry = this.shapes.get(key)
       if (!geometry) this.shapes.set(key, geometry = create())
-      list.set(id, batch = { geometry, surface, items: [] })
+      list.set(id, batch = { geometry, surface, fallback, items: [] })
     }
     batch.items.push({ matrix, tint })
   }
@@ -150,10 +171,10 @@ export class Model {
     const bounds = new Box3()
     this.computer.updateMatrix()
     for (const [parent, batches] of this.batches) {
-      for (const { geometry, surface, items } of batches.values()) {
-        let material = this.materials.get(surface)
-        if (!material) this.materials.set(surface, material = finish(surface))
+      for (const { geometry, surface, fallback, items } of batches.values()) {
+        const material = this.surface(surface)
         const mesh = new InstancedMesh(geometry, material, items.length)
+        if (fallback) mesh.name = '代わり:' + fallback
         mesh.castShadow = !material.transparent && !('isMeshBasicMaterial' in material)
         mesh.receiveShadow = !material.transparent
         items.forEach(({ matrix, tint }, i) => {
