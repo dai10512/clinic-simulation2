@@ -19,13 +19,13 @@ export function Masthead({ help }: { help: () => void }) {
 function Modes({ count }: { count: string }) {
   const { mode, setMode } = useGame()
   return <nav className="modes" aria-label="診察室の操作">
-    <button aria-pressed={mode === 'interview'} onClick={() => setMode('interview')}><Icon name="chat"/>問診
+    <button aria-pressed={mode === 'interview'} onClick={() => setMode('interview')}>問診
       {mode === 'interview' && <span>{count}</span>}
     </button>
-    <button aria-pressed={mode === 'exam'} onClick={() => setMode('exam')}><Icon name="exam"/>診察
+    <button aria-pressed={mode === 'exam'} onClick={() => setMode('exam')}>診察
       {mode === 'exam' && <span>{count}</span>}
     </button>
-    <button aria-pressed={mode === 'chart'} onClick={() => setMode('chart')}><Icon name="chart"/>カルテ</button>
+    <button aria-pressed={mode === 'chart'} onClick={() => setMode('chart')}>カルテ</button>
   </nav>
 }
 
@@ -38,23 +38,25 @@ type DockHeadProps = {
   fold: Ref<HTMLButtonElement>
 }
 
-// 欄の頭：段階 → 次にすること → タブ。たたんでも段階と案内は残す。
+// 欄の頭：段階・患者・案内・タブ。たたんでも段階と案内は残す。
 export function DockHead({ title, folded, leaving, toggle, heading, fold }: DockHeadProps) {
   const game = useGame()
   const guide = getGuide(game)
   const { phase, mode, caseData: data, askedHistory, doneExams } = game
+  const patient = data?.patient
   const count = mode === 'interview' ? `${askedHistory.length} / ${data?.history.length}` : `${doneExams.length} / ${data?.exams.length}`
-  return <div className="dock-head" data-room={phase === 'room'}>
+  return <div className="dock-head">
     <Steps current={guide.current} />
     <h1 ref={heading} tabIndex={-1}>{title}</h1>
-    {phase === 'room' && <Modes count={count} />}
     {!leaving && <button ref={fold} className="fold" aria-expanded={!folded} aria-controls="visit-panel"
       aria-label={folded ? '操作欄を開く' : '操作欄をたたむ'} onClick={toggle}>
       <Icon name="chevron" size={18} />
     </button>}
+    <p className="patient">{patient ? `${patient.name}　${patient.age}歳 ${patient.sex}` : '待合'}</p>
     <p className="hud-guide" aria-live="polite" title={guide.next}>
       <span>{guide.next}</span>
     </p>
+    {phase === 'room' && !folded && <Modes count={count} />}
   </div>
 }
 

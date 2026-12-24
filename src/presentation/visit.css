@@ -49,10 +49,9 @@ main { min-height: 0; overflow: clip; padding: 0; }
   align-items: center;
   flex: none;
   gap: var(--s3);
-  padding: var(--s3);
-  border-radius: var(--radius);
+  padding-block: 4px;
   color: var(--ink);
-  background: var(--base);
+
   line-height: 1.55;
 }
 .portrait { border-radius: 50%; }
@@ -81,7 +80,7 @@ main { min-height: 0; overflow: clip; padding: 0; }
 #visit-panel:not([hidden]) { flex: 1; }
 .controls { flex: 1; }
 .controls > button { flex: none; }
-.controls > .main-action, #visit-panel > .main-action { margin-top: auto; }
+.controls > .main-action, #visit-panel > .main-action { margin-top: auto; align-self: flex-end; min-width: 44%; }
 .controls .options {
   flex: 0 1 auto;
   min-height: 0;
@@ -98,24 +97,15 @@ main { min-height: 0; overflow: clip; padding: 0; }
 .options { display: grid; gap: var(--s2); }
 .options button { justify-content: start; min-height: 50px; padding: 10px 12px; text-align: left; gap: var(--s3); }
 .options kbd { font: 600 14px/24px var(--font); text-align: center; color: var(--muted); background: none; border: none; min-width: 18px; }
-.options .done { color: var(--deep); background: #f0faf7; }
+.options .done { color: var(--primary); background: transparent; }
 .options span, .options svg { margin-left: auto; display: flex; color: var(--primary); }
 .controls .options button { line-height: 1.45; gap: var(--s2); padding-inline: 10px; }
 .waiting-list button > div { display: grid; gap: 1px; font-weight: 500; font-size: 14px; }
 .waiting-list strong { font-size: var(--body); }
 .waiting-list small { font-size: 14px; color: var(--muted); }
-.waiting-list .number {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  color: white;
-  background: var(--primary);
-  border-radius: 50%;
-}
+.waiting-list .number { flex: none; width: 18px; font-size: 13px; color: var(--muted); text-align: center; }
 .fold svg { transform: rotate(180deg); }
-/* たたむと、院名・段階・案内・注意書きだけの小さな札にして、3D を広く使う。 */
+/* たたむと、院名・段階・患者・案内・注意書きだけの小さな札にして、3D を広く使う。 */
 .visit[data-folded="true"] {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "field";
@@ -127,7 +117,6 @@ main { min-height: 0; overflow: clip; padding: 0; }
   width: min(360px, 100%);
 }
 [data-folded="true"] .dock { padding-block: 8px; gap: 8px; }
-[data-folded="true"] .dock-head .modes { display: none; }
 [data-folded="true"] .fold svg { transform: none; }
 
 @media (max-width: 980px), (max-height: 650px) {

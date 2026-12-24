@@ -46,46 +46,32 @@
 .visit .masthead .help { flex: none; margin-left: auto; min-width: 38px; min-height: 38px; padding: 4px; }
 .visit .masthead .help span { display: none; }
 
-/* 段階（押せない丸の並び）・見出し・開閉・案内・タブ。枠や塗りを減らし、線と文字の色で分ける。 */
+/* 段階（丸番号）・見出し・開閉・案内・タブ。枠や塗りを減らし、線と文字の色で分ける。 */
 .dock-head {
   flex: none;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "steps title fold" "guide guide guide" "modes modes modes";
+  grid-template-areas: "steps title fold" "patient patient patient" "guide guide guide";
   align-items: center;
   column-gap: var(--s3);
-  row-gap: var(--s2);
+  row-gap: 4px;
 }
 .dock-head .steps { grid-area: steps; }
 .dock-head h1 { grid-area: title; min-width: 0; font-size: 20px; letter-spacing: .02em; }
 .dock-head .fold { grid-area: fold; }
 .dock-head .hud-guide { grid-area: guide; }
-.dock-head .modes { grid-area: modes; }
+.dock-head .patient { grid-area: patient; }
+.dock-head:has(.modes) { grid-template-areas: "steps title fold" "patient patient patient" "guide guide guide" "modes modes modes"; }
+.dock-head .modes { grid-area: modes; margin-top: -4px; }
 .steps {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0;
-  list-style: none;
-}
-.steps li { display: grid; place-items: center; }
-.steps li > span:first-child {
   display: grid;
   place-items: center;
-  width: 9px;
-  height: 9px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  border: 1.5px solid #8fb7af;
-  background: #ffffffb8;
-  color: white;
-  font: 700 12px/1 var(--font);
-}
-.steps li[data-done="true"] > span:first-child { background: #8fc4b8; border-color: #8fc4b8; }
-.steps li[aria-current] > span:first-child {
-  width: 22px;
-  height: 22px;
   background: var(--primary);
-  border-color: var(--primary);
+  color: white;
+  font: 700 14px/1 var(--font);
 }
 .sr {
   position: absolute;
@@ -100,7 +86,9 @@
   align-items: start;
   gap: 6px;
   min-width: 0;
-  padding: 0;
+  min-height: calc(2lh + 9px);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
   color: var(--primary);
   background: none;
   font-size: 14px;
@@ -123,7 +111,7 @@
   .visit .brand img { display: none; }
   .visit .brand { font-size: 13px; }
   .visit .masthead { min-height: 44px; padding: 3px 4px 3px 10px; }
-  .dock-head { row-gap: 6px; column-gap: var(--s2); }
+  .dock-head { row-gap: 4px; column-gap: var(--s2); }
   .dock-head h1 { font-size: 18px; }
   .hud-guide { font-size: 13px; }
   .disclaimer { padding-top: 0; font-size: 11px; }

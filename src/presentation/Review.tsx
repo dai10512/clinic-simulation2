@@ -43,7 +43,6 @@ export function Decision({ data }: CaseProps) {
   const game = useGame()
   return <article className="sheet decision-sheet" tabIndex={0}>
     <div className="sheet-body">
-      <b className="sheet-label">{data.patient.name}</b>
       {/* S・O は開けば見られるようにたたみ、A と P を先に見せる。 */}
       <details className="summary-fold">
         <summary>カルテの S・O を見る（{game.soapS.length + game.soapO.length}件）</summary>
@@ -108,7 +107,7 @@ export function Result({ data, previous }: CaseProps & { previous?: number }) {
 
   return <article className="sheet result-sheet" tabIndex={0}>
     <div className="sheet-body">
-      <b className="sheet-label">{data.title}</b>
+      <h2>{data.title}</h2>
       <div className="score">
         <p><strong>{result.score} / {result.maxScore}</strong> 点（仮の点数）</p>
         <b><Icon name="cup"/>{previous === undefined || result.score > previous
@@ -134,7 +133,7 @@ export function Result({ data, previous }: CaseProps & { previous?: number }) {
     </div>
     <div className="actions">
       <button onClick={game.backToReception}>待合へ戻る</button>
-      <button onClick={() => startCase(data)}><Icon name="retry" size={17}/>もう一度遊ぶ</button>
+      <button className={next ? undefined : 'primary'} onClick={() => startCase(data)}>もう一度遊ぶ</button>
       {next && <button className="primary" onClick={() => startCase(next)}>次の患者へ</button>}
     </div>
   </article>

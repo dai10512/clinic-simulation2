@@ -56,7 +56,6 @@ function Response({ data }: CaseProps) {
   return <div className="response">
     <Portrait data={data} />
     <div>
-      <div className="patient">{patient.name}　{patient.age}歳 {patient.sex}</div>
       <div aria-live="polite" aria-atomic="true">
         {feedback ? <div key={feedbackVersion} className="speech">
           <b>{feedback.kind === 'answer' ? '患者の返答' : '診察所見'}</b>
@@ -113,7 +112,7 @@ export function Visit({ previous, leaving, finish, help }: VisitProps) {
             <Actions data={data} />
           </>)}
           {data && phase === 'decision' && <Decision data={data} />}
-          {leaving ? <button className="main-action" onClick={finish}>飛ばす</button>
+          {leaving ? <button className="primary main-action" onClick={finish}>飛ばす</button>
             : data && phase === 'result' && <Result data={data} previous={previous} />}
         </div>
         <Disclaimer />
