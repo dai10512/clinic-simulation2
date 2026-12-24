@@ -1,5 +1,14 @@
 # 3D 素材のクレジットと組み込み計画
 
+今の画面は、下の素材を使っていない（2026-12-24）。人物と家具は `scripts/blender/` のスクリプトで自作したもので、外の素材を含まない。
+
+| 自作したもの | 作るスクリプト |
+|---|---|
+| `src/presentation/scene/people/figures.glb`（人物） | `people.py` |
+| `src/presentation/scene/furniture.glb`（家具・備品 31 種類） | `furniture.py`・`parts.py`・`fixtures.py` |
+
+下の素材は `public/models/` に残っている。「追加したファイル」から先は、使うことを考えていたころの計画で、今のコードとは違う。
+
 すべて CC0（著作権表示は不要。ただし出典は記録しておく）。public/models の合計は約 5.1MB。
 
 ## 素材一覧
