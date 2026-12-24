@@ -1,7 +1,10 @@
-import { Group, MathUtils, type Vector3 } from 'three'
+import { Group, MathUtils, type Object3D, type Vector3 } from 'three'
 import type { Animation } from '../../../domain/case.ts'
 import { half, ink, type Model, teal, white } from '../model.ts'
 import { face, skin, type Appearance } from './face.ts'
+
+// 人の根元と見た目。Blender の体に着替えるとき（dress.ts）に使う。
+export const looks = new WeakMap<Object3D, Appearance>()
 
 function joint(parent: Group, x: number, y: number, z = 0) {
   const part = new Group()
@@ -149,6 +152,8 @@ export function figure(m: Model, look: Appearance) {
   hips.name = '腰'
   chest.name = '上体'
   const head = joint(chest, 0, .677, .011)
+  head.name = '頭'
+  looks.set(root, look)
   chest.scale.setScalar(look.woman ? .934 : look.older ? .971 : 1)
   m.part(root, () => m.face(0, .012, .035, .86, .69, 'shade', 0, -half))
   m.part(hips, () => m.ball(0, -.008, 0, .352, .198, .24, '#384653'))

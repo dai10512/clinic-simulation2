@@ -1,0 +1,134 @@
+import { Bone, Group, InstancedMesh, MeshStandardMaterial, type Object3D, Skeleton, SkinnedMesh } from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { ink, teal, white } from '../model.ts'
+import { people } from '../palette.ts'
+import type { Appearance } from './face.ts'
+import { looks } from './figure.ts'
+
+// Blender で作った体（scripts/blender/people.py）を、組み立て済みの人の関節に骨として結びつける。
+// 読み込めなかったときや Node のスクリプトでは、球と棒の体がそのまま残る。
+const url = new URL('./figures.glb', import.meta.url).href
+
+// glb の骨の名前と、figure の関節の名前。L は本人の左（+x）。
+const joints: Record<string, string> = { hips: '腰', chest: '上体', head: '頭' }
+for (const [side, name] of [['L', '左'], ['R', '右']]) {
+  for (const [bone, part] of [['shoulder', '肩'], ['elbow', '肘'], ['wrist', '手首'], ['hip', '股関節'], ['knee', '膝'], ['ankle', '足首']]) {
+    joints[bone + side] = name + 'の' + part
+  }
+}
+// 結びつけるときの腕の開き。Blender で作った腕の形と同じ。
+const armOpen = .12
+const standing = .968
+
+type Template = { part: string; mesh: SkinnedMesh }
+let loading: Promise<Template[]> | undefined
+
+// 材質ごとに分かれた部品は、親の Group の名前を部品の名前にする。
+export function templatesOf(scene: Object3D) {
+  const templates: Template[] = []
+  scene.traverse(obj => {
+    if (!(obj instanceof SkinnedMesh)) return
+    const part = obj.parent instanceof Group && obj.parent.name !== 'Scene' && obj.parent.name !== 'rig'
+      ? obj.parent.name : obj.name
+    templates.push({ part, mesh: obj })
+  })
+  return templates
+}
+
+function load() {
+  loading ??= new GLTFLoader().loadAsync(url).then(gltf => templatesOf(gltf.scene))
+  return loading
+}
+
+function parts({ woman, older, staff }: Appearance) {
+  const list = ['body', 'collar']
+  if (staff === '医師') list.push('coat', 'tag_coat')
+  else if (staff) list.push('tag')
+  else list.push('buttons')
+  if (older) list.push('glasses', 'hair_older', 'hair_grey')
+  else list.push(woman ? staff ? 'hair_bun' : 'hair_long' : 'hair_short')
+  return new Set(list)
+}
+
+function colors(look: Appearance): Record<string, string> {
+  const { staff, older, shirt, hair } = look
+  const short = staff === '看護師'
+  return {
+    skin: people.skin, shirt, forearm: short ? people.skin : shirt, cuff: short ? people.skin : '#f3f1ed',
+    pants: staff ? '#314558' : older ? '#5c5149' : '#384e64', belt: staff ? ink : '#3a3330',
+    shoe: staff ? '#eff4ee' : '#493d3c', sole: staff ? '#829397' : '#d8bc99',
+    hair, hairlight: '#cfcecb', collar: staff === '医師' ? teal : staff ? ink : '#f1efeb',
+    coat: white, lapel: '#e7edf0', tag: white, tagband: teal, button: '#eadac8', frame: ink,
+  }
+}
+
+const dressed = new WeakSet<Object3D>()
+const materials = new Map<string, MeshStandardMaterial>()
+function material(color: string, glossy: boolean) {
+  const key = color + glossy
+  let found = materials.get(key)
+  if (!found) materials.set(key, found = new MeshStandardMaterial({ color, roughness: glossy ? .55 : .79 }))
+  return found
+}
+
+export function wear(root: Object3D, look: Appearance, templates: Template[]) {
+  if (dressed.has(root)) return
+  dressed.add(root)
+  const bones = new Map<string, Bone>()
+  const holders: Object3D[] = []
+  for (const [bone, name] of Object.entries(joints)) {
+    const holder = root.getObjectByName(name)
+    if (!holder) return
+    const b = new Bone()
+    holder.add(b)
+    bones.set(bone, b)
+    holders.push(holder)
+  }
+  // 基準の姿勢（立って腕を少し開いた形）で骨の逆行列を取り、元の姿勢に戻す。
+  const saved = holders.map(h => [h.position.clone(), h.rotation.clone(), h.scale.clone()] as const)
+  for (const h of holders) {
+    h.rotation.set(0, 0, 0)
+    h.scale.setScalar(1)
+  }
+  const hips = root.getObjectByName('腰')!
+  hips.position.y = standing
+  root.getObjectByName('上体')!.position.y = 0
+  root.getObjectByName('左の肩')!.rotation.z = armOpen
+  root.getObjectByName('右の肩')!.rotation.z = -armOpen
+  root.updateWorldMatrix(true, true)
+  const wanted = parts(look)
+  const paint = colors(look)
+  for (const { part, mesh } of templates) {
+    if (!wanted.has(part)) continue
+    const skeleton = new Skeleton(mesh.skeleton.bones.map(b => bones.get(b.name)!))
+    const name = (mesh.material as { name: string }).name
+    const clothed = new SkinnedMesh(mesh.geometry, material(paint[name] ?? white, name.startsWith('hair')))
+    clothed.castShadow = true
+    clothed.receiveShadow = true
+    clothed.frustumCulled = false
+    root.add(clothed)
+    clothed.updateMatrixWorld(true)
+    clothed.bind(skeleton, clothed.matrixWorld)
+  }
+  holders.forEach((h, i) => {
+    const [p, r, s] = saved[i]
+    h.position.copy(p)
+    h.rotation.copy(r)
+    h.scale.copy(s)
+    // 関節の直下にある球と棒の体を隠す。目・眉・口の部品（子の Group）は残す。
+    for (const child of h.children) if (child instanceof InstancedMesh) child.visible = false
+  })
+  root.updateWorldMatrix(false, true)
+}
+
+export async function dress(scene: Object3D, alive: () => boolean) {
+  const templates = await load()
+  if (!alive()) return false
+  const roots: [Object3D, Appearance][] = []
+  scene.traverse(obj => {
+    const look = looks.get(obj)
+    if (look) roots.push([obj, look])
+  })
+  for (const [root, look] of roots) wear(root, look, templates)
+  return roots.length > 0
+}
