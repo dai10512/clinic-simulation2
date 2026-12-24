@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useState, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera } from 'three'
+import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera } from 'three'
 import { PatientNumbers } from './PatientNumbers'
 import { placeNumbers } from './numbers'
 import type { Block } from './motion'
@@ -179,7 +179,7 @@ export default function ClinicScene({ locked, finish, ...monitor }: MonitorProps
     <span className="scene-loading" aria-hidden="true">読み込み中…</span>
     <div className="viewport">
       {rect && <Canvas frameloop="demand" shadows={{ autoUpdate: false, type: PCFShadowMap }}
-        gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.03 }}
+        gl={{ toneMapping: NeutralToneMapping, toneMappingExposure: .9 }}
         dpr={[1, matchMedia('(pointer: coarse)').matches ? 1 : 1.6]}
         camera={{ near: .035, far: 160, fov: 63 }}>
         <Stage {...monitor} finish={finish} nav={nav} fail={fail} phase={phase} rect={rect} numbers={numbers} />

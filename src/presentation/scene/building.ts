@@ -119,8 +119,9 @@ function roof(m: Model) {
   m.part(m.roof, () => {
     // 検査室前の廊下で折れる L 字の屋根。
     for (const [y, h, edge, color] of [[3, .2, .35, interior.ceiling], [3.16, .12, .37, teal], [3.24, .04, .22, '#adb1b0']] as const) {
-      m.box(-1.5, y, 1, 16.2 + 2 * edge, h, 10.7 + 2 * edge, color)
-      m.box(8.55 + edge, y, -.675, 3.9, h, 7.35 + 2 * edge, color)
+      const surface = y === 3 ? 'ceiling' : 'matte'
+      m.box(-1.5, y, 1, 16.2 + 2 * edge, h, 10.7 + 2 * edge, color, surface)
+      m.box(8.55 + edge, y, -.675, 3.9, h, 7.35 + 2 * edge, color, surface)
     }
     for (const x of [-6.3, -.45, 4.25, 8.55]) {
       for (const z of [-3, -.4, 2.05, 4.7]) {

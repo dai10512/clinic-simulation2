@@ -8,7 +8,7 @@ export const mint = '#9eaba8'
 export const interior = {
   plaster: '#f1ebe2', wainscot: '#e7dccd', ceiling: '#f7f4ee', vinyl: '#cbc6bc', oak: '#c2a486',
   glass: '#b7c8cf', screen: '#cdcfca', linen: '#d6d4cb', hem: '#918f86',
-  bench: '#63978b', seat: '#526f76', pad: '#85989b', sign: '#245952',
+  bench: '#6f8c84', seat: '#58696c', pad: '#85989b', sign: '#245952',
   plant: ['#48624a', '#859361', '#597754'],
 }
 

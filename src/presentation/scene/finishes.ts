@@ -191,6 +191,8 @@ export function finish(kind: string) {
   if (kind === 'metal') return new MeshStandardMaterial({ roughness: .29, metalness: .28, envMapIntensity: .65 })
   if (kind === 'plastic') return new MeshStandardMaterial({ roughness: .46 })
   if (kind === 'cloth') return new MeshStandardMaterial({ roughness: .98 })
+  // 天井は下からの照り返しだけで暗く沈むため、器具の光が回った明るさを自ら少し持たせる。
+  if (kind === 'ceiling') return new MeshStandardMaterial({ roughness: .96, emissive: '#f4ede2', emissiveIntensity: .5 })
   if (kind === 'matte') return new MeshStandardMaterial({ roughness: .79 })
   return patterned(kind)
 }
