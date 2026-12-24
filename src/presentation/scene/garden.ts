@@ -41,50 +41,50 @@ function car(m: Model, x: number, tint: string) {
 
 function grounds(m: Model) {
   m.box(0, -.159, 0, 230, .281, 230, outdoor.grass)
-  m.box(0, -.071, 12.5, 23, .13, 13, outdoor.asphalt, 'wall')
-  m.box(0, -.031, 6.848, 16.99, .061, 1.557, outdoor.stone, 'paving')
-  m.box(-5.81, -.025, 12.96, 3.6, .048, 10.63, outdoor.stone, 'paving')
+  m.box(.5, -.071, 12.5, 26.3, .13, 13, outdoor.asphalt, 'wall')
+  m.box(.45, -.031, 6.848, 20.3, .061, 1.557, outdoor.stone, 'paving')
+  m.box(-6.41, -.025, 12.96, 3.6, .048, 10.63, outdoor.stone, 'paving')
   for (let i = 0; i < 5; i++) {
-    m.box(-2.6 + i * 2.767, -.003, 10.194, .091, .005, 5.1, white)
+    m.box(-2.2 + i * 2.767, -.003, 10.194, .091, .005, 5.1, white)
   }
-  car(m, -1.204, '#fff8ef')
-  car(m, 4.317, '#4b606d')
+  car(m, -.804, '#fff8ef')
+  car(m, 4.717, '#4b606d')
 
   // 玄関の木の縦格子、ひさしと看板
-  m.box(-5.8, 2.854, 7.235, 6.369, .172, 2.293, white)
-  m.box(-5.8, 2.847, 8.39, 6.39, .151, .063, teal)
-  m.label('脳神経内科クリニック（架空）', -5.8, 2.748, 8.435, 4.61, .476)
-  for (const x of [-8.21, -3.182]) {
+  m.box(-6.4, 2.854, 7.235, 6.369, .172, 2.293, white)
+  m.box(-6.4, 2.847, 8.39, 6.39, .151, .063, teal)
+  m.label('脳神経内科クリニック（架空）', -6.4, 2.748, 8.435, 4.61, .476)
+  for (const x of [-8.81, -3.782]) {
     m.block(x, 7.912, .186, .186)
     m.box(x, 1.384, 7.912, .186, 2.768, .186, white)
     for (let i = -2; i <= 2; i++) m.oak(x + i * .109, 1.376, 6.15, .079, 2.752, .12)
   }
-  m.box(-.867, 1.629, 6.112, 1.137, 1.137, .064, white)
-  m.box(-.867, 1.629, 6.175, .265, .897, .068, teal)
-  m.box(-.867, 1.629, 6.179, .897, .265, .068, teal)
+  m.box(-1.2, 1.629, 6.112, 1.137, 1.137, .064, white)
+  m.box(-1.2, 1.629, 6.175, .265, .897, .068, teal)
+  m.box(-1.2, 1.629, 6.179, .897, .265, .068, teal)
 }
 
 export function garden(m: Model) {
-  m.at(0, -1, 0, () => grounds(m))
-  tree(m, 7.27, 4.47, .9)
+  m.at(0, .35, 0, () => grounds(m))
+  tree(m, 8.9, 5.5, .9)
   for (let i = 0; i < 8; i++) {
-    tree(m, -11.66, -7 + 3.36 * i, .89 + .16 * (i % 3))
-    tree(m, 11.64, -6 + 3.16 * i, 1.18 - .16 * (i % 3))
+    tree(m, -12.8, -7.4 + 3.55 * i, .89 + .16 * (i % 3))
+    tree(m, 13.8, -6.4 + 3.35 * i, 1.18 - .16 * (i % 3))
   }
   for (let i = -2; i <= 2; i++) {
-    tree(m, i * 4.1, -8.67, 1.19 + .16 * Math.sin(i))
-    tree(m, i * 4.4, 19.54, 1.02 + .26 * Math.cos(i))
+    tree(m, i * 4.6 + .5, -9.07, 1.19 + .16 * Math.sin(i))
+    tree(m, i * 4.9 + .5, 20.89, 1.02 + .26 * Math.cos(i))
   }
-  for (const x of [-12.4, 12.4]) m.block(x, 4.5, .5, 29, false)
-  for (const z of [-10, 19]) m.block(0, z, 25, .5, false)
+  for (const x of [-13.55, 14.55]) m.block(x, 5, .5, 30.8, false)
+  for (const z of [-10.4, 20.35]) m.block(.5, z, 28.1, .5, false)
   for (let i = 0; i < 40; i++) {
     const a = i * Math.PI / 20
     m.bush(Math.sin(a) * 48, -.05, Math.cos(a) * 48, 39, 12 + 7 * Math.sin(3 * i), 26, outdoor.distant, a)
-    for (const x of [-12.45, 12.45]) {
-      m.bush(x, .343, i * .753 - 10, 1.04, 1.362, 1.389, outdoor.hedge[i % 2], i)
+    for (const x of [-13.6, 14.6]) {
+      m.bush(x, .343, i * .79 - 10.4, 1.04, 1.362, 1.455, outdoor.hedge[i % 2], i)
     }
-    for (const z of [-10.181, 19.185]) {
-      m.bush(i * .647 - 12.6, .337, z, 1.256, 1.391, .974, outdoor.hedge[(i + 1) % 2], i)
+    for (const z of [-10.58, 20.53]) {
+      m.bush(i * .723 - 13.6, .337, z, 1.36, 1.391, .974, outdoor.hedge[(i + 1) % 2], i)
     }
   }
 }

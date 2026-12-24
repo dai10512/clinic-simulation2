@@ -1,6 +1,9 @@
-import { useCallback, useLayoutEffect, useState, useRef } from 'react'
+import { useCallback, useLayoutEffect, useState, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera } from 'three'
+import { PatientNumbers } from './PatientNumbers'
+import { placeNumbers } from './numbers'
+import type { Block } from './motion'
 import { useGame, type Phase } from '../../application/gameStore'
 import { MonitorView, type MonitorProps } from './monitorView'
 import { connect } from './input'
@@ -14,9 +17,11 @@ import { Lighting } from './Lighting'
 import { ViewControls } from './ViewControls'
 import './scene.css'
 
-type StageProps = MonitorProps & { finish?: () => void; nav: Navigation; fail: () => void; phase: Phase; rect: DOMRect }
+type StageProps = MonitorProps & { finish?: () => void; nav: Navigation; fail: () => void; phase: Phase; rect: DOMRect; numbers: RefObject<HTMLDivElement | null> }
 
-function Stage({ nav, fail, phase, rect, finish, chart, project, onView, openChart }: StageProps) {
+const noWalls: Block[] = []
+
+function Stage({ nav, fail, phase, rect, numbers, finish, chart, project, onView, openChart }: StageProps) {
   const { camera, gl, invalidate, size } = useThree()
   const model = nav.clinic.model
   const [monitor] = useState(() => new MonitorView(model.computer))
@@ -27,7 +32,7 @@ function Stage({ nav, fail, phase, rect, finish, chart, project, onView, openCha
   const small = compact || matchMedia('(pointer: coarse)').matches
   useLayoutEffect(() => {
     nav.setWake(invalidate)
-    const disconnect = connect(nav, gl.domElement, camera, fail, openChart)
+    const disconnect = connect(nav, gl.domElement, camera, fail, openChart, useGame.getState().callPatient)
     const timer = window.setInterval(() => {
       if (!nav.reduced.matches && !document.hidden && !nav.locked && !nav.people?.arrival.paused) {
         nav.people?.breathe()
@@ -52,11 +57,13 @@ function Stage({ nav, fail, phase, rect, finish, chart, project, onView, openCha
     return () => { alive = false }
   }, [model, invalidate])
   useLayoutEffect(() => {
-    nav.setCompact(compact, reception)
-  }, [nav, compact, reception])
+    nav.setCompact(compact)
+  }, [nav, compact])
+  const visits = useGame(game => game.visits)
   useLayoutEffect(() => {
-    nav.start(reception, useGame.getState().mode === 'chart')
-  }, [nav, reception])
+    const { mode, caseData } = useGame.getState()
+    nav.start(reception, mode === 'chart', caseData?.id, visits === 0)
+  }, [nav, reception, visits])
   useLayoutEffect(() => {
     nav.setChart(chart)
     // 肩ごしでは常に机側の肩を通ってモニターに寄る。
@@ -114,6 +121,9 @@ function Stage({ nav, fail, phase, rect, finish, chart, project, onView, openCha
       }
       renderer.render(scene, camera)
       nav.aim()
+      if (numbers.current && nav.people) {
+        placeNumbers(numbers.current, nav.people.waiting, camera, size, nav.overhead ? noWalls : model.walls)
+      }
       if (finish && nav.people?.arrival.gone) finish()
     } catch {
       fail()
@@ -127,6 +137,7 @@ function Stage({ nav, fail, phase, rect, finish, chart, project, onView, openCha
 
 export default function ClinicScene({ locked, finish, ...monitor }: MonitorProps & { locked: boolean; finish?: () => void }) {
   const field = useRef<HTMLDivElement>(null)
+  const numbers = useRef<HTMLDivElement>(null)
   const phase = useGame(game => game.phase)
   const [rect, setRect] = useState<DOMRect>()
   // 親のレイアウト確定後に Canvas を載せる。別の React ルートから親の ref を読まない。
@@ -154,7 +165,8 @@ export default function ClinicScene({ locked, finish, ...monitor }: MonitorProps
     const clinic = createClinic()
     const navigation = new Navigation(clinic, update)
     const { caseData, cases } = useGame.getState()
-    if (caseData) navigation.people = new People(clinic.model, caseData, cases)
+    const first = caseData ?? cases[0]
+    if (first) navigation.people = new People(clinic.model, first, cases)
     clinic.model.bake()
     return navigation
   })
@@ -170,9 +182,10 @@ export default function ClinicScene({ locked, finish, ...monitor }: MonitorProps
         gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.03 }}
         dpr={[1, matchMedia('(pointer: coarse)').matches ? 1 : 1.6]}
         camera={{ near: .035, far: 160, fov: 63 }}>
-        <Stage {...monitor} finish={finish} nav={nav} fail={fail} phase={phase} rect={rect} />
+        <Stage {...monitor} finish={finish} nav={nav} fail={fail} phase={phase} rect={rect} numbers={numbers} />
       </Canvas>}
     </div>
+    {phase === 'reception' && nav.people && <PatientNumbers ref={numbers} count={nav.people.waiting.length} />}
     {!locked && display && <ViewControls nav={nav} display={display} />}
   </div>
 }

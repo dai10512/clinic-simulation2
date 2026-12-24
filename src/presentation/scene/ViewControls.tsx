@@ -40,11 +40,12 @@ function Stick({ nav }: { nav: Navigation }) {
 }
 
 export function ViewControls({ nav, display }: { nav: Navigation; display: Display }) {
-  const { overhead, roof, sitting, close, open, canClose, target } = display
+  const { overhead, lobby, greeting, roof, sitting, close, open, canClose, target } = display
   return <>
     <div className="view-switch">
-      <button aria-pressed={!overhead && display.view === '肩ごし'} onClick={() => nav.select('肩ごし')}>肩ごし</button>
-      <button aria-pressed={!overhead && display.view === '目線'} onClick={() => nav.firstPerson()}>
+      {lobby && <button aria-pressed={greeting} onClick={() => nav.visit('受付')}>待合</button>}
+      <button aria-pressed={!overhead && !greeting && display.view === '肩ごし'} onClick={() => nav.select('肩ごし')}>肩ごし</button>
+      <button aria-pressed={!overhead && !greeting && display.view === '目線'} onClick={() => nav.firstPerson()}>
         {overhead ? '一人称に戻る' : '目線'}
       </button>
       {overhead ? <>
@@ -53,7 +54,7 @@ export function ViewControls({ nav, display }: { nav: Navigation; display: Displ
         {close && <button disabled={open && !canClose} onClick={() => nav.toggleDoor()}>
           {open ? 'ドアを閉める' : 'ドアを開ける'}
         </button>}
-        <button onClick={() => nav.toggleSeat()}>{sitting ? '立つ' : '医師席に座る'}</button>
+        {!greeting && <button onClick={() => nav.toggleSeat()}>{sitting ? '立つ' : '医師席に座る'}</button>}
         <button onClick={() => nav.visit('全体')}>
           <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M2 4l5-2 6 2 5-2v14l-5 2-6-2-5 2zM7 2v14m6-12v14" fill="none" stroke="currentColor" strokeWidth="1.6"/>

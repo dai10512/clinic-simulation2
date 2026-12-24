@@ -1,7 +1,8 @@
-import { Matrix4, Raycaster, Vector2, type Camera, type Intersection, type Object3D } from 'three'
+import { Matrix4, Raycaster, Vector2, Vector3, type Camera, type Intersection, type Object3D } from 'three'
 import type { Navigation } from './navigation.ts'
+import { crosses } from './motion.ts'
 
-export type Action = '座る' | 'カルテを開く' | 'ドアを開ける' | 'ドアを閉める'
+export type Action = '座る' | 'カルテを開く' | 'ドアを開ける' | 'ドアを閉める' | `${number}番の患者を呼ぶ`
 
 function visible(hit: Intersection) {
   for (let part: Object3D | null = hit.object; part; part = part.parent) {
@@ -10,8 +11,8 @@ function visible(hit: Intersection) {
   return true
 }
 
-export function interaction(nav: Navigation, camera: Camera, openChart: () => void) {
-  const { main, seat, panel, switchPlate, computer } = nav.clinic.model
+export function interaction(nav: Navigation, camera: Camera, openChart: () => void, call: (index: number) => void = () => {}) {
+  const { main, seat, panel, switchPlate, computer, walls } = nav.clinic.model
   const targets = [seat, panel, switchPlate, computer]
   const ray = new Raycaster()
   const hits: Intersection[] = []
@@ -21,8 +22,33 @@ export function interaction(nav: Navigation, camera: Camera, openChart: () => vo
   let slide = -1
   let doorAction = nav.doorAction
 
-  function pick(x: number, y: number): Action | null {
+  const body = new Vector3()
+  // 待っている人は、頭と胸のまわりを当たりにする。体の面を1つずつ調べるより軽い。
+  function patientAt(reach: number) {
+    let best = .09
+    let found = -1
+    for (const [i, { arrival }] of nav.people?.waiting.entries() ?? []) {
+      const { x, z } = arrival.body
+      if (Math.hypot(x - nav.x, z - nav.z) > reach) continue
+      if (crosses(walls, camera.position, arrival.body)) continue
+      for (const y of [.75, 1.15]) {
+        const distance = ray.ray.distanceSqToPoint(body.set(x, y, z))
+        if (distance >= best) continue
+        best = distance
+        found = i
+      }
+    }
+    return found
+  }
+
+  // 照準と E は近くの人だけ。押すときは、番号と同じく離れた人も呼べる。
+  function pick(x: number, y: number, reach = 2.6): Action | null {
     ray.setFromCamera(pointer.set(x, y), camera)
+    if (nav.lobby) {
+      const index = patientAt(reach)
+      if (index >= 0) return `${index + 1}番の患者を呼ぶ`
+      if (nav.greeting) return null
+    }
     // 肩ごしでも、操作が届く距離は医師の位置を基準にする。
     const shoulder = nav.view === '肩ごし'
     ray.far = shoulder ? 3.65 : 2.25
@@ -48,6 +74,7 @@ export function interaction(nav: Navigation, camera: Camera, openChart: () => vo
     if (action === 'カルテを開く') openChart()
     else if (action === '座る') nav.toggleSeat()
     else if (action && action === nav.doorAction) nav.toggleDoor()
+    else if (action?.endsWith('番の患者を呼ぶ')) call(parseInt(action) - 1)
   }
 
   nav.aim = () => {
@@ -67,10 +94,10 @@ export function interaction(nav: Navigation, camera: Camera, openChart: () => vo
     nav.indicate(pick(-elements[8], -elements[9]))
   }
   return {
-    click: (x: number, y: number) => activate(pick(x, y)),
+    click: (x: number, y: number) => activate(pick(x, y, Infinity)),
     key() {
       if (nav.target) activate(nav.target)
-      else nav.toggleSeat()
+      else if (!nav.lobby || nav.sitting) nav.toggleSeat()
     },
   }
 }

@@ -27,7 +27,7 @@ export function Lighting({ model, small }: { model: Model; small: boolean }) {
   const size = small ? 1024 : 2048
   return <>
     <color attach="background" args={[outdoor.sky]} />
-    <fog attach="fog" args={[outdoor.haze, 23, 70]} />
+    <fog attach="fog" args={[outdoor.haze, 27, 75]} />
     <hemisphereLight args={['#f8fbff', '#e1d8ce', small ? 1.57 : 1.34]} />
     {/* 窓からの散乱光で顔の正面を補い、直射光だけに影を付ける。 */}
     <directionalLight position={[4, 5, -6]} intensity={.62} color="#eef5ff" />
@@ -38,9 +38,9 @@ export function Lighting({ model, small }: { model: Model; small: boolean }) {
       shadow-normalBias={.017} shadow-bias={-.00012} shadow-radius={small ? 2.4 : 4} />
     {/* 天井面の少し上から広く照らし、器具の周りの白飛びを防ぐ。 */}
     {!small && <>
-      <pointLight position={[-5.7, 3.15, -.54]} intensity={4.1} distance={4.8} decay={1.4} color="#fff9f2" />
-      <pointLight position={[-.825, 3.15, -2.84]} intensity={3.6} distance={4.3} decay={1.4} color="#fffaf5" />
-      <pointLight position={[3.125, 3.15, 1.4]} intensity={3.2} distance={4.1} decay={1.4} color="#fffaf5" />
+      <pointLight position={[-6.3, 3.15, -.4]} intensity={4.8} distance={5.7} decay={1.4} color="#fff9f2" />
+      <pointLight position={[-.45, 3.15, -3]} intensity={4.2} distance={5.1} decay={1.4} color="#fffaf5" />
+      <pointLight position={[4.25, 3.15, 2.05]} intensity={3.7} distance={4.9} decay={1.4} color="#fffaf5" />
     </>}
   </>
 }

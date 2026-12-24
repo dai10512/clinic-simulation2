@@ -1,6 +1,28 @@
 .viewport { position: fixed; inset: 0; touch-action: none; cursor: grab; }
 .viewport:active { cursor: grabbing; }
 .viewport canvas { outline: none; touch-action: none; }
+.patient-numbers { position: fixed; inset: 0; overflow: clip; pointer-events: none; }
+.patient-numbers button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  pointer-events: auto;
+  color: white;
+  background: var(--primary);
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow: var(--float);
+  font-size: 22px;
+  font-weight: 700;
+  transition: background .16s;
+}
+@media (hover: hover) {
+  .patient-numbers button:enabled:hover { background: var(--deep); border-color: white; }
+}
 .view-switch {
   position: absolute;
   top: 0;

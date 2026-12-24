@@ -6,14 +6,14 @@
   .controls .options button { padding: 5px 8px; line-height: 1.35; }
   .controls > button { padding-block: 5px; }
   .dock { font-size: 14px; line-height: 1.45; }
-  .dock .sheet, .controls.intake {
+  .dock .sheet {
     display: flex;
     flex-direction: column;
     overflow: visible;
     margin: 0;
     padding: 0;
   }
-  .sheet-body, .intake-details {
+  .sheet-body {
     display: block;
     min-height: 0;
     overflow: auto;
@@ -22,7 +22,6 @@
     margin: -4px;
     scroll-padding: 4px;
   }
-  .intake-details h2 { margin-bottom: var(--gap); }
   .sheet .actions {
     flex: none;
     gap: 5px;
@@ -89,8 +88,6 @@
   }
   .response .portrait { display: none; }
   .patient { font-size: 12px; }
-  .intake dl { padding: 6px 8px; gap: 3px 8px; }
-  .intake h2 { font-size: 16px; }
   .controls .options { gap: 4px; }
   .controls .options button { padding: 2px 5px; gap: 4px; line-height: 1.25; }
   .sheet-body > * + * { margin-top: 10px; }

@@ -13,6 +13,8 @@ const shoulderYaw = .47
 export type Display = {
   view: PlayerView
   overhead: boolean
+  lobby: boolean
+  greeting: boolean
   roof: boolean
   sitting: boolean
   close: boolean
@@ -40,6 +42,9 @@ export class Navigation {
   chart = false
   view: PlayerView = '肩ごし'
   overhead = false
+  // 患者を選ぶ前。greeting は待合の視点で、カウンター越しに待っている全員を映す。
+  lobby = false
+  greeting = false
   roof = false
   sitting = false
   private opened = false
@@ -51,7 +56,7 @@ export class Navigation {
   z = 0
   private yaw = 0
   private pitch = 0
-  private map = { x: -.1, z: .53, angle: -.13, tilt: 1.19, zoom: 1 }
+  private map = { x: .45, z: 1, angle: -.13, tilt: 1.19, zoom: 1 }
 
   constructor(clinic: Clinic, update: (display: Display) => void) {
     this.clinic = clinic
@@ -64,14 +69,14 @@ export class Navigation {
 
   private notify() {
     this.update({
-      view: this.view, overhead: this.overhead, roof: this.roof, sitting: this.sitting,
+      view: this.view, overhead: this.overhead, lobby: this.lobby, greeting: this.greeting, roof: this.roof, sitting: this.sitting,
       close: this.close, open: this.opened, canClose: this.canClose, target: this.target,
     })
     this.wake()
   }
 
   get canAim() {
-    return !this.overhead && !this.locked && !(this.following && this.people?.arrival.entering) && !this.people?.exam.focusing
+    return !this.overhead && !this.greeting && !this.locked && !(this.following && this.people?.arrival.entering) && !this.people?.exam.focusing
   }
 
   get doorAction() {
@@ -84,11 +89,7 @@ export class Navigation {
     this.notify()
   }
 
-  setCompact(compact: boolean, reception: boolean) {
-    if (this.compact === compact) return
-    this.compact = compact
-    if (reception) this.visit('受付')
-  }
+  setCompact(compact: boolean) { this.compact = compact }
 
   setChart(chart: boolean) { this.chart = chart }
 
@@ -103,11 +104,13 @@ export class Navigation {
     this.resetPointer()
   }
 
-  start(reception: boolean, returning: boolean) {
-    this.visit(reception ? '受付' : '医師席')
+  // first は開いた直後。待合ではなく、診察室の医師席から始める。
+  start(reception: boolean, returning: boolean, id?: string, first = false) {
+    this.lobby = reception
+    this.visit(reception && !first ? '受付' : '医師席')
+    if (reception || id) this.people?.choose(id)
     const arrival = this.people?.arrival
-    if (reception) arrival?.reset(true)
-    else if (arrival) {
+    if (!reception && arrival) {
       arrival.called = true
       if (returning || this.reduced.matches) arrival.advance(0, this, true)
       this.following = arrival.entering
@@ -129,6 +132,10 @@ export class Navigation {
 
   private manual() {
     this.following = false
+    if (this.greeting) {
+      this.greeting = false
+      this.notify()
+    }
     if (this.people) this.people.exam.focusing = false
   }
 
@@ -139,11 +146,11 @@ export class Navigation {
     if (view === '全体') {
       this.overhead = true
       this.roof = false
-      this.map = { x: -.1, z: .53, angle: -.13, tilt: 1.19, zoom: 1 }
+      this.map = { x: .45, z: 1, angle: -.13, tilt: 1.19, zoom: 1 }
     } else {
       this.overhead = false
-      // 狭い画面ではカウンター側からベンチの患者を見る。
-      const [x, z, yaw, pitch] = this.compact && view === '受付' ? [-4.9, -.35, 2.64, -.44] : views[view]
+      this.greeting = this.lobby && view === '受付'
+      const [x, z, yaw, pitch] = views[view]
       this.x = x
       this.z = z
       this.yaw = yaw
@@ -216,9 +223,9 @@ export class Navigation {
     const map = this.map
     const s = Math.sin(map.angle)
     const c = Math.cos(map.angle)
-    const scale = 27 * map.zoom / width
-    map.x = clamp(map.x - scale * (dx * c + dy * s), -12, 12)
-    map.z = clamp(map.z - scale * (dy * c - dx * s), -10, 19)
+    const scale = 32 * map.zoom / width
+    map.x = clamp(map.x - scale * (dx * c + dy * s), -13, 14)
+    map.z = clamp(map.z - scale * (dy * c - dx * s), -10, 20)
     this.wake()
   }
 
@@ -230,7 +237,7 @@ export class Navigation {
 
   private overview(camera: PerspectiveCamera) {
     const { x, z, tilt, angle, zoom } = this.map
-    const distance = Math.max(18, 26 / camera.aspect) * zoom
+    const distance = Math.max(21.5, 31 / camera.aspect) * zoom
     const flat = Math.cos(tilt) * distance
     camera.position.set(x + flat * Math.sin(angle), 1 + distance * Math.sin(tilt), z + flat * Math.cos(angle))
     camera.lookAt(x, 1, z)

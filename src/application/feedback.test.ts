@@ -6,7 +6,6 @@ const caseData = bundledCaseRepository.list()[0]!
 
 beforeEach(() => {
   useGame.getState().startCase(caseData)
-  useGame.getState().enterRoom()
 })
 
 it('問診と診察の表示種別を、選んだ項目から決める', () => {

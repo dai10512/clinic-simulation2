@@ -71,7 +71,7 @@
     "O": ["gait", "hand", "arm"]
   },
   "assessment": [
-    { "id": "parkinson", "label": "パーキンソン病の疑い", "correct": true },
+    { "id": "parkinson", "label": "パーキンソン病の疑い", "correct": true, "explanation": "じっとしている時の右手のふるえ、小刻みな歩き方、こわばりがそろっています。飲んでいるのは血圧の薬だけです。" },
     { "id": "essential", "label": "本態性振戦の疑い", "correct": false },
     { "id": "bell", "label": "顔面神経麻痺（ベル麻痺）", "correct": false }
   ],

@@ -47,9 +47,9 @@ export function Decision({ data }: CaseProps) {
       <Summary data={data} />
       <div className="pair choices">
         <Options title="① 考えられること（A）" hint="集めた情報から、いちばんありそうなものを1つ選びます。"
-          choices={data.assessment} selected={game.assessmentId} select={game.setAssessment}/>
+          choices={game.assessment} selected={game.assessmentId} select={game.setAssessment}/>
         <Options title="② 次にすること（P）" hint="この患者さんへの、これからの進め方を1つ選びます。"
-          choices={data.decision} selected={game.decisionId} select={game.setDecision} keys={planKeys}/>
+          choices={game.decision} selected={game.decisionId} select={game.setDecision} keys={planKeys}/>
       </div>
     </div>
     <div className="actions">
@@ -115,6 +115,9 @@ export function Result({ data, previous }: CaseProps & { previous?: number }) {
         <Missed title="聞き逃した質問" items={result.missedHistory}/>
         <Missed title="やらなかった診察" items={result.missedExams}/>
       </div>
+      {result.extras.length > 0 && <section><h2>必要のなかった質問・診察（1つ1点の減点）</h2>
+        <ul>{result.extras.map(item => <li key={item.id}>{item.label}</li>)}</ul>
+      </section>}
       <h2>カルテ（SOAP）</h2>
       <dl>{groups.map(([title, ids]) => <div className="record" key={title}>
         <dt>{title}</dt>
@@ -126,9 +129,9 @@ export function Result({ data, previous }: CaseProps & { previous?: number }) {
       </div>
     </div>
     <div className="actions">
-      <button onClick={game.backToTitle}>タイトルへ</button>
+      <button onClick={game.backToReception}>待合へ戻る</button>
       <button onClick={() => startCase(data)}><Icon name="retry" size={17}/>もう一度遊ぶ</button>
-      {next && <button className="primary" onClick={() => startCase(next)}>次の症例へ<Icon name="next" size={17}/></button>}
+      {next && <button className="primary" onClick={() => startCase(next)}>次の患者へ<Icon name="next" size={17}/></button>}
     </div>
   </article>
 }

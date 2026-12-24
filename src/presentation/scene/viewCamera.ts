@@ -1,6 +1,6 @@
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three'
 import { examView } from './examView.ts'
-import { chair, riseOffset } from './motion.ts'
+import { benches, chair, riseOffset } from './motion.ts'
 import type { Navigation } from './navigation.ts'
 import { CameraMove, Shoulder } from './shoulder.ts'
 
@@ -46,6 +46,12 @@ export class ViewCamera {
     } else if (follow && arrival.follow(camera, shoulder)) {
       shot = '追跡'
       fov = MathUtils.clamp(2 * Math.atan(1.36 / camera.aspect) * 180 / Math.PI, 57, 88)
+    } else if (nav.greeting) {
+      // 受付のカウンターの上から、前のベンチの3人を横に並べて見る。
+      shot = '待合'
+      fov = MathUtils.clamp(2 * Math.atan(.524 / camera.aspect) * 180 / Math.PI, 46, 92)
+      camera.position.set(benches.x + .3, 1.72, -1.15)
+      camera.lookAt(benches.x + .3, .86, benches.front)
     } else if (focus) {
       shot = people.exam.onFoot ? '歩行' : people.exam.action
       fov = examView(camera, people)
@@ -58,7 +64,7 @@ export class ViewCamera {
     // 歩行の正面カットだけは医師と椅子が歩行路を横切るため、両方を画面から外す。
     const showBody = shoulder && !this.move.gaitShot
     clinic.model.seat.visible = overhead || showBody || up === 1
-    const visible = overhead || (showBody && shot !== '追跡' && camera.position.distanceTo(eye) > .32)
+    const visible = overhead || (showBody && shot !== '追跡' && shot !== '待合' && camera.position.distanceTo(eye) > .32)
     return people?.doctor.frame(dt, eye, up, yaw, visible, chart, people.arrival, people.exam, skip) ?? false
   }
 }

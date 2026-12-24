@@ -2,6 +2,7 @@ import { interior } from './palette.ts'
 import { clock, dispenser, pens } from './desk.ts'
 import { monitor, plant } from './furniture.ts'
 import { half, ink, mint, type Model, steel, teal, white } from './model.ts'
+import { counterAt, outer } from './motion.ts'
 
 function timetable(m: Model) {
   m.box(0, 1.992, 0, .87, .542, .051, white)
@@ -17,7 +18,9 @@ function timetable(m: Model) {
 
 export function counter(m: Model) {
   // アクリル板の下は書類を渡せる高さまで開ける。
-  m.at(-5.96, -2.53, 0, () => {
+  const { x, z } = counterAt
+  const back = outer.north + .15
+  m.at(x, z, 0, () => {
     // 会計と受付の手元を分ける不透明な側板。
     m.soft(-.68, 1.382, .26, .034, .56, .37, interior.screen, .012)
     m.oak(-.68, 1.667, .26, .039, .017, .37)
@@ -52,11 +55,11 @@ export function counter(m: Model) {
     m.box(-1.295, 1.169, .278, .198, .134, .019, teal)
   })
   // 受付用端末は職員側に向け、入力欄は職員の手元にそろえる。
-  m.at(-6.91, -2.563, Math.PI, () => monitor(m, 0, 1.102, 0))
-  m.at(-4.94, -2.588, Math.PI, () => monitor(m, 0, 1.102, 0, .218))
-  m.at(-7.244, -4.689, 0, () => clock(m, 0, 2.048, 0, .574))
-  m.at(-4.704, -4.67, 0, () => timetable(m))
-  m.at(-7.784, -2.287, .23, () => {
+  m.at(x - .95, z - .033, Math.PI, () => monitor(m, 0, 1.102, 0))
+  m.at(x + 1.02, z - .058, Math.PI, () => monitor(m, 0, 1.102, 0, .218))
+  m.at(x - 1.284, back + .161, 0, () => clock(m, 0, 2.048, 0, .574))
+  m.at(x + 1.256, back + .18, 0, () => timetable(m))
+  m.at(x - 1.824, z + .243, .23, () => {
     for (const x of [-.305, .305]) m.rod(x, 2.708, 0, .014, .384, steel)
     m.soft(0, 2.306, 0, .997, .464, .068, ink)
     m.label('呼び出し番号', 0, 2.428, .036, .898, .147)
@@ -91,8 +94,8 @@ function noticeBoard(m: Model) {
 }
 
 export function waiting(m: Model) {
-  m.at(-2.94, 3.68, -half, () => noticeBoard(m))
-  m.at(-7.912, 4.498, 0, () => {
+  m.at(-2.94, 4.7, -half, () => noticeBoard(m))
+  m.at(outer.west + .54, outer.south - .502, 0, () => {
     m.block(0, 0, .64, .326)
     m.box(0, .035, 0, .631, .07, .31, ink)
     for (const s of [-1, 1]) {
@@ -109,9 +112,12 @@ export function waiting(m: Model) {
       m.rod(x + .078, .831, 0, .02, .066, ink)
     }
   })
-  m.block(-3.894, 4.51, .36, .36)
-  m.rod(-3.894, .034, 4.51, .36, .068, ink)
-  m.rod(-3.894, .513, 4.51, .039, .892, steel)
-  m.box(-3.894, .954, 4.51, .301, .031, .29, teal)
-  m.at(-3.894, 4.51, -half, () => dispenser(m, 0, .97, 0))
+  // 自動ドアの脇の消毒液。
+  m.at(-4.2, outer.south - .49, 0, () => {
+    m.block(0, 0, .36, .36)
+    m.rod(0, .034, 0, .36, .068, ink)
+    m.rod(0, .513, 0, .039, .892, steel)
+    m.box(0, .954, 0, .301, .031, .29, teal)
+    m.at(0, 0, -half, () => dispenser(m, 0, .97, 0))
+  })
 }

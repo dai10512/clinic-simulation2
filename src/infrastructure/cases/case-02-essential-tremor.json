@@ -80,7 +80,7 @@
     "O": ["hand", "posture", "arm"]
   },
   "assessment": [
-    { "id": "essential", "label": "本態性振戦の疑い", "correct": true },
+    { "id": "essential", "label": "本態性振戦の疑い", "correct": true, "explanation": "腕を前に伸ばすと両手がふるえ、じっとしている時はふるえません。こわばりはなく、何年も前からで、母も同じです。" },
     { "id": "parkinson", "label": "パーキンソン病の疑い", "correct": false },
     { "id": "stroke", "label": "脳卒中の疑い", "correct": false }
   ],

@@ -64,6 +64,7 @@ class Part:
     def loft(self, rings, weights, materials, cap_start=True, cap_end=True):
         """同じ点数の輪を順につなぐ。materials[i] は輪 i と i+1 の間の帯の材質。"""
         n = len(rings[0])
+        first = len(self.faces)
         ids = [[self.vert(p, weights[i]) for p in ring] for i, ring in enumerate(rings)]
         for i in range(len(rings) - 1):
             for j in range(n):
@@ -80,6 +81,19 @@ class Part:
             for j in range(n):
                 a, b = ring[j], ring[(j + 1) % n]
                 self.face((c, b, a) if end == 0 else (c, a, b), m)
+        self.outward(first)
+
+    def outward(self, first):
+        """first 番目からの面を外向きにそろえる。内向きの面は画面で描かれず、体が透けて見える。"""
+        used = {i for f in self.faces[first:] for i in f}
+        center = sum((Vector(self.verts[i]) for i in used), Vector()) / len(used)
+        volume = 0
+        for f in self.faces[first:]:
+            p = [Vector(self.verts[i]) - center for i in f]
+            for k in range(1, len(p) - 1):
+                volume += p[0].dot(p[k].cross(p[k + 1]))
+        if volume < 0:
+            self.faces[first:] = [f[::-1] for f in self.faces[first:]]
 
     def transform(self, start, fn):
         for i in range(start, len(self.verts)):
@@ -407,19 +421,33 @@ def coat():
     def mats(y):
         return 'coat'
     torso(part, shell=.016, skirt=True, mats=mats)
-    # 前を開く：正面の細い帯の面を消す（胸より下は広く、上は襟の V 字）。
+    # 前の合わせ：正面の列を開きの縁（上は襟の V 字、胸は閉じ、裾は少し開く）にそろえ、縁の間の面を消す。
+    # 面の単位で消すだけだと、縁がギザギザになって細い線が残る。
+    n, mid = 40, 20
+    closed = {}
+    for row in range(len(part.verts) // n):
+        ring = part.verts[row * n:(row + 1) * n]
+        y, rx = ring[0][1], ring[n // 4][0]
+        cz = ring[n // 4][2]
+        zf = ring[mid][2] - cz
+        gap = min(.07 * smooth(1.20, 1.45, y) + .012 * smooth(.95, .85, y), .6 * rx)
+        lapel = min(gap + .022, .75 * rx)
+        side = ring[mid - 7][0]
+        xs = {2: gap, 3: lapel, **{k: lapel + (side - lapel) * (k - 3) / 4 for k in (4, 5, 6)}}
+        for k, x in xs.items():
+            z = cz + zf * (1 - (x / rx) ** 2.15) ** (1 / 2.15)
+            part.verts[row * n + mid - k] = (x, y, z)
+            part.verts[row * n + mid + k] = (-x, y, z)
+        if gap < 1e-4:
+            closed[row * n + mid + 2] = row * n + mid - 2
     keep_f, keep_m = [], []
     for f, m in zip(part.faces, part.mats):
-        cx = sum(part.verts[i][0] for i in f) / len(f)
-        cy = sum(part.verts[i][1] for i in f) / len(f)
-        cz = sum(part.verts[i][2] for i in f) / len(f)
-        open_w = .07 * smooth(1.20, 1.45, cy) + .012 * smooth(.95, .85, cy)
-        if cz > 0 and abs(cx) < open_w:
+        cols = [abs(i % n - mid) for i in f]
+        if max(cols) <= 2:
             continue
-        if cz > 0 and abs(cx) < open_w + .022 and cy > 1.2:
-            m = part.mat('lapel')
-        keep_f.append(f)
-        keep_m.append(m)
+        cy = sum(part.verts[i][1] for i in f) / len(f)
+        keep_f.append(tuple(closed.get(i, i) for i in f))
+        keep_m.append(part.mat('lapel') if max(cols) <= 3 and cy > 1.2 else m)
     part.faces, part.mats = keep_f, keep_m
     for s in (-1, 1):
         arm(part, s, sleeve='coat', extra=.012, cuff='coat')
@@ -427,7 +455,7 @@ def coat():
         blob(part, (s * .105, 1.25, .142), (.036, .004, .003), {'chest': 1}, 'lapel', n=12, m=4)
         blob(part, (s * .11, .90, .150), (.045, .004, .003), {'hips': 1}, 'lapel', n=12, m=4)
     for y in (1.17, 1.08, .99):
-        blob(part, (.016, y, .135 + .004 * smooth(1.0, 1.15, y)), (.008, .008, .004), {'chest': smooth(1.0, 1.13, y), 'hips': 1 - smooth(1.0, 1.13, y)}, 'button', n=12, m=6)
+        blob(part, (0, y, .135 + .004 * smooth(1.0, 1.15, y)), (.008, .008, .004), {'chest': smooth(1.0, 1.13, y), 'hips': 1 - smooth(1.0, 1.13, y)}, 'button', n=12, m=6)
     return part
 
 
@@ -458,6 +486,7 @@ def glasses():
     hx, hy, hz = HEAD
     for s in (-1, 1):
         start = len(part.verts)
+        first = len(part.faces)
         ring_n, tube_n = 28, 8
         ids = []
         for i in range(ring_n):
@@ -474,6 +503,7 @@ def glasses():
                 a, b = ids[i][j], ids[i][(j + 1) % tube_n]
                 c, d = ids[(i + 1) % ring_n][(j + 1) % tube_n], ids[(i + 1) % ring_n][j]
                 part.face((a, b, c, d), 'frame')
+        part.outward(first)
         # つる
         rows = [(s * .086, hz + .118), (s * .118, hz + .09), (s * .127, hz + .02), (s * .125, hz - .04)]
         rings = [hring(hy - .002, .003, .003, cx=x, cz=z, n=8) for x, z in rows]

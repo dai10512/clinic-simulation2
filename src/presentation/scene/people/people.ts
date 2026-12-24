@@ -3,7 +3,7 @@ import { MathUtils } from 'three'
 import type { CaseData } from '../../../domain/case.ts'
 import { type Model, teal } from '../model.ts'
 import { Doctor } from './doctor.ts'
-import { benches, door, type Point } from '../motion.ts'
+import { benches, counterAt, door, type Point } from '../motion.ts'
 import { Examination } from './examination.ts'
 import { Arrival } from './arrival.ts'
 import type { Appearance } from './face.ts'
@@ -25,46 +25,66 @@ function breath(time: number, delay: number) {
   return Math.sin(phase * Math.PI) ** 2
 }
 
+type Candidate = { id: string; figure: Figure; arrival: Arrival; exam: Examination }
+
+// 症例の患者は全員が待合の前のベンチで待ち、選ばれた1人（chosen）が診察室に来る。
 export class People {
-  arrival: Arrival
-  exam: Examination
+  readonly waiting: Candidate[]
+  private chosen: Candidate
   doctor: Doctor
   private nurse: Figure
   private clerk: Figure
-  private visitors: Figure[] = []
   private standing: Figure
-  private patient: Figure
   private remaining = 0
 
   constructor(m: Model, data: CaseData, cases: CaseData[]) {
     const staff = { woman: true, older: false, hair: '#413532', shirt: teal }
-    function place(look: Appearance, x: number, z: number, angle: number, seated = false) {
+    function place(look: Appearance, x: number, z: number, angle: number) {
       const person = figure(m, look)
       person.root.position.set(x, 0, z)
       person.root.rotation.y = angle
-      if (seated) person.pose(1, .542)
-      m.block(x, seated ? z - .38 : z, .52, seated ? .49 : .39, false)
+      m.block(x, z, .52, .39, false)
       m.cameraBlocks.push({ x, z, w: .49, d: .39 })
       return person
     }
-    this.clerk = place({ ...staff, staff: '受付' }, -5.42, -2.106, .759)
+    this.clerk = place({ ...staff, staff: '受付' }, counterAt.x + .54, counterAt.z - .626, .759)
     this.clerk.typeKeys(0)
     this.nurse = place({ ...staff, staff: '看護師', shirt: people.uniform }, door.x + .99, door.z + .45, -1.33)
     this.doctor = new Doctor(m)
-    const visitors = cases.filter(c => c.id !== data.id)
-    for (const [i, visitor] of visitors.slice(0, 3).entries()) {
-      this.visitors.push(place(appearance(visitor.patient), benches.x + (i - 1.5) * benches.spacing,
-        i === 0 ? benches.front : benches.back, Math.PI, true))
-    }
     this.standing = place({ woman: false, hair: '#564139', shirt: people.ochre, older: false },
-      -7.65, 3.26, 2.45)
-    this.patient = figure(m, appearance(data.patient))
-    this.patient.root.name = '患者'
-    const motions = new Set(data.exams.map(item => item.animation))
-    this.arrival = new Arrival(m, this.patient, motions.has('gait_shuffling'))
-    this.exam = new Examination(m, this.patient, this.arrival, motions.has('rest_tremor'))
-    m.blocks.push(this.arrival.body, this.arrival.legs)
-    m.cameraBlocks.push(this.arrival.body)
+      -8.6, 4.2, 2.45)
+    // 受付から見て左から 1・2・3 の順。
+    this.waiting = cases.slice(0, benches.seats).map((item, i) => {
+      const patient = figure(m, appearance(item.patient))
+      const motions = new Set(item.exams.map(exam => exam.animation))
+      const arrival = new Arrival(m, patient, motions.has('gait_shuffling'), 3 - i)
+      const exam = new Examination(m, patient, arrival, motions.has('rest_tremor'))
+      m.blocks.push(arrival.body, arrival.legs)
+      m.cameraBlocks.push(arrival.body)
+      arrival.name(item.id === data.id)
+      return { id: item.id, figure: patient, arrival, exam }
+    })
+    this.chosen = this.waiting.find(item => item.id === data.id) ?? this.waiting[0]
+  }
+
+  get arrival() { return this.chosen.arrival }
+  get exam() { return this.chosen.exam }
+
+  // 前の人を待合に戻してから、次に呼ぶ人を決める。id がなければ全員が待合で待つ。
+  choose(id?: string) {
+    const before = this.chosen
+    const { interviewing } = before.exam
+    before.exam.interviewing = before.exam.focusing = false
+    before.exam.play('none')
+    before.exam.sit()
+    before.arrival.reset(true)
+    before.arrival.name(false)
+    this.chosen = this.waiting.find(item => item.id === id) ?? before
+    const { figure, exam, arrival } = this.chosen
+    figure.wait(0, true)
+    figure.idle(0, 0)
+    exam.interviewing = interviewing
+    arrival.name(true)
   }
 
   seatPatient() {
@@ -88,7 +108,8 @@ export class People {
   }
 
   frame(dt: number, player: Point, skip: boolean) {
-    const { doctor, arrival, patient } = this
+    const { doctor, arrival } = this
+    const { figure: patient } = this.chosen
     const moved = arrival.advance(dt, player, skip)
     const acting = this.exam.frame(dt, player)
     const breathing = this.remaining > 0
@@ -97,16 +118,17 @@ export class People {
       const time = 2.16 - this.remaining
       this.clerk.typeKeys(time)
       // ベンチから時計や入口に目を向け、立っている人は片足に重心を移す。
-      for (let i = 0; i < this.visitors.length; i++) {
+      for (const [i, { figure: visitor }] of this.waiting.entries()) {
+        if (visitor === patient && arrival.called) continue
         const amount = breath(time, (i * .36) % .9)
-        this.visitors[i].idle(amount, (i % 2 ? -.42 : -.21) * amount)
-        this.visitors[i].wait(amount, true)
+        visitor.idle(amount, (i % 2 ? -.42 : -.21) * amount)
+        visitor.wait(amount, true)
       }
       const shift = breath(time, .89)
       this.standing.wait(shift, false)
       this.standing.idle(shift, -.44 * shift)
       const inhale = breath(time, .18)
-      if (!this.exam.observing) patient.idle(inhale, .055 * inhale)
+      if (arrival.called && !this.exam.observing) patient.idle(inhale, .055 * inhale)
       doctor.idle(inhale)
     }
     return moved || acting || breathing

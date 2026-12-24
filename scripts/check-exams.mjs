@@ -14,7 +14,7 @@ import { obstructed } from './visibility.mjs'
 // ストア内の拡張子なしの参照を Node で読む。
 const hook = registerHooks({
   resolve(name, context, next) {
-    return next(name === '../domain/scoring' ? name + '.ts' : name, context)
+    return next(['../domain/scoring', './shuffle'].includes(name) ? name + '.ts' : name, context)
   },
 })
 const { useGame } = await import('../src/application/gameStore.ts')
@@ -50,8 +50,7 @@ function changed(a, b) {
 }
 
 for (const data of cases) {
-  assert.equal(game().phase, 'title')
-  game().startCase(data)
+  assert.equal(game().phase, 'reception')
   const clinic = createClinic()
   // 人物を組み込む前に建物を確定し、患者自身を視線の障害物から除く。
   clinic.model.bake()
@@ -73,8 +72,8 @@ for (const data of cases) {
   }
   const disconnect = connectPlayback(nav, useGame)
   nav.start(true, false)
-  game().enterRoom()
-  nav.start(false, false)
+  game().callPatient(cases.indexOf(data))
+  nav.start(false, false, data.id)
   frames(25)
   assert.ok(arrival.calling)
   const firstCase = data.id.startsWith('case-01-')
@@ -83,7 +82,7 @@ for (const data of cases) {
   const feet = ['右の足首', '左の足首'].map(name => patient.getObjectByName(name))
   const footA = new Vector3()
   const footB = new Vector3()
-  for (let frame = 25; frame < 900 && !arrival.seated; frame++) {
+  for (let frame = 25; frame < 1080 && !arrival.seated; frame++) {
     frames(1)
     if (frame > 175 && frame < 270) {
       patient.worldToLocal(feet[0].getWorldPosition(footA))
@@ -265,7 +264,7 @@ for (const data of cases) {
   assert.ok(clinic.model.main.getObjectByName('患者の手荷物').position.z > door.z)
   disconnect()
   clinic.model.dispose()
-  game().backToTitle()
+  game().backToReception()
   console.log(data.id, '問診・診察・カルテ・判断・退室・結果を確認')
 }
 assert.deepEqual(checked, new Set(AnimationSchema.options))

@@ -1,13 +1,13 @@
 import { Color, InstancedMesh, Mesh, type BufferGeometry, type Group, type Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { interior } from './palette.ts'
-import { ink, steel, white, type Model } from './model.ts'
+import { ink, mint, steel, teal, white, type Model } from './model.ts'
 
 // Blender で作った家具（scripts/blender/furniture.py）を読み込み、組み立てた代わりの形と入れ替える。
 const url = new URL('./furniture.glb', import.meta.url).href
 
 // glb の材質の名前（役割）ごとに、場面の仕上げと、置き場所で色を決めないときの色を決める。
-const roles: Record<string, { surface: string; tint: string }> = {
+export const roles: Record<string, { surface: string; tint: string }> = {
   cloth: { surface: 'cloth', tint: ink },
   metal: { surface: 'metal', tint: steel },
   frame: { surface: 'plastic', tint: ink },
@@ -20,6 +20,22 @@ const roles: Record<string, { surface: string; tint: string }> = {
   oak: { surface: 'oak', tint: white },
   curtain: { surface: 'cloth', tint: interior.linen },
   hem: { surface: 'cloth', tint: interior.hem },
+  white: { surface: 'plastic', tint: white },
+  mint: { surface: 'plastic', tint: mint },
+  teal: { surface: 'plastic', tint: teal },
+  tan: { surface: 'matte', tint: '#bb936a' },
+  body: { surface: 'matte', tint: '#afb2b1' },
+  pale: { surface: 'plastic', tint: '#d4d7d6' },
+  counter: { surface: 'matte', tint: interior.ceiling },
+  mirror: { surface: 'metal', tint: '#b8c2c6' },
+  screen: { surface: 'matte', tint: interior.screen },
+  wicker: { surface: 'matte', tint: '#c4a589' },
+  weave: { surface: 'matte', tint: '#a37f62' },
+  pot: { surface: 'matte', tint: '#fcf6ed' },
+  soil: { surface: 'matte', tint: '#675341' },
+  leaf0: { surface: 'matte', tint: interior.plant[0]! },
+  leaf1: { surface: 'matte', tint: interior.plant[1]! },
+  leaf2: { surface: 'matte', tint: interior.plant[2]! },
 }
 
 type Piece = { geometry: BufferGeometry; role: string }

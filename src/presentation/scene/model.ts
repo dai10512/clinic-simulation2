@@ -1,7 +1,7 @@
 import {
   Box3, BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
-  IcosahedronGeometry, InstancedMesh, LatheGeometry, Object3D, PlaneGeometry,
-  SphereGeometry, TorusGeometry, Vector2, type Matrix4, type Texture, MeshStandardMaterial,
+  IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Object3D, PlaneGeometry,
+  SphereGeometry, TorusGeometry, Vector2, type Texture, MeshStandardMaterial,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Block } from './motion.ts'
@@ -26,6 +26,8 @@ export class Model {
   occupied = new Group()
   blocks: Block[] = []
   cameraBlocks: Block[] = []
+  // 向こう側の人の番号を隠し、呼べなくする壁と診察室の戸。
+  walls: Block[] = []
   placements: Placement[] = []
   private fallback = ''
   private current = this.main
@@ -59,8 +61,10 @@ export class Model {
   }
 
   // build で組む形は代わりの形として、家具の glb を読み込んだあとに隠す。
-  asset(name: string, tints: Record<string, string>, build: () => void) {
-    this.placements.push({ name, parent: this.current, matrix: this.origin.matrix.clone(), tints })
+  // 原点からずらすときと、植物のように大きさを変えるときだけ、位置と倍率を渡す。
+  asset(name: string, tints: Record<string, string>, build: () => void, x = 0, y = 0, z = 0, scale = 1) {
+    const matrix = new Matrix4().makeScale(scale, scale, scale).setPosition(x, y, z).premultiply(this.origin.matrix)
+    this.placements.push({ name, parent: this.current, matrix, tints })
     const previous = this.fallback
     this.fallback = name
     build()
@@ -185,9 +189,9 @@ export class Model {
             if (parent === this.computer) bounds.applyMatrix4(parent.matrix)
             const { min, max } = bounds
             if (max.y > 1.17 && min.y < 2.15) {
-              this.cameraBlocks.push({
-                x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, w: max.x - min.x, d: max.z - min.z,
-              })
+              const block = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, w: max.x - min.x, d: max.z - min.z }
+              this.cameraBlocks.push(block)
+              if (surface === 'wall') this.walls.push(block)
             }
           }
           mesh.setMatrixAt(i, matrix)
