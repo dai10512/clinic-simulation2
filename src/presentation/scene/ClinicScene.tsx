@@ -7,6 +7,7 @@ import { connect } from './input'
 import { Navigation, type Display } from './navigation'
 import { connectPlayback } from './playback'
 import { People } from './people/people'
+import { dress } from './people/dress'
 import { createClinic } from './world'
 import { furnishLater } from './furnish'
 import { Lighting } from './Lighting'
@@ -76,6 +77,16 @@ function Stage({ nav, fail, phase, rect, finish, chart, project, onView, openCha
     nav.wake()
   }, [nav, phase, finish])
   useLayoutEffect(() => connectPlayback(nav, useGame), [nav])
+  // 人の体は読み込みが済んでから Blender の形に替える。失敗したら球と棒の体のまま。
+  useLayoutEffect(() => {
+    let alive = true
+    dress(model.main, () => alive).then(changed => {
+      if (!alive || !changed) return
+      refreshShadows.current = true
+      invalidate()
+    }, () => {})
+    return () => { alive = false }
+  }, [model, invalidate])
   // 初回案内の裏で呼び出しが終わらないようにする。
   const onboarding = useGame(game => game.phase === 'room' && !game.onboardingSeen)
   useLayoutEffect(() => { if (!onboarding) invalidate() }, [onboarding, invalidate])

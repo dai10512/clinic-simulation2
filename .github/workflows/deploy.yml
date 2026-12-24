@@ -1,0 +1,77 @@
+# プルリクエストでは、テストとビルドだけを動かす。
+# main にマージしたら、そのビルドを AWS Amplify（amplifygen3）で公開する。
+# 公開には、リポジトリ変数 AWS_ROLE_ARN が要る（docs/deploy.md）。無いあいだは、公開の段だけを飛ばす。
+name: test-and-deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tests
+        run: npm test
+      - name: Lint
+        run: npm run lint
+      # 新しい脆弱性の知らせだけで公開が止まらないように、結果を出すだけにする。
+      - name: Audit (report only)
+        run: npm audit --audit-level=high
+        continue-on-error: true
+      - name: Type check and build
+        run: npm run build
+      # 公開の段には、ここで作った dist だけを渡す（AWS の権限がある所で npm のコードを動かさない）。
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # 公開は1つずつ。あとから来たマージは、前の公開が終わるのを待つ。
+    concurrency:
+      group: amplify-main
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-1
+      # amplifygen3 は新しい AWS CLI v2 が要る。入っているものが古いときだけ入れ替える。
+      - name: Make sure the AWS CLI has amplifygen3
+        run: |
+          if ! aws amplifygen3 help >/dev/null 2>&1; then
+            curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o "$RUNNER_TEMP/awscli.zip"
+            unzip -q "$RUNNER_TEMP/awscli.zip" -d "$RUNNER_TEMP"
+            sudo "$RUNNER_TEMP/aws/install" --update
+          fi
+          aws --version
+      - name: Publish to Amplify
+        run: sh scripts/deploy-amplify.sh

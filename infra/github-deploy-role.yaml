@@ -1,0 +1,58 @@
+# GitHub Actions が、鍵を持たずに（OIDC で）使う IAM ロール。
+# 使えるのは、このリポジトリの main ブランチだけ。できるのは、clinic-simulation2 の production への公開だけ。
+# GitHub 用の OIDC プロバイダーは AWS アカウントに1つしか作れず、ほかのリポジトリも使うので、
+# ここでは作らない（無ければ scripts/setup-aws.sh が作る）。このスタックを消しても、ほかの公開は止まらない。
+AWSTemplateFormatVersion: "2010-09-09"
+Description: GitHub Actions deploy role for clinic-simulation2 (AWS Amplify, amplifygen3)
+
+Resources:
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: clinic-simulation2-github-deploy
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # 2026-07-15 より後に作ったリポジトリの sub には、持ち主とリポジトリの ID が入る。
+                token.actions.githubusercontent.com:sub: repo:dai10512@38497198/clinic-simulation2@1505536187:ref:refs/heads/main
+      Policies:
+        - PolicyName: amplifygen3-deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # この3つは、IAM でアプリを絞れない操作。
+              - Sid: UploadAndFind
+                Effect: Allow
+                Action:
+                  - amplifygen3:ListApps
+                  - amplifygen3:CreateSourceUpload
+                  - amplifygen3:GetSourceUpload
+                Resource: "*"
+              - Sid: ReadApp
+                Effect: Allow
+                Action:
+                  - amplifygen3:GetApp
+                  - amplifygen3:ListEnvironments
+                Resource: !Sub arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/clinic-simulation2
+              - Sid: DeployProduction
+                Effect: Allow
+                Action:
+                  - amplifygen3:GetEnvironment
+                  - amplifygen3:CreateDeployment
+                  - amplifygen3:GetDeployment
+                Resource:
+                  - !Sub arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/clinic-simulation2/environment/production
+                  - !Sub arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/clinic-simulation2/environment/production/*
+
+Outputs:
+  RoleArn:
+    Description: Put this in the GitHub repository variable AWS_ROLE_ARN
+    Value: !GetAtt DeployRole.Arn
