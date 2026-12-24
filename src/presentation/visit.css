@@ -99,9 +99,9 @@ main { min-height: 0; overflow: clip; padding: 0; }
 .options .done { color: var(--primary); background: transparent; }
 .options span, .options svg { margin-left: auto; display: flex; color: var(--primary); }
 .controls .options button { line-height: 1.45; gap: var(--s2); padding-inline: var(--s3); }
-.waiting-list button > div { display: grid; gap: 1px; font-weight: 500; font-size: 14px; }
+.waiting-list button > div { display: grid; gap: 4px; font-weight: 500; font-size: 14px; }
 .waiting-list strong { font-size: var(--body); }
-.waiting-list small { font-size: 14px; color: var(--muted); }
+.waiting-list small { font-size: var(--small); color: var(--muted); }
 .waiting-list .number { flex: none; width: 18px; font-size: 13px; color: var(--muted); text-align: center; }
 /* たたむと、院名・段階・患者・案内・注意書きだけの小さな札にして、3D を広く使う。 */
 .visit[data-folded="true"] {

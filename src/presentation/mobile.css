@@ -8,7 +8,6 @@
   .dock { font-size: 14px; line-height: 1.45; }
   .sheet .actions { gap: 8px; padding-top: var(--gap); }
   .sheet .actions button { padding: 4px; }
-  .result-sheet .actions button { font-size: 13px; padding-inline: 2px; }
   .response { max-height: min(7em, 10dvh); overflow: auto; overscroll-behavior: contain; }
   .response > div { margin-block: auto; }
   .note button { flex: none; }
@@ -70,7 +69,7 @@
   .sheet { --section-gap: 16px; }
   .sheet .actions { padding-top: 3px; }
   .score strong { font-size: 24px; }
-  .result-sheet .score { padding: 6px 10px; }
+  .result-sheet .score { padding: 8px 12px; }
 }
 
 /* 横持ちの低い画面：欄は左、道具は 3D の下端。 */

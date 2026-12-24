@@ -148,10 +148,26 @@ dialog > button { width: 100%; }
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .touch-guide { display: none; }
-.key-guide p + p, .touch-guide p + p { margin-top: var(--s4); }
+dialog:has(> .guide) { width: min(520px, 100% - 32px); padding: var(--s4); }
+.guide { font-size: var(--body); line-height: 1.55; }
+.guide section + section { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.guide h3 { color: var(--deep); font-size: 1em; margin: 0 0 4px; }
+.guide p + p, .guide p + div { margin-top: 4px; }
+.keys { display: inline-flex; gap: 4px; }
+.guide kbd {
+  display: inline-block;
+  min-width: 24px;
+  padding-inline: 4px;
+  text-align: center;
+  font: 600 13px/21px var(--font);
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+}
 @media (pointer: coarse) {
   #root kbd, .key-guide { display: none; }
-  .touch-guide { display: block; }
+  .touch-guide { display: revert; }
 }
 @media (pointer: coarse), (width < 900px), (height < 600px) {
   #root button { min-width: 44px; min-height: 44px; }
@@ -163,6 +179,6 @@ dialog > button { width: 100%; }
 }
 @media (max-height: 500px) {
   dialog { max-height: calc(100dvh - 108px - 2 * var(--safe-y)); }
-  dialog > * + *, .touch-guide p + p { margin-top: var(--s2); }
+  dialog > * + * { margin-top: var(--s2); }
   dialog { line-height: 1.45; }
 }

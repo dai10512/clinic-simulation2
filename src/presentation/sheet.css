@@ -20,7 +20,8 @@
 .sheet .actions { padding-top: var(--s2); }
 .sheet-body::after { content: ""; display: block; height: var(--gap); }
 .summary-fold > summary {
-  padding: 8px 10px;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   color: var(--primary);
@@ -33,7 +34,16 @@
 .sheet > .actions button { padding-inline: var(--s2); }
 .sheet > .actions button:not(.primary) { background: transparent; border-color: transparent; color: var(--primary); }
 .sheet > .actions .primary { min-width: 44%; }
-.result-sheet > .actions .primary { min-width: 32%; }
+.result-sheet > .actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  row-gap: 4px;
+}
+.result-sheet > .actions button:not(.primary) { font-size: var(--small); }
+.result-sheet > .actions button:nth-child(3) { grid-column: 1 / -1; }
+.result-sheet li + li { margin-top: var(--s2); }
+.result-sheet li p { margin-top: 4px; }
 .sheet .actions kbd { display: none; }
 .letter {
   display: inline-grid;
@@ -88,12 +98,12 @@
 }
 .summary { font-size: 14px; }
 .sheet .summary section + section { border-top: 1px solid var(--line); padding-top: var(--s3); }
-.choices .options button { min-height: 44px; padding-block: 7px; line-height: 1.45; }
-.result-sheet .score { display: grid; gap: 4px; color: var(--deep); background: var(--soft); }
-.score strong { font-size: 30px; }
+.choices .options button { min-height: 44px; gap: var(--s2); padding-block: 8px; line-height: 1.45; }
+.result-sheet .score { display: grid; gap: var(--s2); color: var(--deep); background: var(--soft); }
+.score strong { font-size: 30px; line-height: 1.2; }
 .score b { display: flex; align-items: center; gap: var(--s2); }
-.score > p:last-child { font-size: 14px; }
-.sheet .record { display: grid; gap: 2px; padding-block: var(--s2); border-block-start: 1px solid var(--line); }
+.score > p:not(:first-child) { font-size: var(--small); }
+.sheet .record { display: grid; gap: 4px; padding-block: var(--s2); border-block-start: 1px solid var(--line); }
 .record dt { color: var(--muted); font-size: 14px; }
 .result-sheet dl { margin-top: var(--s2); border-block-end: 1px solid var(--line); }
 .answers p + p { margin-top: var(--s2); }
