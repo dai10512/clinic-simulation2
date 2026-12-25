@@ -6,7 +6,8 @@
 - 目を少し開き、鼻とあごを細くし、口角を少し上げる
 - 肌の画像の色むらと、唇・頬・鼻先・まぶたの色を、頂点の色（肌の色に掛ける）で付ける
 - PHOTO の人は、肌の写真を比の画像に直して glb に入れ（skin_mh.py）、閉じるまぶたとまつげを付ける（eyes_mh.py）
-- 髪の下の頭皮の濃さを、同じ頂点の色の透明度に入れる（生え際を dress.ts がぼかす）
+- 髪の下の頭皮と、剃ったひげの濃さを、同じ頂点の色の透明度に入れる（detail.ts がぼかす）
+- 髪の板に毛束を植え、もみあげを短い毛に替える（locks_mh.py）
 - 髪の画像から、毛先の透けと毛の流れを頂点の色に写す（画像は glb に入れない）
 - 女性の前髪を横へ流し、両目が見えるようにする
 終わったら node scripts/fit-face.mjs で、眉・まつげ・口を面に合わせ直す。
@@ -19,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hair_mh import cap, ears, feather, hug, lift, outer_ear, photo, slim, tuck
 from eyes_mh import blink, lashes, opening
 from skin_mh import comb, wrap
+from locks_mh import beard, plant, trim
 
 SRC, OUT, ASSETS, *ONLY = sys.argv[sys.argv.index('--') + 1:]
 JOINTS = json.load(open(os.path.join(SRC, 'joints.json')))
@@ -37,6 +39,8 @@ SKIN_OF = {
 PHOTO = set(LOOKS)
 # 髪の浮きを残す割合（横と後ろ・頭の上）。
 HUG = {'man': (.04, .55), 'older_man': (.04, .8), 'doctor': (.06, .62)}
+# 剃ったひげの濃さ。
+BEARD = {'man': .75, 'older_man': 1, 'doctor': .55}
 SLIM = {'woman': .95, 'older_woman': .91}
 # 頂点の色は 1 までなので、明るい所のぶんを割っておき、detail.ts の skin で掛け戻す。
 BRIGHT = 1.25
@@ -233,6 +237,8 @@ def finish(name):
     body.data.polygons.foreach_set('material_index', [0] * len(body.data.polygons))
     # 見えている耳は髪の色に塗らない。
     scalp = [0 if not woman and outer_ear(v, head) else s for v, s in zip(body.data.vertices, cap(body, hair))]
+    if not woman:
+        scalp = trim(scalp, body, head)
     # 塗った頭皮を少し沈め、髪を突き抜けないようにする。
     tuck(body, objects['suit'], head)
     normals = [v.normal.copy() for v in body.data.vertices]
@@ -248,7 +254,11 @@ def finish(name):
              os.path.join(os.path.abspath(OUT), f'{name}_hair.png'))
     else:
         tone = photo(body, path, face)
-    tint(body, head, woman, older, strength, scalp, tone, name in PHOTO)
+    plant(body, hair, head, name)
+    # 頂点の色の透明度は、半分を境に、上が頭皮の濃さ、下がひげの濃さ。
+    shaved = [k * BEARD.get(name, 0) for k in beard(body, head, mouth)]
+    grown = [.5 + .5 * s if s > .02 else .5 - .5 * k for s, k in zip(scalp, shaved)]
+    tint(body, head, woman, older, strength, grown, tone, name in PHOTO)
     # 髪の毛筋と、写真を貼る肌のほかは、UV を持たない。
     for part, obj in objects.items():
         if part != 'hair' and not (part == 'body' and name in PHOTO):

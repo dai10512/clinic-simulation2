@@ -61,15 +61,25 @@ const surfaces: Record<Detail, string> = {
     #ifdef USE_COLOR_ALPHA
       // face_mh.py の BRIGHT。
       tone *= 1.25;
+      // 透明度は、半分より上が頭皮の濃さ、下が剃ったひげの濃さ（face_mh.py）。
+      float crowned = max(0., vColor.a * 2. - 1.);
+      float shaved = max(0., 1. - vColor.a * 2.);
       float stubble = noise3(rest * vec3(1500., 190., 1500.)) * visibleAt(.001) + .5 * (1. - visibleAt(.001)) + noise3(rest * vec3(420., 120., 420.)) * .5;
-      float covered = smoothstep(.22, .92, vColor.a + (stubble - .7) * .6) * smoothstep(.02, .2, vColor.a);
+      float covered = smoothstep(.22, .92, crowned + (stubble - .7) * .6) * smoothstep(.02, .2, crowned);
       // 白髪は、毛と毛のすき間から肌が透ける。
       float pale = smoothstep(.04, .3, scalp.g);
       float hairy = mix(.5, noise3(rest * vec3(900., 150., 500.)), visibleAt(.0016));
-      covered *= 1. - pale * .6 * (1. - smoothstep(.3, .62, hairy)) * (1. - smoothstep(.75, 1., vColor.a));
+      covered *= 1. - pale * .6 * (1. - smoothstep(.3, .62, hairy)) * (1. - smoothstep(.75, 1., crowned));
       diffuseColor.rgb = mix(diffuseColor.rgb, scalp * mix(vec3(.6), vec3(1.08, .98, .86), pale) * (.62 + .7 * hairy), covered);
       tone = mix(tone, vec3(1.), covered);
       rough += covered * .3;
+      // 剃り跡：肌の下の毛で青黒く沈み、近くでは毛の1本ずつが点に見える。白髪の人は、点が明るい。
+      shaved *= .75 + .5 * noise3(rest * 70.);
+      float root = smoothstep(.66, .80, noise3(rest * vec3(2700., 1900., 2700.)));
+      float dots = mix(.2, root, visibleAt(.001));
+      tone *= mix(vec3(1.), mix(vec3(.70, .735, .77), vec3(.82, .84, .86), pale), shaved);
+      diffuseColor.rgb = mix(diffuseColor.rgb, scalp * mix(1., 1.3, pale), dots * shaved * .8);
+      rough += shaved * .12;
     #endif
   `,
   strands,

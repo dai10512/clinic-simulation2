@@ -28,17 +28,34 @@ export const strandNoise = /* glsl */`
 
 export const strands = /* glsl */`
 #ifdef USE_MAP
+  if (vMapUv.x > 1.5) {
+    // 板の上に植えた毛束（scripts/blender/locks_mh.py）。横は番号と幅の位置、縦は根元 0 から毛先 1。
+    float number = floor((vMapUv.x - 2.) * .5 + .001);
+    vec2 lay = vec2(vMapUv.x - 2. - number * 2., 1. - vMapUv.y);
+    float across = lay.x * 6. + number * 13.;
+    float hairs = mix(.5, noise2(vec2(across, lay.y * 1.3 + number)), 1. - smoothstep(.5, 1.4, fwidth(across)));
+    float middle = lay.x * 2. - 1.;
+    // 毛ごとに長さが違い、毛先へ向かって細く分かれる。
+    float left = .42 + hairs * .75 - .95 * lay.y * lay.y - .5 * pow(abs(middle), 3.);
+    float soft = clamp(fwidth(left), .06, .3);
+    diffuseColor = vec4(diffuse, smoothstep(-soft, soft, left - .2));
+    tone = vec3((.35 + 1.1 * hairs) * mix(.55, 1.15, smoothstep(0., .5, lay.y)) * vColor.r * 2.);
+    hairShift = (hairs - .5) * .22 + (vColor.r - .5) * .3;
+    height = hairs * .0004;
+    rough = (.5 - hairs) * .2;
+  } else {
   // 写真の毛筋（scripts/blender/skin_mh.py の comb）。赤が詰まり具合、緑が明るさの比の 1/3。
   vec4 shot = texture2D(map, vMapUv);
   float bright = shot.g * 3.;
   float thin = max(fwidth(shot.r), .12);
   // 毛先は、明るい毛だけを残して房に分ける。
-  float tuft = shot.r * 1.35 - .42 + (bright - 1.) * .3 * (1. - shot.r);
+  float tuft = shot.r * 1.35 - .42 + (bright - 1.) * .3 * (1. - shot.r) - (1. - vColor.a) * 1.4;
   diffuseColor = vec4(diffuse, smoothstep(-thin, thin, tuft));
   tone = vec3(.3 + .85 * bright);
   hairShift = (bright - 1.) * .12;
   height = bright * .0009;
   rough = (1. - bright) * .12;
+  }
 #else
   vec2 twice = vColor.gb * 2. - 1.;
   // 2倍角を半分にして、毛の向きに戻す。縦の毛で割り算が0に近づかないよう、大きい方の式を使う。
@@ -75,5 +92,5 @@ float hairBand(vec3 lay, vec3 n, float shift, vec3 middle, float sharp) {
 }
 ` + ShaderChunk.lights_physical_pars_fragment
   .replace('irradiance * specularBRDF', `irradiance * (
-      vec3(.016) * hairBand(hairLay, geometryNormal, hairShift - .08, directLight.direction + geometryViewDir, 50.)
+      vec3(.022) * hairBand(hairLay, geometryNormal, hairShift - .08, directLight.direction + geometryViewDir, 50.)
       + (material.diffuseColor * .8 + .004) * hairBand(hairLay, geometryNormal, hairShift + .16, directLight.direction + geometryViewDir, 34.))`)
