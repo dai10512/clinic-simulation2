@@ -31,6 +31,8 @@ const develop = /* glsl */`
       total += w;
     }
     open /= total;
+    // 髪の内側のような狭いすき間でも、まわりの照り返しで真っ黒にはならない。暗い側だけを持ち上げる。
+    open = sqrt((open * open + .1) / 1.1);
     vec3 bounce = clamp(color, 0., 1.);
     vec3 a = 2.0404 * bounce - .3324;
     vec3 b = -4.7951 * bounce + .6417;
