@@ -115,7 +115,25 @@ def build(name, gender, age, height, weight, muscle, proportions, hair, suit, sh
             split_top(obj, lo + (hi - lo) * .53)
         else:
             paint(obj, {'eyes': 'eye', 'brows': 'brow', 'hair': 'hair', 'shoes': 'shoe'}[part])
+    hide_under(meshes['shoes'], meshes['suit'])
     return rig, meshes
+
+
+def hide_under(shoes, suit):
+    """靴下つきの靴は、長いズボンの裾より上が布を突き抜けて見えるので、裾より上の面を消す。"""
+    bottom = evaluated_z(suit)[0] + .012
+    ev = shoes.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    zs = [(ev.matrix_world @ v.co).z for v in ev.data.vertices]
+    if len(zs) != len(shoes.data.vertices):
+        return
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(shoes.data)
+    gone = [f for f in bm.faces if min(zs[v.index] for v in f.verts) > bottom]
+    print('HIDE', shoes.name, len(gone), 'of', len(bm.faces), round(bottom, 3))
+    bmesh.ops.delete(bm, geom=gone, context='FACES')
+    bm.to_mesh(shoes.data)
+    bm.free()
 
 
 def aim(rig, bone, direction):
