@@ -15,7 +15,7 @@ export function Lighting({ small, rich }: { small: boolean; rich: boolean }) {
       shadow-mapSize-width={size} shadow-mapSize-height={size}
       shadow-camera-left={-19} shadow-camera-right={19} shadow-camera-top={17} shadow-camera-bottom={-17}
       shadow-camera-near={.5} shadow-camera-far={52}
-      shadow-normalBias={.017} shadow-bias={-.00012} shadow-radius={small ? 2.4 : 4} />
+      shadow-normalBias={.017} shadow-bias={-.00012} shadow-radius={small ? 2.4 : 2.6} />
     {/* 天井面の少し上から広く照らし、器具の周りの白飛びを防ぐ。 */}
     {!small && <>
       <pointLight position={[-6.3, 3.15, -.4]} intensity={4.8} distance={5.7} decay={1.4} color="#fff4e6" />

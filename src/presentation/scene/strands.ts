@@ -15,12 +15,13 @@ export const strandNoise = /* glsl */`
     return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + 1.), f.x), f.y);
   }
   // 太さ size（UV の幅）の毛筋。流れに沿って平均するので、毛筋は細長くつながる。
+  // 平均する間隔は、乱れの升目と拍子が合って横じまが出ないよう、割り切れない長さにする。
   float strandsOf(vec2 along, float size) {
     float pixel = max(length(dFdx(chart)), length(dFdy(chart)));
     float seen = 1. - smoothstep(.35, 1., pixel / size);
     if (seen <= 0.) return .5;
     float sum = 0.;
-    for (int i = -4; i <= 4; i++) sum += noise2((chart + along * float(i) * size * 1.5) / size);
+    for (int i = -4; i <= 4; i++) sum += noise2((chart + along * float(i) * size * 1.618) / size);
     return mix(.5, smoothstep(-.15, 1.15, (sum / 9. - .5) * 2.8 + .5), seen);
   }
 `
@@ -41,7 +42,7 @@ export const strands = /* glsl */`
   float dense = mix(vColor.a, 1., smoothstep(.36, .66, vColor.a)) * 1.5 - .12;
   diffuseColor = vec4(diffuse, smoothstep(-edge, edge, dense - .06 - mix(.5, hairs, .9)));
   tone = vec3((.45 + lock * .4 + strand * .36 + fine * .42) * mix(1., vColor.r * 2., .55));
-  hairShift = (hairs - .5) * .2 + (lock - .5) * .14;
+  hairShift = (hairs - .5) * .12 + (lock - .5) * .14;
   height = lock * .0016 + strand * .0006 + fine * .0002;
   rough = (.5 - hairs) * .24;
 `
@@ -57,5 +58,5 @@ float hairBand(vec3 lay, vec3 n, float shift, vec3 middle, float sharp) {
 }
 ` + ShaderChunk.lights_physical_pars_fragment
   .replace('irradiance * specularBRDF', `irradiance * (
-      vec3(.022) * hairBand(hairLay, geometryNormal, hairShift - .08, directLight.direction + geometryViewDir, 90.)
+      vec3(.016) * hairBand(hairLay, geometryNormal, hairShift - .08, directLight.direction + geometryViewDir, 50.)
       + (material.diffuseColor * .8 + .004) * hairBand(hairLay, geometryNormal, hairShift + .16, directLight.direction + geometryViewDir, 34.))`)

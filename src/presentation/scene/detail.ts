@@ -55,9 +55,11 @@ const surfaces: Record<Detail, string> = {
       tone *= 1.25;
       float stubble = noise3(rest * vec3(1500., 190., 1500.)) * visibleAt(.001) + .5 * (1. - visibleAt(.001)) + noise3(rest * vec3(420., 120., 420.)) * .5;
       float covered = smoothstep(.22, .92, vColor.a + (stubble - .7) * .6) * smoothstep(.02, .2, vColor.a);
-      // 白髪は、すき間から肌が透ける。
-      vec3 root = mix(scalp * vec3(1.05, 1., .92), diffuseColor.rgb * .8, .5 * smoothstep(.04, .3, scalp.g));
-      diffuseColor.rgb = mix(diffuseColor.rgb, root * mix(.6, .92, smoothstep(.04, .3, scalp.g)) * (.62 + .7 * noise3(rest * vec3(900., 150., 500.)) * visibleAt(.0016) + .35 * (1. - visibleAt(.0016))), covered);
+      // 白髪は、毛と毛のすき間から肌が透ける。
+      float pale = smoothstep(.04, .3, scalp.g);
+      float hairy = mix(.5, noise3(rest * vec3(900., 150., 500.)), visibleAt(.0016));
+      covered *= 1. - pale * .6 * (1. - smoothstep(.3, .62, hairy)) * (1. - smoothstep(.75, 1., vColor.a));
+      diffuseColor.rgb = mix(diffuseColor.rgb, scalp * mix(vec3(.6), vec3(1.08, .98, .86), pale) * (.62 + .7 * hairy), covered);
       tone = mix(tone, vec3(1.), covered);
       rough += covered * .3;
     #endif
