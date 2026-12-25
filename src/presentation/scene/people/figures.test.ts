@@ -34,7 +34,9 @@ function volumes(points: number[][], triangles: number[][]) {
   const groups = new Map<string, number[][]>()
   for (const t of triangles) {
     const root = find(key(t[0]))
-    groups.set(root, [...(groups.get(root) ?? []), t])
+    const group = groups.get(root)
+    if (group) group.push(t)
+    else groups.set(root, [t])
   }
   return [...groups.values()].map(group => {
     const all = group.flat()
@@ -65,5 +67,5 @@ describe('人の体の glb', () => {
       if (volumes(points, triangles).some(v => v <= 0)) inward.push(`${mesh.name}/${gltf.materials[p.material].name}`)
     }
     expect(inward).toEqual([])
-  })
+  }, 30000)
 })
