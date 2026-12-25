@@ -9,7 +9,7 @@ import { Steps } from './Steps'
 export function Masthead({ help }: { help: () => void }) {
   return <header className="masthead">
     <div className="brand"><img src="./favicon.svg" width="26" height="26" alt="" /><span>脳神経内科クリニック</span></div>
-    <span className="dev-badge">架空・{DEV_BADGE}</span>
+    <span className="dev-badge">{DEV_BADGE}</span>
     <button className="help" onClick={help} aria-label="操作ガイド">
       <Icon name="help" /><span>操作ガイド</span>
     </button>

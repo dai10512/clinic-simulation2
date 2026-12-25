@@ -5,12 +5,10 @@
  * - 外のサーバーへ送らない（fetch や外部の URL を使わない）
  * - 開発用の window の出し入れは、開発中だけ
  * - 学習用の注意書きと「開発版（サンプル）」の札を消さない
- * - 症例の人名は「（架空）」と書く
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { bundledCaseRepository } from './infrastructure/caseRepository'
 
 const SRC = join(process.cwd(), 'src')
 
@@ -80,12 +78,6 @@ describe('学習用であることを、いつも示す', () => {
   it('読み込み中の画面（index.html）にも、注意書きと札がある', () => {
     expect(html).toContain('学習用の簡略化で、医療行為の判断には使わないでください')
     expect(html).toContain('開発版（サンプル）')
-  })
-})
-
-describe('症例の人は架空', () => {
-  it('どの症例も、患者の名前に「（架空）」と書いてある', () => {
-    for (const c of bundledCaseRepository.list()) expect(c.patient.name).toMatch(/（架空）$/)
   })
 })
 

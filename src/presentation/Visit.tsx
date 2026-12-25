@@ -15,7 +15,7 @@ function WaitingList() {
   // 全員が監修前なら、1行ごとに繰り返さず、一覧の上に一度だけ書く。
   const allDraft = cases.every(item => item.reviewedBy === null)
   return <div className="controls">
-    <p>あなたは脳神経内科クリニック（架空）の医師です。<wbr/>選んだ患者さんが診察室に来ます。</p>
+    <p>あなたは脳神経内科クリニックの医師です。<wbr/>選んだ患者さんが診察室に来ます。</p>
     {allDraft && <p className="draft-note">どの症例も、医師の監修前の内容です。</p>}
     <div className="options waiting-list">
       {cases.map((data, i) => {
