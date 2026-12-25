@@ -21,6 +21,8 @@ ARGS = sys.argv[sys.argv.index('--') + 1:]
 A, OUT = ARGS[0], ARGS[1]
 PREVIEW = ARGS[2] if len(ARGS) > 2 else None
 ARM_OPEN = .12
+# face.ts の depth.man.eye：頭の原点から目の前の面まで。
+EYE_DEPTH = .068
 
 COLORS = {'skin': '#f2c9a6', 'shirt': '#8fa7c4', 'pants': '#3d4450', 'shoe': '#2a2626',
           'hair': '#26201c', 'eye': '#2b2420', 'brow': '#2a221d'}
@@ -152,7 +154,15 @@ def stand(rig, meshes):
             bpy.ops.object.modifier_apply(modifier=mod.name)
 
 
-def joints_of(rig):
+def eye_point(obj):
+    """face.ts の頭の原点：目の高さで、目の前の面から EYE_DEPTH だけ奥。"""
+    pts = [obj.matrix_world @ v.co for v in obj.data.vertices if (obj.matrix_world @ v.co).x > 0]
+    y = sum(p.z for p in pts) / len(pts)
+    front = max(-p.y for p in pts)
+    return Vector((0, y, front - EYE_DEPTH))
+
+
+def joints_of(rig, eyes):
     """figure.ts の関節の位置（three.js の座標：x 左、y 上、z 前）。"""
     bpy.context.view_layer.update()
     pose = rig.pose.bones
@@ -165,7 +175,7 @@ def joints_of(rig):
     def mean(names):
         return sum((at(n) for n in names), Vector()) / len(names)
 
-    out = {'hips': at('pelvis'), 'chest': at('pelvis'), 'head': at('head')}
+    out = {'hips': at('pelvis'), 'chest': at('pelvis'), 'head': eyes}
     for m, o in (('l', 'L'), ('r', 'R')):
         out[f'shoulder.{o}'] = at(f'upperarm_{m}')
         out[f'elbow.{o}'] = at(f'lowerarm_{m}')
@@ -256,7 +266,9 @@ for i, look in enumerate(LOOKS):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mh, meshes = build(*look)
     stand(mh, meshes)
-    joints = joints_of(mh)
+    joints = joints_of(mh, eye_point(meshes['eyes']))
+    # 眉は表情で動かす face.ts の眉を使う。
+    bpy.data.objects.remove(meshes.pop('brows'), do_unlink=True)
     rig = our_rig(joints)
     for obj in meshes.values():
         rebind(obj, rig)
@@ -266,6 +278,35 @@ for i, look in enumerate(LOOKS):
 
 with open(os.path.join(OUT, 'joints.json'), 'w') as f:
     json.dump(everything, f, indent=1, ensure_ascii=False)
+
+
+def local(name, joints, look):
+    """親の関節から見た位置。基準の姿勢では肩だけが ARM_OPEN 回っているので、腕の先はその分を戻す。"""
+    p = Vector(joints[name])
+    parent = PARENT[name]
+    if parent is None:
+        return p
+    d = p - Vector(joints[parent])
+    arm = name.split('.')[0] in ('elbow', 'wrist', 'finger', 'tip', 'thumb')
+    if arm:
+        a = -ARM_OPEN if name.endswith('.L') else ARM_OPEN
+        d = Vector((d.x * math.cos(a) - d.y * math.sin(a), d.x * math.sin(a) + d.y * math.cos(a), d.z))
+    return d
+
+
+lines = ['// scripts/blender/people_mh.py が書き出す。手で直さない。',
+         '// MakeHuman の体の関節の位置（親の関節から見た位置。hips だけは床から）。',
+         'export const skeletons = {']
+for name, joints in everything.items():
+    lines.append(f'  {name}: {{')
+    for j in PARENT:
+        v = local(j, joints, name)
+        lines.append(f"    '{j}': [{v.x:.4f}, {v.y:.4f}, {v.z:.4f}],")
+    lines.append('  },')
+lines.append('} as const')
+lines.append('export type Skeleton = keyof typeof skeletons')
+with open(os.path.join(OUT, 'skeletons.ts'), 'w') as f:
+    f.write('\n'.join(lines) + '\n')
 
 if PREVIEW:
     bpy.ops.wm.read_factory_settings(use_empty=True)

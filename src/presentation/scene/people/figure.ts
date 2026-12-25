@@ -2,6 +2,7 @@ import { Group, MathUtils, type Object3D, type Vector3 } from 'three'
 import type { Animation } from '../../../domain/case.ts'
 import { half, ink, type Model, teal, white } from '../model.ts'
 import { face, skin, type Appearance } from './face.ts'
+import { skeletons, type Skeleton } from './mh/skeletons.ts'
 
 // 人の根元と見た目。Blender の体に着替えるとき（dress.ts）に使う。
 export const looks = new WeakMap<Object3D, Appearance>()
@@ -38,23 +39,44 @@ function clothes(m: Model, { shirt, staff }: Appearance) {
   }
 }
 
-const thigh = .425
-const shin = .455
-const ankle = .092
-const standing = .968
-const upper = .31
-const lower = .245
+type V = readonly [number, number, number]
+// 関節の位置（親の関節から見た位置）。患者は MakeHuman の体（mh/skeletons.ts）、職員は Blender で作った体の寸法。
+export function skeletonOf(look: Appearance): Skeleton | undefined {
+  if (look.staff) return undefined
+  return look.older ? (look.woman ? 'older_woman' : 'older_man') : look.woman ? 'woman' : 'man'
+}
+const classic: Record<string, V> = {
+  hips: [0, .968, 0], head: [0, .677, .011], 'shoulder.L': [.176, .467, 0], elbow: [0, -.31, 0], wrist: [0, -.245, 0],
+  finger: [0, -.075, 0], tip: [0, -.034, 0], 'thumb.L': [-.012, -.03, .03], 'hip.L': [.096, 0, 0], knee: [0, -.425, 0], ankle: [0, -.455, 0],
+}
+export function frameOf(look: Appearance) {
+  const key = skeletonOf(look)
+  const bones: Record<string, V> | undefined = key && skeletons[key]
+  return (name: string, s = 1): V => {
+    const side = name + (s < 0 ? '.R' : '.L')
+    if (bones) return bones[name] ?? bones[side]
+    const v = classic[name] ?? classic[name + '.L']
+    return [s * v[0], v[1], v[2]]
+  }
+}
 // 座ったときの腕：上腕を前へ倒す角・内へ向ける角・肘の曲げ・手首の返し。手のひらが太ももに触れる高さにする。
 const rest = [[.36, .4, .95, .75], [.3, .62, 1.0, .1], [.85, .28, .45, 1.1]] as const
 // 指の曲げ（付け根・中ほど・親指）。立つ・太ももに置く・手を重ねる・膝頭をつかむ。
 const curls = { stand: [.32, .42, .12], thigh: [.22, .3, .08], clasp: [.75, .7, .35], knee: [.5, .6, .2] } as const
 
 function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance) {
+  const at = frameOf(look)
+  const thigh = -at('knee', s)[1]
+  const shin = -at('ankle', s)[1]
+  const upper = -at('elbow', s)[1]
+  const lower = -at('wrist', s)[1]
+  // 足首の床からの高さ。
+  const ankle = at('hips')[1] + at('hip', s)[1] - thigh - shin
   const pants = look.staff ? '#314558' : look.older ? '#5c5149' : '#384e64'
   const shoe = look.staff ? '#eff4ee' : '#493d3c'
-  const hip = joint(hips, s * .096, 0)
-  const knee = joint(hip, 0, -thigh)
-  const foot = joint(knee, 0, -shin)
+  const hip = joint(hips, ...at('hip', s))
+  const knee = joint(hip, ...at('knee', s))
+  const foot = joint(knee, ...at('ankle', s))
   m.part(hip, () => {
     m.ball(0, 0, 0, .186, .215, .207, pants)
     m.rod(0, -thigh / 2, 0, .18, thigh, pants, 0, 0, .83)
@@ -70,9 +92,9 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
   })
 
   // 肩峰は身長の約 0.818、上腕 0.186・前腕 0.146（Drillis & Contini）。people.py の SHOULDER・UPPER・LOWER と同じ。
-  const shoulder = joint(chest, s * .176, .467)
-  const elbow = joint(shoulder, 0, -upper)
-  const hand = joint(elbow, 0, -lower)
+  const shoulder = joint(chest, ...at('shoulder', s))
+  const elbow = joint(shoulder, ...at('elbow', s))
+  const hand = joint(elbow, ...at('wrist', s))
   const side = s < 0 ? '右' : '左'
   hip.name = side + 'の股関節'
   knee.name = side + 'の膝'
@@ -81,9 +103,9 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
   elbow.name = side + 'の肘'
   hand.name = side + 'の手首'
   // 指の関節（Blender の体の finger・tip・thumb の骨）。位置は people.py の KNUCKLE・TIP・THUMB と同じ。
-  const finger = joint(hand, 0, -.075)
-  const tip = joint(finger, 0, -.034)
-  const thumb = joint(hand, -s * .012, -.03, .03)
+  const finger = joint(hand, ...at('finger', s))
+  const tip = joint(finger, ...at('tip', s))
+  const thumb = joint(hand, ...at('thumb', s))
   finger.name = side + 'の指'
   tip.name = side + 'の指先'
   thumb.name = side + 'の親指'
@@ -183,19 +205,24 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
 }
 
 export function figure(m: Model, look: Appearance) {
+  const at = frameOf(look)
+  const standing = at('hips')[1]
   const root = joint(m.main, 0, 0)
-  const hips = joint(root, 0, standing)
+  const hips = joint(root, ...at('hips'))
   const chest = joint(hips, 0, 0)
   hips.name = '腰'
   chest.name = '上体'
-  const head = joint(chest, 0, .677, .011)
+  const head = joint(chest, ...at('head'))
   head.name = '頭'
   looks.set(root, look)
-  chest.scale.setScalar(look.woman ? .934 : look.older ? .971 : 1)
-  chest.scale.x *= look.build ?? 1
-  hips.scale.x *= look.build ?? 1
+  // MakeHuman の体は体格を形に持つので、倍率を掛けない。
+  const mh = skeletonOf(look) !== undefined
+  const thighLength = -at('knee', 1)[1]
+  chest.scale.setScalar(mh ? 1 : look.woman ? .934 : look.older ? .971 : 1)
+  chest.scale.x *= mh ? 1 : look.build ?? 1
+  hips.scale.x *= mh ? 1 : look.build ?? 1
   // 頭は上体の子なので、横幅の倍率を打ち消して顔をゆがめない。
-  head.scale.x = 1 / (look.build ?? 1)
+  head.scale.x = mh ? 1 : 1 / (look.build ?? 1)
   m.part(root, () => m.face(0, .012, .035, .86, .69, 'shade', 0, -half))
   m.part(hips, () => m.ball(0, -.008, 0, .352, .198, .24, '#384653'))
   m.part(chest, () => clothes(m, look))
@@ -208,6 +235,10 @@ export function figure(m: Model, look: Appearance) {
     const phase = distance / cycleLength
     const height = MathUtils.lerp(standing, seat + .109, sit) - crouch - walk * (shuffle ? .006 : .036) * (1 + Math.cos(4 * Math.PI * phase))
     hips.position.y = height
+    // MakeHuman の体は太ももが短いので、待合のベンチ（座面が高く奥行きが深い）では腰を前へ出して、
+    // 膝を座面の縁の先へ出す。診察室の丸椅子は縁がないので動かさない。
+    const deep = mh && seat > .52 ? Math.max(0, .445 + .02 * Number(look.woman) + .025 - thighLength) : 0
+    hips.position.z = at('hips')[2] + deep * sit
     chest.rotation.z = 0
     chest.rotation.x = sit * .035 + .33 * Math.sin(Math.PI * sit)
     chest.rotation.x += .18 * lean

@@ -3,11 +3,19 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ink, teal, white } from '../model.ts'
 import { people } from '../palette.ts'
 import type { Appearance } from './face.ts'
-import { looks } from './figure.ts'
+import { frameOf, looks, skeletonOf } from './figure.ts'
+import type { Skeleton as Body } from './mh/skeletons.ts'
 
 // Blender で作った体（scripts/blender/people.py）を、組み立て済みの人の関節に骨として結びつける。
 // 読み込めなかったときや Node のスクリプトでは、球と棒の体がそのまま残る。
 const url = new URL('./figures.glb', import.meta.url).href
+// 患者は MakeHuman の体（scripts/blender/people_mh.py）。見た目ごとに骨の位置が違うので、glb を分ける。
+const bodies: Record<Body, string> = {
+  man: new URL('./mh/man.glb', import.meta.url).href,
+  woman: new URL('./mh/woman.glb', import.meta.url).href,
+  older_man: new URL('./mh/older_man.glb', import.meta.url).href,
+  older_woman: new URL('./mh/older_woman.glb', import.meta.url).href,
+}
 
 // glb の骨の名前と、figure の関節の名前。L は本人の左（+x）。
 const joints: Record<string, string> = { hips: '腰', chest: '上体', head: '頭' }
@@ -19,10 +27,9 @@ for (const [side, name] of [['L', '左'], ['R', '右']]) {
 }
 // 結びつけるときの腕の開き。Blender で作った腕の形と同じ。
 const armOpen = .12
-const standing = .968
 
 type Template = { part: string; mesh: SkinnedMesh }
-let loading: Promise<Template[]> | undefined
+const loading = new Map<string, Promise<Template[]>>()
 
 // 材質ごとに分かれた部品は、親の Group の名前を部品の名前にする。
 export function templatesOf(scene: Object3D) {
@@ -36,12 +43,16 @@ export function templatesOf(scene: Object3D) {
   return templates
 }
 
-function load() {
-  loading ??= new GLTFLoader().loadAsync(url).then(gltf => templatesOf(gltf.scene))
-  return loading
+function load(file: string) {
+  let found = loading.get(file)
+  if (!found) loading.set(file, found = new GLTFLoader().loadAsync(file).then(gltf => templatesOf(gltf.scene)))
+  return found
 }
 
-function parts({ woman, older, staff, outfit = 0, hairStyle = 0 }: Appearance) {
+function parts(look: Appearance) {
+  const { woman, older, staff, outfit = 0, hairStyle = 0 } = look
+  // MakeHuman の体は、体・目・髪・服・靴が1つの glb にそろっている。
+  if (skeletonOf(look)) return new Set(['body', 'eyes', 'hair', 'suit', 'shoes'])
   const list = ['body']
   if (staff || outfit !== 1) list.push('collar')
   if (staff === '医師') list.push('coat', 'tag_coat')
@@ -68,6 +79,7 @@ function colors(look: Appearance): Record<string, string> {
     pants: staff ? '#314558' : older ? '#5c5149' : '#384e64', belt: staff ? ink : '#3a3330',
     shoe: staff ? '#eff4ee' : '#493d3c', sole: staff ? '#829397' : '#d8bc99',
     hair, hairlight: '#cfcecb', collar: staff === '医師' ? teal : staff ? ink : '#f1efeb',
+    eye: '#2e2420', brow: hair,
     coat: white, lapel: '#e7edf0', pocket: '#eef2f3', tag: white, tagband: teal, button: '#eadac8', frame: ink,
   }
 }
@@ -106,7 +118,7 @@ export function wear(root: Object3D, look: Appearance, templates: Template[]) {
     h.scale.setScalar(1)
   }
   const hips = root.getObjectByName('腰')!
-  hips.position.y = standing
+  hips.position.set(...frameOf(look)('hips'))
   root.getObjectByName('上体')!.position.y = 0
   root.getObjectByName('左の肩')!.rotation.z = armOpen
   root.getObjectByName('右の肩')!.rotation.z = -armOpen
@@ -139,13 +151,17 @@ export function wear(root: Object3D, look: Appearance, templates: Template[]) {
 }
 
 export async function dress(scene: Object3D, alive: () => boolean) {
-  const templates = await load()
-  if (!alive()) return false
   const roots: [Object3D, Appearance][] = []
   scene.traverse(obj => {
     const look = looks.get(obj)
     if (look) roots.push([obj, look])
   })
-  for (const [root, look] of roots) wear(root, look, templates)
+  const files = roots.map(([, look]) => {
+    const key = skeletonOf(look)
+    return key ? bodies[key] : url
+  })
+  const templates = await Promise.all(files.map(load))
+  if (!alive()) return false
+  roots.forEach(([root, look], i) => wear(root, look, templates[i]))
   return roots.length > 0
 }
