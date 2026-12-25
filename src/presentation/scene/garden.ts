@@ -20,34 +20,36 @@ function tree(m: Model, x: number, z: number, size: number) {
 function car(m: Model, x: number, tint: string) {
   m.at(x, 10.1, 0, () => {
     m.block(0, 0, 1.86, 4.13)
-    m.soft(0, .649, 0, 1.795, .73, 4.13, tint, .224)
-    m.soft(0, 1.137, -.235, 1.654, .911, 2.622, '#405965', .347)
-    m.soft(0, 1.556, -.259, 1.414, .136, 2.104, tint)
-    m.soft(0, .395, 2.01, 1.581, .179, .128, ink)
-    m.box(0, .678, 2.069, .793, .237, .018, ink)
-    for (const side of [-1, 1]) {
-      m.box(.82 * side, 1.19, -.211, .048, .47, .103, tint)
-      m.soft(.589 * side, .804, 2.005, .386, .159, .113, '#fff4d0')
-      m.soft(.589 * side, .804, -2.005, .386, .159, .113, '#b24737')
-      m.ball(.905 * side, 1.046, .751, .24, .151, .211, tint)
-      for (const dz of [-1.277, 1.277]) {
-        m.rod(.827 * side, .336, dz, .681, .239, '#273137', 0, half)
-        m.rod(.948 * side, .336, dz, .439, .027, steel, 0, half)
-        m.rod(.965 * side, .336, dz, .181, .02, ink, 0, half)
+    m.asset('car', { paint: tint }, () => {
+      m.soft(0, .649, 0, 1.795, .73, 4.13, tint, .224)
+      m.soft(0, 1.137, -.235, 1.654, .911, 2.622, '#405965', .347)
+      m.soft(0, 1.556, -.259, 1.414, .136, 2.104, tint)
+      m.soft(0, .395, 2.01, 1.581, .179, .128, ink)
+      m.box(0, .678, 2.069, .793, .237, .018, ink)
+      for (const side of [-1, 1]) {
+        m.box(.82 * side, 1.19, -.211, .048, .47, .103, tint)
+        m.soft(.589 * side, .804, 2.005, .386, .159, .113, '#fff4d0')
+        m.soft(.589 * side, .804, -2.005, .386, .159, .113, '#b24737')
+        m.ball(.905 * side, 1.046, .751, .24, .151, .211, tint)
+        for (const dz of [-1.277, 1.277]) {
+          m.rod(.827 * side, .336, dz, .681, .239, '#273137', 0, half)
+          m.rod(.948 * side, .336, dz, .439, .027, steel, 0, half)
+          m.rod(.965 * side, .336, dz, .181, .02, ink, 0, half)
+        }
       }
-    }
+    })
   })
 }
 
 function grounds(m: Model) {
   m.box(0, -.159, 0, 230, .281, 230, outdoor.grass, 'grass')
-  m.box(.5, -.071, 12.5, 26.3, .13, 13, outdoor.asphalt, 'wall')
+  m.box(.5, -.071, 12.5, 26.3, .13, 13, outdoor.asphalt, 'asphalt')
   m.box(.45, -.031, 6.848, 20.3, .061, 1.557, outdoor.stone, 'paving')
   m.box(-6.41, -.025, 12.96, 3.6, .048, 10.63, outdoor.stone, 'paving')
   for (let i = 0; i < 5; i++) {
     m.box(-2.2 + i * 2.767, -.003, 10.194, .091, .005, 5.1, white)
   }
-  car(m, -.804, '#fff8ef')
+  car(m, -.804, '#eef0f0')
   car(m, 4.717, '#4b606d')
 
   // 玄関の木の縦格子、ひさしと看板

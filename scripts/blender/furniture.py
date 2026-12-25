@@ -13,6 +13,7 @@ from mathutils import Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from car import car  # noqa: E402
 from fixtures import fixtures  # noqa: E402
 from parts import B, PARTS, apply_mods, bent, cyl, finish, material, rbox  # noqa: E402
 
@@ -151,7 +152,7 @@ def curtain():
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    objs = [chair(), office_chair(), bed(), bench(), curtain(), *fixtures()]
+    objs = [chair(), office_chair(), bed(), bench(), curtain(), *fixtures(), car()]
     for o in objs:
         print('asset', o.name, len(o.data.vertices), 'verts', [m.name for m in o.data.materials])
     bpy.ops.object.select_all(action='DESELECT')

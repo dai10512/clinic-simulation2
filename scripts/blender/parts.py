@@ -12,6 +12,8 @@ COLORS = {
     'counter': '#f6f5f1', 'mirror': '#b8c2c6', 'screen': '#cdcfca', 'pale': '#d4d7d6', 'wicker': '#c4a589', 'weave': '#a37f62',
     'pot': '#fcf6ed', 'soil': '#675341', 'leaf0': '#48624a', 'leaf1': '#859361', 'leaf2': '#597754',
     'hem': '#918f86', 'curtain': '#d6d4cb', 'wheel': '#26292c',
+    'paint': '#e9e7e2', 'window': '#1a2226', 'trim': '#1b1d1f', 'tire': '#232425', 'rim': '#b9bec2',
+    'lamp': '#eef2f4', 'tail': '#a3221c', 'plate': '#f4f4ef',
 }
 
 

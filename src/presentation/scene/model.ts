@@ -152,7 +152,12 @@ export class Model {
 
   // 遠くの林。葉は見えないので、丸い形のまま描く。
   grove(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, angle: number) {
-    this.put('grove', () => new IcosahedronGeometry(.5, 3), tint, 'leaf', x, y, z, w, h, d, angle)
+    this.put('grove', () => {
+      const shape = new IcosahedronGeometry(.5, 3)
+      const uv = shape.getAttribute('uv')
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, .72, .5)
+      return shape
+    }, tint, 'leaf', x, y, z, w, h, d, angle)
   }
 
   bush(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, angle: number) {

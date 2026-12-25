@@ -194,8 +194,10 @@ export function finish(kind: string) {
   if (kind === 'art') return new MeshStandardMaterial({ map: draw(768, 512, hills), roughness: .84 })
   if (kind === 'metal') return new MeshStandardMaterial({ roughness: .29, metalness: .28, envMapIntensity: .65 })
   if (kind === 'plastic') return new MeshStandardMaterial({ roughness: .46 })
+  if (kind === 'paint') return detail(new MeshStandardMaterial({ roughness: .42, envMapIntensity: .5 }), 'gloss')
+  if (kind === 'window') return detail(new MeshStandardMaterial({ roughness: .09, envMapIntensity: 0 }), 'gloss')
   if (kind === 'cloth') return detail(new MeshStandardMaterial({ roughness: .98 }), 'cloth')
-  if (kind === 'leaf' || kind === 'grass') return detail(new MeshStandardMaterial({ roughness: .94 }), kind)
+  if (kind === 'leaf' || kind === 'grass' || kind === 'asphalt') return detail(new MeshStandardMaterial({ roughness: .94 }), kind)
   // 天井は下からの照り返しだけで暗く沈むため、器具の光が回った明るさを自ら少し持たせる。
   if (kind === 'ceiling') return new MeshStandardMaterial({ roughness: .96, emissive: '#f4ede2', emissiveIntensity: .5 })
   if (kind === 'eye') return detail(new MeshStandardMaterial({ roughness: .07 }), 'eye')

@@ -2,7 +2,7 @@ import { strandLights, strandNoise, strands } from './strands.ts'
 import { Color, ShaderChunk, type MeshStandardMaterial } from 'three'
 
 // 画像を使わずに、表面の細かな凹凸と色むらを足す。形の元の位置から計算するので、動いても模様は体に付いてくる。
-export type Detail = 'skin' | 'hair' | 'strands' | 'cloth' | 'leaf' | 'grass' | 'printed' | 'eye'
+export type Detail = 'skin' | 'hair' | 'strands' | 'cloth' | 'leaf' | 'grass' | 'printed' | 'eye' | 'gloss' | 'asphalt'
 
 const noise = /* glsl */`
   varying vec3 rest;
@@ -87,6 +87,7 @@ const surfaces: Record<Detail, string> = {
     float clump = noise3(rest * 3.2);
     float leaves = noise3(rest * 15.) * .65 + noise3(rest * 34.) * .35;
     tone = vec3(.38 + 1.02 * leaves + .34 * clump) * mix(vec3(.86, 1., .8), vec3(1.12, 1.04, .82), clump);
+    tone *= mix(.42, 1.22, chart.x) * (.8 + .4 * chart.y);
     height = leaves * .11;
     rough = 0.;
   `,
@@ -112,6 +113,15 @@ const surfaces: Record<Detail, string> = {
     height = 0.;
     rough = 0.;
   `,
+  // 粒の粗い舗装。大きなむらと、乾いた汚れを薄く重ねる。
+  asphalt: /* glsl */`
+    float worn = noise3(rest * .7) * .5 + noise3(rest * 2.6) * .3 + noise3(rest * 9.) * .2;
+    float grit = noise3(rest * 170.) * visibleAt(.006) + .5 * (1. - visibleAt(.006));
+    tone = vec3(.74 + .34 * worn) * (.72 + .56 * grit);
+    height = grit * .0016;
+    rough = (.5 - worn) * .2;
+  `,
+  gloss: 'height = 0.;',
   // 描いた模様の濃淡をそのまま溝の深さに使う。
   printed: /* glsl */`
     float ink = texture2D(map, vMapUv).g;
@@ -119,6 +129,19 @@ const surfaces: Record<Detail, string> = {
     rough = (.62 - ink) * .5;
   `,
 }
+
+// 車の塗装とガラスに映る屋外の空と地面。部屋を写した環境光は屋外に合わないので、式で描く。
+const mirrored = /* glsl */`
+  {
+    vec3 out3 = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix);
+    float rim = .045 + .955 * pow(1. - saturate(dot(geometryViewDir, normal)), 5.);
+    vec3 heaven = mix(vec3(.78, .82, .85), vec3(.24, .42, .68), smoothstep(.0, .75, out3.y));
+    heaven += .5 * smoothstep(.45, .75, noise3(vec3(out3.xz / (abs(out3.y) + .25) * 1.6, 2.)));
+    // 地平線のあたりは、植え込みと建物の暗い帯。
+    vec3 land = mix(vec3(.10, .12, .08), vec3(.20, .20, .19), smoothstep(-.02, -.3, out3.y));
+    outgoingLight += mix(land, heaven, smoothstep(.06, .16, out3.y + .05 * noise3(out3 * 9.))) * min(rim, .7);
+  }
+  #include <opaque_fragment>`
 
 // 光が肌の中で散り、明暗の境が赤く柔らかくなる様子。
 const lights = ShaderChunk.lights_physical_pars_fragment
@@ -148,6 +171,7 @@ export function detail<T extends MeshStandardMaterial>(material: T, kind: Detail
     if (kind === 'strands') code = code
       .replace('#include <lights_physical_pars_fragment>', strandLights)
       .replace('#include <opaque_fragment>', 'if (diffuseColor.a < .04) discard;\n#include <opaque_fragment>')
+    if (kind === 'gloss') code = code.replace('#include <opaque_fragment>', mirrored)
     if (kind === 'skin') code = code.replace('#include <lights_physical_pars_fragment>', lights)
     shader.fragmentShader = code
       .replace('void main() {', `${noise}${kind === 'strands' ? strandNoise : ''}
@@ -164,7 +188,7 @@ export function detail<T extends MeshStandardMaterial>(material: T, kind: Detail
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + rough, .05, 1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumped(normal, height, faceDirection);')
   }
-  if (kind === 'leaf' || kind === 'grass' || kind === 'eye') material.defines = { ...material.defines, WORLD_DETAIL: 1 }
+  if (kind === 'leaf' || kind === 'grass' || kind === 'eye' || kind === 'asphalt') material.defines = { ...material.defines, WORLD_DETAIL: 1 }
   material.customProgramCacheKey = () => [kind, depth, ...crown, scalp, material.defines?.OAK].join()
   return material
 }
