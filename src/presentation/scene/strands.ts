@@ -27,6 +27,19 @@ export const strandNoise = /* glsl */`
 `
 
 export const strands = /* glsl */`
+#ifdef USE_MAP
+  // 写真の毛筋（scripts/blender/skin_mh.py の comb）。赤が詰まり具合、緑が明るさの比の 1/3。
+  vec4 shot = texture2D(map, vMapUv);
+  float bright = shot.g * 3.;
+  float thin = max(fwidth(shot.r), .12);
+  // 毛先は、明るい毛だけを残して房に分ける。
+  float tuft = shot.r * 1.35 - .42 + (bright - 1.) * .3 * (1. - shot.r);
+  diffuseColor = vec4(diffuse, smoothstep(-thin, thin, tuft));
+  tone = vec3(.3 + .85 * bright);
+  hairShift = (bright - 1.) * .12;
+  height = bright * .0009;
+  rough = (1. - bright) * .12;
+#else
   vec2 twice = vColor.gb * 2. - 1.;
   // 2倍角を半分にして、毛の向きに戻す。縦の毛で割り算が0に近づかないよう、大きい方の式を使う。
   float c = twice.x / max(length(twice), 1e-4);
@@ -48,6 +61,7 @@ export const strands = /* glsl */`
   hairShift = (hairs - .5) * .12 + (lock - .5) * .14;
   height = lock * .0016 + strand * .0006 + fine * .0002;
   rough = (.5 - hairs) * .24;
+#endif
 `
 
 // 毛は細い円柱なので、つやは点ではなく、毛の流れを横切る帯になる。根元側に白い帯、毛先側に髪の色の帯。

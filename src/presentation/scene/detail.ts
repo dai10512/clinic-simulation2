@@ -45,10 +45,18 @@ const surfaces: Record<Detail, string> = {
   // 血色のむらと毛穴。
   skin: /* glsl */`
     float patchy = noise3(rest * 46.) * .6 + noise3(rest * 120.) * .4 - .5;
-    tone = vec3(1.) + patchy * vec3(.05, .13, .13);
-    float pore = noise3(rest * 900.) * visibleAt(.0011);
-    height = pore * .00016 + noise3(rest * 260.) * .00016 * visibleAt(.0038);
-    rough = patchy * .16;
+    #ifdef USE_MAP
+      // 写真（skin_mh.py の RANGE）。色むらは写真が持ち、暗い毛穴としわをへこませる。
+      tone = vec3(1.25);
+      float grain = dot(texture2D(map, vMapUv).rgb, vec3(.3, .5, .2));
+      height = grain * .0011 + noise3(rest * 900.) * .0001 * visibleAt(.0011);
+      rough = patchy * .1;
+    #else
+      tone = vec3(1.) + patchy * vec3(.05, .13, .13);
+      float pore = noise3(rest * 900.) * visibleAt(.0011);
+      height = pore * .00016 + noise3(rest * 260.) * .00016 * visibleAt(.0038);
+      rough = patchy * .16;
+    #endif
     // 髪の下の頭皮。生え際は、短い毛の濃さにむらを付けて肌へなじませる。
     #ifdef USE_COLOR_ALPHA
       // face_mh.py の BRIGHT。
@@ -112,7 +120,7 @@ const surfaces: Record<Detail, string> = {
     float ray = noise3(vec3(normalize(e + 1e-6) * 7., r * 260.)) * .6 + noise3(vec3(normalize(e + 1e-6) * 19., 4.)) * .4;
     float soft = max(fwidth(r), .0002);
     vec3 white = mix(vec3(.80, .77, .74), vec3(.74, .50, .45), smoothstep(.0065, .0125, abs(rest.x)));
-    vec3 brown = mix(vec3(.035, .016, .009), vec3(.20, .095, .045), ray * smoothstep(.0018, .0034, r));
+    vec3 brown = mix(vec3(.030, .015, .009), vec3(.115, .056, .030), ray * smoothstep(.0018, .0034, r));
     brown *= 1. + .9 * smoothstep(.001, -.004, e.y);
     brown = mix(brown, vec3(.012, .008, .007), smoothstep(.0042, .0053, r));
     brown = mix(vec3(.004), brown, smoothstep(.0019 - soft, .0021 + soft, r));
@@ -156,7 +164,16 @@ const lights = ShaderChunk.lights_physical_pars_fragment
   .replace('vec3 irradiance = dotNL * directLight.color;', `
   vec3 wrap = vec3(.34, .15, .1);
   vec3 irradiance = saturate((dot(geometryNormal, directLight.direction) + wrap) / ((1. + wrap) * (1. + wrap))) * directLight.color;`)
-  .replace('irradiance * specularBRDF', 'dotNL * directLight.color * specularBRDF')
+  // 写真を貼った肌は、つやを二重にする（ぼんやりした照りと、皮脂の細いつや）。
+  .replace('irradiance * specularBRDF', 'dotNL * directLight.color * oily(specularBRDF, directLight.direction, geometryViewDir, geometryNormal, material)')
+  .replace('void RE_Direct_Physical(', `vec3 oily(vec3 brdf, vec3 light, vec3 view, vec3 normal, PhysicalMaterial material) {
+    #ifdef USE_MAP
+      material.roughness *= .58;
+      brdf = mix(brdf, BRDF_GGX(light, view, normal, material), .3);
+    #endif
+    return brdf;
+  }
+  void RE_Direct_Physical(`)
 
 // 折り重なった髪の板では、ならした面の向きが奥を向き、黒くつぶれる。見る人の側へ折り返す。
 const upright = `

@@ -1,4 +1,4 @@
-import { BackSide, Bone, BoxGeometry, DoubleSide, FrontSide, Group, InstancedMesh, Mesh, MeshStandardMaterial, type Object3D, Skeleton, SkinnedMesh } from 'three'
+import { BackSide, Bone, BoxGeometry, DoubleSide, FrontSide, Group, InstancedMesh, Mesh, MeshStandardMaterial, type Object3D, Skeleton, SkinnedMesh, type Texture } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { detail, type Detail } from '../detail.ts'
 import { ink, teal, white } from '../model.ts'
@@ -54,7 +54,7 @@ function load(file: string) {
 function parts(look: Appearance) {
   const { woman, older, staff, outfit = 0, hairStyle = 0 } = look
   // MakeHuman の体は、体・目・髪・服・靴が1つの glb にそろっている。
-  if (skeletonOf(look)) return new Set(['body', 'eyes', 'hair', 'suit', 'shoes'])
+  if (skeletonOf(look)) return new Set(['body', 'eyes', 'lash', 'hair', 'suit', 'shoes'])
   const list = ['body']
   if (staff || outfit !== 1) list.push('collar')
   if (staff === '医師') list.push('coat', 'tag_coat')
@@ -81,7 +81,7 @@ function colors(look: Appearance): Record<string, string> {
     pants: staff ? '#314558' : older ? '#5c5149' : '#384e64', belt: staff ? ink : '#3a3330',
     shoe: staff ? '#eff4ee' : '#493d3c', sole: staff ? '#829397' : '#d8bc99',
     hair, hairlight: '#cfcecb', collar: staff === '医師' ? teal : staff ? ink : '#f1efeb',
-    eye: '#2e2420', brow: hair,
+    eye: '#2e2420', brow: hair, lash: '#15100e',
     coat: white, lapel: '#e7edf0', pocket: '#eef2f3', tag: white, tagband: teal, button: '#eadac8', frame: ink,
   }
 }
@@ -108,14 +108,16 @@ const dressed = new WeakSet<Object3D>()
 const materials = new Map<string, MeshStandardMaterial>()
 // 服の襟の内側と、髪の毛先のすき間から見える奥の髪も描くため、服と髪は両面にする。ほかは外側だけ。
 // 頭は頂点の色（唇・頬・しわの濃さ）を肌の色に掛ける。
-function material(color: string, open = false, tinted = false, kind?: Detail, crown?: readonly number[], scalp?: string) {
-  const key = [color, open, tinted, kind, crown, scalp].join()
+function material(color: string, open = false, tinted = false, kind?: Detail, crown?: readonly number[], scalp?: string, map: Texture | null = null) {
+  const key = [color, open, tinted, kind, crown, scalp, map?.uuid].join()
   let found = materials.get(key)
   if (!found) {
     found = new MeshStandardMaterial({
       color, roughness: kind === 'hair' || kind === 'strands' ? .5 : kind === 'skin' ? .56 : kind === 'cloth' ? .92 : .6,
-      side: open || kind === 'strands' ? DoubleSide : FrontSide, shadowSide: BackSide, vertexColors: tinted, alphaToCoverage: kind === 'strands',
+      side: open || kind === 'strands' ? DoubleSide : FrontSide, shadowSide: BackSide, vertexColors: tinted, alphaToCoverage: kind === 'strands', map,
     })
+    // 斜めから見る頬や首でも、毛穴がぼけないようにする。
+    if (map) map.anisotropy = 8
     if (kind) detail(found, kind, { crown, scalp })
     materials.set(key, found)
   }
@@ -161,25 +163,28 @@ export function wear(root: Object3D, look: Appearance, templates: Template[]) {
   root.getObjectByName('左の肩')!.rotation.z = armOpen
   root.getObjectByName('右の肩')!.rotation.z = -armOpen
   root.updateWorldMatrix(true, true)
+  const lids: number[][] = []
   const wanted = parts(look)
   const paint = colors(look)
   for (const { part, mesh } of templates) {
     if (!wanted.has(part)) continue
     const skeleton = new Skeleton(mesh.skeleton.bones.map(b => bones.get(b.name)!))
-    const name = (mesh.material as { name: string }).name
+    // 肌と髪の写真（scripts/blender/skin_mh.py）は、glb に入っている人だけにある。
+    const { name, map } = mesh.material as MeshStandardMaterial
     const tinted = mesh.geometry.hasAttribute('color')
     const color = paint[name] ?? white
     const plain = kindOf(name, color)
     const kind = plain === 'hair' && tinted ? 'strands' : plain
     const clothed = new SkinnedMesh(mesh.geometry,
-      material(color, kind === 'cloth', tinted, kind, plain === 'hair' ? crownOf(mesh) : undefined,
-        kind === 'skin' && tinted ? look.hair : undefined))
+      material(color, kind === 'cloth' || name === 'lash', tinted, kind, plain === 'hair' ? crownOf(mesh) : undefined,
+        kind === 'skin' && tinted ? look.hair : undefined, kind === 'skin' || kind === 'strands' ? map : null))
     clothed.castShadow = true
     clothed.receiveShadow = true
     clothed.frustumCulled = false
     root.add(clothed)
     clothed.updateMatrixWorld(true)
     clothed.bind(skeleton, clothed.matrixWorld)
+    if (clothed.morphTargetInfluences) lids.push(clothed.morphTargetInfluences)
   }
   holders.forEach((h, i) => {
     const [p, r, s] = saved[i]
@@ -189,7 +194,7 @@ export function wear(root: Object3D, look: Appearance, templates: Template[]) {
     // 関節の直下にある球と棒の体を隠す。目・眉・口の部品（子の Group）は残す。
     for (const child of h.children) if (child instanceof InstancedMesh) child.visible = false
   })
-  fitFace(root)
+  fitFace(root, lids)
   if (look.staff && skeletonOf(look)) root.getObjectByName('上体')!.add(nameTag(look))
   root.updateWorldMatrix(false, true)
 }

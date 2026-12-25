@@ -42,7 +42,9 @@ const browParts = [
 ]
 
 // glb の体を着せたら、顔の部品を、仮の頭に合わせた組から MakeHuman の頭に合わせた組へ切り替える。
-export function fitFace(root: Object3D) {
+// lids は、まぶたを閉じられる頭（man.glb）の、左・右の閉じ具合。
+export function fitFace(root: Object3D, lids: number[][] = []) {
+  root.getObjectByName('頭')!.userData.lids = lids
   root.traverse(part => {
     if (!part.userData.face) return
     part.visible = part.userData.face === 'fit'
@@ -96,6 +98,21 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
 
   lids.forEach(part => { part.visible = false })
 
+  // まぶたを閉じられる頭では、まぶたの奥に本物の大きさの目玉を置く（scripts/blender/eyes_mh.py の BALL）。
+  const real = body === 'man'
+  if (real) {
+    for (const part of eyes) part.userData.face = 'plain'
+    const balls = new Group()
+    balls.visible = false
+    balls.userData.face = 'fit'
+    head.add(balls)
+    for (const s of [1, -1]) feature(balls, s * .0308, 0, .0536, () => {
+      m.eye(.0286, .0286, .0286, 0)
+      // 窓の光の映り込み。
+      m.ball(-.0014, .0016, .0141, .0013, .0015, .0004, white)
+    })
+  }
+
   // 面に乗せる部品（まつげ・眉・口・額のしわ）のひと組。仮の頭の組と MakeHuman の頭の組を両方作り、
   // 着せたときに見せる方を替える（fitFace）。
   function parts(fit: Fit, plain: boolean) {
@@ -107,6 +124,7 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
       // まつげ：上まぶたの縁に沿う細い帯と、目じりで外上へはねる毛先。女性は少し濃く長く。
       // 仮の頭にはまぶたがないので、白目の上に、上まぶたの線としわも置く。目と一緒に閉じる。
       const lash = feature(set, s * .031, 0, plain ? at.eye - .0015 : 0, () => {
+        if (real && !plain) return
         for (const part of fit.lash) strip(s, part, plain ? lashH : lashH * .7, .0022, lashColor)
         if (!plain) {
           // 毛は目頭から目じりへ向かって長くなり、外へ開く。
@@ -138,8 +156,8 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
           })
           return
         }
-        // 肌に落ちる淡い下地の上に、細い毛を1本ずつ寝かせる。眉頭は立ち、眉じりへ向かって寝る。
-        for (let i = 0; i < 130; i++) {
+        // 細い毛を1本ずつ寝かせる。これより細いと、診察の距離で途切れて見える。眉頭は立ち、眉じりへ向かって寝る。
+        for (let i = 0; i < 210; i++) {
           const k = (i * .618034) % 1 * (browParts.length - 1.001)
           const n = Math.floor(k)
           const f = k - n
@@ -147,7 +165,7 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
           const [z, turn] = fit.brow[n].map((v, j) => v + (fit.brow[n + 1][j] - v) * f)
           const spread = ((i * .754878) % 1 - .5) * h * 1.15
           const lean = .95 - k * .15 + .35 * ((i * .569840) % 1 - .5) - (spread > 0 ? .35 : 0)
-          m.stroke(s * x, y + spread, z + .0009, (.0044 + .002 * ((i * .381966) % 1)) / Math.cos(turn), .00042, .0007, browColor, s * turn, s * (lean - tilt * .4))
+          m.stroke(s * x, y + spread, z + .0009, (.0044 + .002 * ((i * .381966) % 1)) / Math.cos(turn), .00045, .0005, browColor, s * turn, s * (lean - tilt * .4))
         }
       })
       // 口角：口の線の端を支点にして、面に沿って外へ伸びる。支点で回すので、下がっても線とつながる。
@@ -191,13 +209,15 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
     const close = action === 'face_eyes_palsy_right' ? amount : 0
     // 腕が下がるかを見るときは、両目を閉じてもらう。
     const shut = action === 'arm_drift_right' ? amount : 0
+    const morphs = (head.userData.lids ?? []) as number[][]
     eyes.forEach((eye, i) => {
       const closed = Math.max(i ? .48 * close : close, shut)
       eye.scale.set(1 + .2 * closed, 1 - .87 * closed, 1)
       eye.position.y = -.002 * closed
       // 閉じきったら、つぶした目玉の端がまぶたの外へ線になって出るので隠す。
-      eye.visible = closed < .95
-      lids[i].visible = closed > 0
+      eye.visible = closed < .95 && !morphs.length
+      lids[i].visible = closed > 0 && !morphs.length
+      for (const morph of morphs) morph[i] = closed
     })
     for (const set of sets) set(lift, lift + close, speech)
   }

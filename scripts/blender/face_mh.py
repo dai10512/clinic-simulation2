@@ -1,10 +1,11 @@
 """people_mh.py が作った glb の顔を仕上げる（people_mh.py のあとに、1回だけ走らせる）。
 
-  blender -b --factory-startup --python-exit-code 1 --python scripts/blender/face_mh.py -- <入力フォルダ> <出力フォルダ> <system_assets>
+  blender -b --factory-startup --python-exit-code 1 --python scripts/blender/face_mh.py -- <入力フォルダ> <出力フォルダ> <system_assets> [見た目の名前…]
 
 - 顔の面を細かくし、輪郭の角をなめらかにする
 - 目を少し開き、鼻とあごを細くし、口角を少し上げる
-- 肌の画像の色むらと、唇・頬・鼻先・まぶたの色を、頂点の色（肌の色に掛ける）で付ける（画像は glb に入れない）
+- 肌の画像の色むらと、唇・頬・鼻先・まぶたの色を、頂点の色（肌の色に掛ける）で付ける
+- PHOTO の人は、肌の写真を比の画像に直して glb に入れ（skin_mh.py）、閉じるまぶたとまつげを付ける（eyes_mh.py）
 - 髪の下の頭皮の濃さを、同じ頂点の色の透明度に入れる（生え際を dress.ts がぼかす）
 - 髪の画像から、毛先の透けと毛の流れを頂点の色に写す（画像は glb に入れない）
 - 女性の前髪を横へ流し、両目が見えるようにする
@@ -16,8 +17,10 @@ from mathutils.bvhtree import BVHTree
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hair_mh import cap, ears, feather, hug, lift, outer_ear, photo, slim, tuck
+from eyes_mh import blink, lashes, opening
+from skin_mh import comb, wrap
 
-SRC, OUT, ASSETS = sys.argv[sys.argv.index('--') + 1:][:3]
+SRC, OUT, ASSETS, *ONLY = sys.argv[sys.argv.index('--') + 1:]
 JOINTS = json.load(open(os.path.join(SRC, 'joints.json')))
 # 唇の合わせ目の高さ（faceFit.ts の mouthY）と、色の濃さ。
 LOOKS = {
@@ -30,6 +33,8 @@ SKIN_OF = {
     'older_man': 'old_asian_male/old_lightskinned_male_diffuse2', 'older_woman': 'old_asian_female/old_lightskinned_female_diffuse2',
     'doctor': 'middleage_asian_male/middleage_lightskinned_male_diffuse2',
 }
+# 肌の写真を貼り、まぶたを閉じられるようにする人。
+PHOTO = {'man'}
 # 髪の浮きを残す割合（横と後ろ・頭の上）。
 HUG = {'man': (.04, .55), 'older_man': (.04, .8), 'doctor': (.06, .62)}
 SLIM = {'woman': .95, 'older_woman': .91}
@@ -103,10 +108,10 @@ def hem(suit, head):
     bm.free()
 
 
-def tint(obj, head, woman, older, strength, scalp, tone):
+def tint(obj, head, woman, older, strength, scalp, tone, photo):
     """肌の色に掛ける頂点の色。1 が肌の色のまま。"""
     layer = obj.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
-    lip = (.88, .58, .62) if woman else (.88, .68, .70)
+    lip = (.88, .58, .62) if woman else (.82, .52, .52) if photo else (.88, .68, .70)
     for v in obj.data.vertices:
         x, y, z = v.co.x - head.x, v.co.z - head.z, -(v.co.y - head.y)
         # 画像の影やひげの跡が汚れに見える、上唇の上と鼻すじの脇は、色むらを弱める。
@@ -133,7 +138,7 @@ def tint(obj, head, woman, older, strength, scalp, tone):
             low = .0092 * taper
             edge = top if d > 0 else low
             k = (1 - step(edge - .0024, edge + .0016, abs(d))) * (1 - step(.94, 1.02, a / MOUTH_X)) * step(.03, .045, z)
-            mix(lip, k * (.2 + .4 * strength))
+            mix(lip, k * (.72 if photo else .2 + .4 * strength))
         layer.data[v.index].color = (*(min(1, i / BRIGHT) for i in c), scalp[v.index])
     obj.data.color_attributes.active_color = layer
     obj.data.color_attributes.render_color_index = 0
@@ -234,22 +239,37 @@ def finish(name):
     for v, n in zip(body.data.vertices, normals):
         v.co -= n * .0025 * scalp[v.index]
     face = [v.index for v in body.data.vertices if -.05 < v.co.z - head.z < .05 and -(v.co.y - head.y) > .03]
-    tone = photo(body, os.path.join(ASSETS, 'skins', SKIN_OF[name] + '.png'), face)
-    tint(body, head, woman, older, strength, scalp, tone)
-    # 画像を使わないので、髪の毛筋のほかは UV を持たない。
+    path = os.path.join(ASSETS, 'skins', SKIN_OF[name] + '.png')
+    if name in PHOTO:
+        # 色むらは貼る画像が持つので、頂点の色には唇・頬などの血色だけを入れる。
+        wrap(body, skin, path, head, scalp, mouth, os.path.join(os.path.abspath(OUT), f'{name}_skin.png'))
+        tone = [(1, 1, 1)] * len(body.data.vertices)
+        comb(hair.data.materials[0], os.path.join(ASSETS, 'hair', HAIR_OF[name], HAIR_OF[name] + '_diffuse.png'),
+             os.path.join(os.path.abspath(OUT), f'{name}_hair.png'))
+    else:
+        tone = photo(body, path, face)
+    tint(body, head, woman, older, strength, scalp, tone, name in PHOTO)
+    # 髪の毛筋と、写真を貼る肌のほかは、UV を持たない。
     for part, obj in objects.items():
-        if part != 'hair':
+        if part != 'hair' and not (part == 'body' and name in PHOTO):
             while obj.data.uv_layers:
                 obj.data.uv_layers.remove(obj.data.uv_layers[0])
+    if name in PHOTO:
+        # 目玉は face.ts が置くので、もとの粗い目玉は外す。
+        bpy.data.objects.remove(objects.pop('eyes'))
+        rims = {s: opening(body, head, s) for s in (1, -1)}
+        blink(body, head, rims)
+        objects['lash'] = lashes(body, rig, head, rims)
     for o in bpy.context.scene.objects:
         o.select_set(o is rig or o in objects.values())
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, f'{name}.glb'), use_selection=True, export_format='GLB',
-                              export_skins=True, export_animations=False, export_morph=False,
+                              export_skins=True, export_animations=False, export_morph=name in PHOTO,
                               export_materials='EXPORT', export_yup=True, export_vertex_color='ACTIVE',
-                              export_all_vertex_colors=False)
+                              export_all_vertex_colors=False,
+                              export_image_format='JPEG', export_image_quality=88)
     print('DONE', name, len(body.data.vertices), len(body.data.polygons))
 
 
 os.makedirs(OUT, exist_ok=True)
-for look in LOOKS:
+for look in ONLY or LOOKS:
     finish(look)
