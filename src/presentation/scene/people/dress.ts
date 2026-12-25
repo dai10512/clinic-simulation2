@@ -2,7 +2,7 @@ import { BackSide, Bone, BoxGeometry, DoubleSide, FrontSide, Group, InstancedMes
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ink, teal, white } from '../model.ts'
 import { people } from '../palette.ts'
-import type { Appearance } from './face.ts'
+import { type Appearance, fitFace } from './face.ts'
 import { frameOf, looks, skeletonOf } from './figure.ts'
 import type { Skeleton as Body } from './mh/skeletons.ts'
 
@@ -166,6 +166,7 @@ export function wear(root: Object3D, look: Appearance, templates: Template[]) {
     // 関節の直下にある球と棒の体を隠す。目・眉・口の部品（子の Group）は残す。
     for (const child of h.children) if (child instanceof InstancedMesh) child.visible = false
   })
+  fitFace(root)
   if (look.staff && skeletonOf(look)) root.getObjectByName('上体')!.add(nameTag(look))
   root.updateWorldMatrix(false, true)
 }
