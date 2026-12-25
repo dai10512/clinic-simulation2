@@ -15,6 +15,7 @@ for (const [side, name] of [['L', '左'], ['R', '右']]) {
   for (const [bone, part] of [['shoulder', '肩'], ['elbow', '肘'], ['wrist', '手首'], ['hip', '股関節'], ['knee', '膝'], ['ankle', '足首']]) {
     joints[bone + side] = name + 'の' + part
   }
+  for (const [bone, part] of [['finger', '指'], ['tip', '指先'], ['thumb', '親指']]) joints[bone + side] = name + 'の' + part
 }
 // 結びつけるときの腕の開き。Blender で作った腕の形と同じ。
 const armOpen = .12

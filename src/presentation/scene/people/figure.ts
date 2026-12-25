@@ -46,6 +46,8 @@ const upper = .31
 const lower = .245
 // 座ったときの腕：上腕を前へ倒す角・内へ向ける角・肘の曲げ・手首の返し。手のひらが太ももに触れる高さにする。
 const rest = [[.36, .4, .95, .75], [.3, .62, 1.0, .1], [.85, .28, .45, 1.1]] as const
+// 指の曲げ（付け根・中ほど・親指）。立つ・太ももに置く・手を重ねる・膝頭をつかむ。
+const curls = { stand: [.32, .42, .12], thigh: [.22, .3, .08], clasp: [.75, .7, .35], knee: [.5, .6, .2] } as const
 
 function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance) {
   const pants = look.staff ? '#314558' : look.older ? '#5c5149' : '#384e64'
@@ -78,6 +80,19 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
   shoulder.name = side + 'の肩'
   elbow.name = side + 'の肘'
   hand.name = side + 'の手首'
+  // 指の関節（Blender の体の finger・tip・thumb の骨）。位置は people.py の KNUCKLE・TIP・THUMB と同じ。
+  const finger = joint(hand, 0, -.075)
+  const tip = joint(finger, 0, -.034)
+  const thumb = joint(hand, -s * .012, -.03, .03)
+  finger.name = side + 'の指'
+  tip.name = side + 'の指先'
+  thumb.name = side + 'の親指'
+  // 指は手のひらの側（体の内側）へ曲がる。
+  function curl([base, middle, inner]: readonly number[]) {
+    finger.rotation.set(0, 0, -s * base)
+    tip.rotation.set(0, 0, -s * middle)
+    thumb.rotation.set(0, 0, -s * inner)
+  }
   m.part(shoulder, () => {
     m.ball(0, 0, 0, .135, .141, .142, look.shirt)
     m.rod(0, -upper / 2, 0, .134, upper, look.shirt, 0, 0, .82)
@@ -111,10 +126,14 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
     shoulder.rotation.set(.09 - forward * sit + swingArm * reach * walk, -s * inward * sit, s * (.095 - .055 * sit), 'ZXY')
     elbow.rotation.set(-.24 - fold * sit, 0, 0)
     hand.rotation.set(.15 - tilt * sit, 0, -s * .12 * sit)
+    const seated = look.pose === 1 ? curls.clasp : look.pose === 2 && s > 0 ? curls.knee : curls.thigh
+    curl(curls.stand.map((v, i) => MathUtils.lerp(v, seated[i], sit)))
   }
 
   // 毎回、座った基本姿勢から各関節の角度を決める。
   function examine(action: Animation, t: number, amount: number) {
+    // 腕を前へ伸ばす診察では、指も伸ばす。
+    if (action === 'arms_forward_tremor' || action === 'arm_drift_right') curl([.08 * amount + .22 * (1 - amount), .1 * amount + .3 * (1 - amount), .05])
     if (action === 'arms_forward_tremor') {
       const beat = t * 16 * Math.PI + s * .53
       shoulder.rotation.set(-half * amount - .25 * (1 - amount), -s * .31 * (1 - amount), s * .095 * (1 - amount), 'ZXY')
@@ -152,10 +171,12 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
   }
   // 上腕と前腕を作業姿勢に。入力、引き戸、荷物で同じ関節を使う。
   // 角度は、腕を実際の長さにしたあとも手先が前と同じ位置（キーボード・取っ手）に来る値。
-  function reach(upper: number, lower: number, outward = .095) {
+  // grip は指の握り（0 で伸ばす、1 で取っ手・荷物を握る）。
+  function reach(upper: number, lower: number, outward = .095, grip = .9) {
     shoulder.rotation.set(upper, 0, s * outward, 'ZXY')
     elbow.rotation.set(lower, 0, 0)
     hand.rotation.set(0, 0, 0)
+    curl([.2 + .75 * grip, .25 + .75 * grip, .1 + .35 * grip])
   }
 
   return { step, examine, call, hand, knee, reach, tremble }
@@ -236,8 +257,8 @@ export function figure(m: Model, look: Appearance) {
   }
 
   function typeKeys(t: number) {
-    left.reach(-.25, -1.39 + .044 * Math.sin(17 * t), -.16)
-    right.reach(-.25, -1.39 + .044 * Math.cos(19 * t), -.16)
+    left.reach(-.25, -1.39 + .044 * Math.sin(17 * t), -.16, .15)
+    right.reach(-.25, -1.39 + .044 * Math.cos(19 * t), -.16, .15)
     head.rotation.x = .186 - .164 * Math.sin(t * 1.45)
   }
 
@@ -252,8 +273,8 @@ export function figure(m: Model, look: Appearance) {
     head.rotation.x += (low ? .27 : flex || action === 'arms_forward_tremor' || action === 'arm_drift_right' ? .13 : 0) * attend
     if (flex) left.reach(-.25 - .295 * attend, -1.145 + (.26 + .245 * Math.cos(time * half)) * attend)
     if (typing) {
-      left.reach(-.25 - .255 * typing, -1.145 - .04 * typing, -.12)
-      right.reach(-.25 - .255 * typing, -1.145 - .04 * typing, -.12)
+      left.reach(-.25 - .255 * typing, -1.145 - .04 * typing, -.12, .15)
+      right.reach(-.25 - .255 * typing, -1.145 - .04 * typing, -.12, .15)
       head.rotation.x += .14 * typing
     }
   }

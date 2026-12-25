@@ -331,13 +331,25 @@ def arm(part, s, sleeve='shirt', extra=0.0, cuff='cuff', short=False):
     arm_rotate(s, start, part)
 
 
+# 指の骨：四指は付け根（指）と中ほど（指先）の2つ、親指は1つ。figure.ts の指の関節と同じ位置。
+KNUCKLE = .075
+TIP = .034
+THUMB = (-.012, -.03, .03)
+
+
+def finger_weight(side, depth):
+    """手首から下へ depth 下がった点の重み。付け根と中ほどで、隣の骨へなめらかに移す。"""
+    a = smooth(KNUCKLE - .012, KNUCKLE + .006, depth)
+    b = smooth(KNUCKLE + TIP - .008, KNUCKLE + TIP + .006, depth)
+    return {'wrist.' + side: 1 - a, 'finger.' + side: a * (1 - b), 'tip.' + side: a * b}
+
+
 def hand(part, s):
     side = side_name(s)
     sx = s * SHOULDER[0]
     wy = SHOULDER[1] - UPPER - LOWER
     start = len(part.verts)
-    w = {'wrist.' + side: 1}
-    # 手のひらは体の内側を向く。親指は前。
+    # 手のひらは体の内側を向く。親指は前。下の端は指の付け根の骨にも少しついていく。
     palm = lerp_profile([
         (.000, .019, .029),
         (-.020, .021, .038),
@@ -346,17 +358,19 @@ def hand(part, s):
         (-.086, .012, .037),
     ], 2)
     rings = [hring(wy + d, rx, rz, cx=sx - s * .004, cz=.004, n=24, p=2.6) for d, rx, rz in palm]
-    part.loft(rings, [w] * len(rings), ['skin'] * len(rings))
-    # 指は軽く曲げて、手のひらの側へ寄せる。
+    part.loft(rings, [finger_weight(side, -d) for d, _, _ in palm], ['skin'] * len(rings))
+    # 指はほぼまっすぐに作り、曲げは骨に任せる（座る・握る・打鍵で曲げ方を変える）。小指ほど少し曲げておく。
     for k, (z, length) in enumerate(((.029, .064), (.011, .073), (-.007, .070), (-.024, .056))):
         f0 = len(part.verts)
         rows = [(0, .0088), (-.02, .0094), (-.04, .0088), (-length + .009, .0080), (-length + .003, .0062), (-length, .003)]
+        rows = lerp_profile(rows, 2)
         rings = [hring(wy - .072 + d, r, r, cx=sx - s * .003, cz=.004 + z, n=12) for d, r in rows]
-        part.loft(rings, [w] * len(rings), ['skin'] * len(rings))
+        part.loft(rings, [finger_weight(side, .072 - d) for d, _ in rows], ['skin'] * len(rings))
 
         def curl(p, k=k):
-            depth = max(0, (wy - .075) - p[1])
-            return (p[0] - s * (1.1 * depth ** 2 + .05 * depth), p[1] + .55 * depth ** 2, p[2])
+            depth = max(0, (wy - KNUCKLE) - p[1])
+            bend = .35 + .2 * k
+            return (p[0] - s * bend * (1.1 * depth ** 2 + .05 * depth), p[1] + bend * .55 * depth ** 2, p[2])
         part.transform(f0, curl)
     # 親指
     t0 = len(part.verts)
@@ -364,9 +378,10 @@ def hand(part, s):
     rings = [hring(-d * .0, r, r * 1.05, n=12) for d, r in rows]
     for i, (d, r) in enumerate(rows):
         rings[i] = [(x, d, z) for (x, _, z) in rings[i]]
-    part.loft(rings, [w] * len(rings), ['skin'] * len(rings))
+    tw = [{'wrist.' + side: 1 - t, 'thumb.' + side: t} for t in (.15, .7, 1, 1)]
+    part.loft(rings, tw, ['skin'] * len(rings))
     rot = Matrix.Rotation(-.55, 3, 'X') @ Matrix.Rotation(s * .35, 3, 'Z')
-    base = Vector((sx - s * .012, wy - .03, .03))
+    base = Vector((sx + s * THUMB[0], wy + THUMB[1], THUMB[2]))
     part.transform(t0, lambda p: tuple(base + rot @ Vector(p)))
     arm_rotate(s, start, part)
 
@@ -661,6 +676,15 @@ for _s in (-1, 1):
     BONES['shoulder.' + _n] = ('chest', _sh, _el)
     BONES['elbow.' + _n] = ('shoulder.' + _n, _el, _wr)
     BONES['wrist.' + _n] = ('elbow.' + _n, _wr, _hd)
+    _d = (math.sin(_a), -math.cos(_a), 0)
+    _kn1 = tuple(w + KNUCKLE * d for w, d in zip(_wr, _d))
+    _kn2 = tuple(w + (KNUCKLE + TIP) * d for w, d in zip(_wr, _d))
+    BONES['finger.' + _n] = ('wrist.' + _n, _kn1, _kn2)
+    BONES['tip.' + _n] = ('finger.' + _n, _kn2, tuple(w + (KNUCKLE + TIP + .035) * d for w, d in zip(_wr, _d)))
+    _c, _sn = math.cos(_a), math.sin(_a)
+    _tx, _ty = _s * THUMB[0], THUMB[1]
+    _th = (_wr[0] + _tx * _c - _ty * _sn, _wr[1] + _tx * _sn + _ty * _c, THUMB[2])
+    BONES['thumb.' + _n] = ('wrist.' + _n, _th, (_th[0], _th[1] - .04, _th[2] + .02))
     _hp = (_s * HIP_X, STANDING, 0)
     _kn = (_s * HIP_X, STANDING - THIGH, 0)
     _an = (_s * HIP_X, STANDING - THIGH - SHIN, 0)
