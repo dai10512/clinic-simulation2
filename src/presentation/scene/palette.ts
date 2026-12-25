@@ -20,7 +20,7 @@ export const outdoor = {
 
 export const people = {
   skin: '#f4c3ab', blush: '#dd9886', nose: '#e3a792', lip: '#864f49',
-  grey: '#9a9996', brown: '#5e4841', dark: '#393638',
+  grey: '#9a9996', ashen: '#66615e', brown: '#5e4841', dark: '#393638',
   blue: '#627f98', rose: '#b57a71', green: '#5e827a', ochre: '#a6825c',
   uniform: '#607e91',
 }

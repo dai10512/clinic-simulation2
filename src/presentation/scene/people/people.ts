@@ -16,7 +16,8 @@ function appearance({ age, sex }: CaseData['patient'], index: number): Appearanc
   const woman = sex === '女性'
   return {
     older, woman,
-    hair: older ? people.grey : woman ? people.brown : people.dark,
+    // 年配の人どうしも見分けられるよう、白髪の濃さを交互に変える。
+    hair: older ? (index % 2 ? people.ashen : people.grey) : woman ? people.brown : people.dark,
     shirt: shirts[index % shirts.length],
   }
 }
