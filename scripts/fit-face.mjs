@@ -37,8 +37,9 @@ export function skin(name) {
   }
   const [hx, hy, hz] = joints[name].head
   const triangles = []
-  for (const mesh of gltf.meshes) for (const p of mesh.primitives) {
-    if (gltf.materials[p.material]?.name !== 'skin') continue
+  // 体のメッシュは、肌と、髪の色で塗った頭皮の2つに分かれている。どちらも頭の面として読む。
+  const body = gltf.meshes.filter(mesh => mesh.primitives.some(p => gltf.materials[p.material]?.name === 'skin'))
+  for (const mesh of body) for (const p of mesh.primitives) {
     const pos = read(p.attributes.POSITION, 3)
     const index = read(p.indices, 1)
     for (let i = 0; i < index.length; i += 3) {
