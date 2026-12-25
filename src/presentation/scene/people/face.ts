@@ -9,6 +9,8 @@ export type Appearance = {
   hair: string
   shirt: string
   staff?: '受付' | '看護師' | '医師'
+  // 座ったときの手の置き方（0：太もも、1：膝の上で重ねる、2：片手を膝に）。人ごとに変えて、同じ姿勢の複製に見せない。
+  pose?: number
 }
 
 export const { skin } = people

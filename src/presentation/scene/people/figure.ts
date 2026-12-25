@@ -44,6 +44,8 @@ const ankle = .092
 const standing = .968
 const upper = .31
 const lower = .245
+// 座ったときの腕：上腕を前へ倒す角・内へ向ける角・肘の曲げ・手首の返し。手のひらが太ももに触れる高さにする。
+const rest = [[.36, .4, .95, .75], [.3, .62, 1.0, .1], [.6, .32, .7, .95]] as const
 
 function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance) {
   const pants = look.staff ? '#314558' : look.older ? '#5c5149' : '#384e64'
@@ -104,9 +106,11 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
     foot.rotation.x = -bend - hip.rotation.x
     const swingArm = shuffle ? (s < 0 ? .12 : .48) : 1.4
     // 座ると上腕を体に沿わせ、前腕を内へ向けて手を太ももの上に置く。
-    shoulder.rotation.set(.09 - .36 * sit + swingArm * reach * walk, -s * .4 * sit, s * (.095 - .055 * sit), 'ZXY')
-    elbow.rotation.set(-.24 - .905 * sit, 0, 0)
-    hand.rotation.set(.15 - .3 * sit, 0, -s * .12 * sit)
+    // 置き方は人ごとに変える（look.pose）。1 は両手を膝の上で寄せ、2 は片手を膝頭へ伸ばす。
+    const [forward, inward, fold, tilt] = rest[look.pose === 1 ? 1 : look.pose === 2 && s > 0 ? 2 : 0]
+    shoulder.rotation.set(.09 - forward * sit + swingArm * reach * walk, -s * inward * sit, s * (.095 - .055 * sit), 'ZXY')
+    elbow.rotation.set(-.24 - fold * sit, 0, 0)
+    hand.rotation.set(.15 - tilt * sit, 0, -s * .12 * sit)
   }
 
   // 毎回、座った基本姿勢から各関節の角度を決める。

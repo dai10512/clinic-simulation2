@@ -19,6 +19,7 @@ function appearance({ age, sex }: CaseData['patient'], index: number): Appearanc
     // 年配の人どうしも見分けられるよう、白髪の濃さを交互に変える。
     hair: older ? (index % 2 ? people.ashen : people.grey) : woman ? people.brown : people.dark,
     shirt: shirts[index % shirts.length],
+    pose: index % 3,
   }
 }
 
