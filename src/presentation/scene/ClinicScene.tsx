@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useState, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera } from 'three'
+import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, type WebGLRenderTarget } from 'three'
 import { PatientNumbers } from './PatientNumbers'
 import { placeNumbers } from './numbers'
 import type { Block, View } from './motion'
@@ -14,6 +14,7 @@ import { dress } from './people/dress'
 import { createClinic } from './world'
 import { furnishLater } from './furnish'
 import { Lighting } from './Lighting'
+import { Picture, surround } from './picture'
 import { ViewControls } from './ViewControls'
 import './scene.css'
 
@@ -22,7 +23,7 @@ type StageProps = MonitorProps & { view?: View; finish?: () => void; nav: Naviga
 const noWalls: Block[] = []
 
 function Stage({ nav, fail, phase, rect, numbers, view, finish, chart, project, onView, openChart }: StageProps) {
-  const { camera, gl, invalidate, size } = useThree()
+  const { camera, gl, invalidate, scene: space, size } = useThree()
   const model = nav.clinic.model
   const [monitor] = useState(() => new MonitorView(model.computer))
   const previousMap = useRef(false)
@@ -30,6 +31,26 @@ function Stage({ nav, fail, phase, rect, numbers, view, finish, chart, project, 
   const compact = size.width < 900 || size.height < 600
   const reception = phase === 'reception'
   const small = compact || matchMedia('(pointer: coarse)').matches
+  // 画面の小さい端末とタッチ端末では、陰と環境光を省いて負担を抑える。
+  const rich = !small && gl.extensions.has('EXT_color_buffer_float')
+  const picture = useRef<Picture>(null)
+  const around = useRef<WebGLRenderTarget>(null)
+  const refreshAround = useRef(false)
+  useLayoutEffect(() => {
+    if (!rich || !(camera instanceof PerspectiveCamera)) return
+    const drawn = picture.current = new Picture(gl, space, camera)
+    refreshAround.current = true
+    model.polish(true)
+    invalidate()
+    return () => {
+      drawn.dispose()
+      picture.current = null
+      around.current?.dispose()
+      around.current = null
+      space.environment = null
+      model.polish(false)
+    }
+  }, [rich, gl, space, camera, model, invalidate])
   useLayoutEffect(() => {
     nav.setWake(invalidate)
     const disconnect = connect(nav, gl.domElement, camera, fail, openChart, useGame.getState().callPatient)
@@ -52,6 +73,7 @@ function Stage({ nav, fail, phase, rect, numbers, view, finish, chart, project, 
     void furnishLater(model, () => alive).then(done => {
       if (!done) return
       refreshShadows.current = true
+      refreshAround.current = true
       invalidate()
     })
     return () => { alive = false }
@@ -122,7 +144,16 @@ function Stage({ nav, fail, phase, rect, numbers, view, finish, chart, project, 
         refreshShadows.current = false
         if (monitor.frame(camera, size, rect, dt, project, nav.reduced.matches || !!finish, onView)) invalidate()
       }
-      renderer.render(scene, camera)
+      if (picture.current && camera instanceof PerspectiveCamera) {
+        // 屋根を外した全体の視点では写さず、部屋に戻ったときに写す。
+        if (refreshAround.current && !nav.overhead) {
+          refreshAround.current = false
+          around.current?.dispose()
+          around.current = surround(renderer, scene)
+          scene.environment = around.current.texture
+        }
+        picture.current.render(scene, camera)
+      } else renderer.render(scene, camera)
       nav.aim()
       if (numbers.current && nav.people) {
         placeNumbers(numbers.current, nav.people.waiting, camera, size, nav.overhead ? noWalls : model.walls)
@@ -133,7 +164,7 @@ function Stage({ nav, fail, phase, rect, numbers, view, finish, chart, project, 
     }
   }, 1)
   return <>
-    <Lighting model={model} small={small} />
+    <Lighting small={small} rich={rich} />
     <primitive object={model.main} dispose={null} />
   </>
 }

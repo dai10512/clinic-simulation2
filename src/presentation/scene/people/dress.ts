@@ -1,5 +1,6 @@
 import { BackSide, Bone, BoxGeometry, DoubleSide, FrontSide, Group, InstancedMesh, Mesh, MeshStandardMaterial, type Object3D, Skeleton, SkinnedMesh } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { detail, type Detail } from '../detail.ts'
 import { ink, teal, white } from '../model.ts'
 import { people } from '../palette.ts'
 import { type Appearance, fitFace } from './face.ts'
@@ -96,8 +97,8 @@ function nameTag(look: Appearance) {
   // 胸の厚み：女性は胸、医師は背広の上着のぶん前に出す。
   tag.position.set(x * .55, y - .12, z + (look.woman ? .14 : look.staff === '医師' ? .135 : .115))
   tag.rotation.x = look.woman ? -.25 : -.08
-  tag.add(new Mesh(tagCard, material(white, false, false, false)))
-  const band = new Mesh(tagBand, material(teal, false, false, false))
+  tag.add(new Mesh(tagCard, material(white)))
+  const band = new Mesh(tagBand, material(teal))
   band.position.y = .011
   tag.add(band)
   return tag
@@ -107,14 +108,32 @@ const dressed = new WeakSet<Object3D>()
 const materials = new Map<string, MeshStandardMaterial>()
 // 白衣は前が開いていて内側も見えるので、両面を描く。ほかは外側だけ。
 // 頭は頂点の色（唇・頬・しわの濃さ）を肌の色に掛ける。
-function material(color: string, glossy: boolean, open: boolean, tinted: boolean) {
-  const key = color + glossy + open + tinted
+function material(color: string, open = false, tinted = false, kind?: Detail, crown?: readonly number[]) {
+  const key = [color, open, tinted, kind, crown].join()
   let found = materials.get(key)
-  if (!found) materials.set(key, found = new MeshStandardMaterial({
-    color, roughness: glossy ? .55 : tinted ? .7 : .79, side: open ? DoubleSide : FrontSide, shadowSide: BackSide,
-    vertexColors: tinted,
-  }))
+  if (!found) {
+    found = new MeshStandardMaterial({
+      color, roughness: kind === 'hair' ? .5 : kind === 'skin' ? .56 : kind === 'cloth' ? .92 : .6,
+      side: open ? DoubleSide : FrontSide, shadowSide: BackSide, vertexColors: tinted,
+    })
+    if (kind) detail(found, kind, { crown })
+    materials.set(key, found)
+  }
   return found
+}
+
+// 髪の流れの起点（つむじの少し下）を、髪の形の外寸から取る。
+function crownOf({ geometry }: SkinnedMesh) {
+  if (!geometry.boundingBox) geometry.computeBoundingBox()
+  const { min, max } = geometry.boundingBox!
+  return [0, max.y - .07, (min.z + max.z) / 2 - .01]
+}
+
+const cloths = new Set(['shirt', 'knit', 'pants', 'coat', 'lapel', 'pocket', 'collar', 'cuff'])
+function kindOf(name: string, color: string): Detail | undefined {
+  if (color === people.skin) return 'skin'
+  if (name.startsWith('hair')) return 'hair'
+  return cloths.has(name) ? 'cloth' : undefined
 }
 
 export function wear(root: Object3D, look: Appearance, templates: Template[]) {
@@ -149,8 +168,10 @@ export function wear(root: Object3D, look: Appearance, templates: Template[]) {
     const skeleton = new Skeleton(mesh.skeleton.bones.map(b => bones.get(b.name)!))
     const name = (mesh.material as { name: string }).name
     const tinted = mesh.geometry.hasAttribute('color')
+    const color = paint[name] ?? white
+    const kind = kindOf(name, color)
     const clothed = new SkinnedMesh(mesh.geometry,
-      material(paint[name] ?? white, name.startsWith('hair'), name === 'coat' || name === 'lapel' || name === 'knit', tinted))
+      material(color, name === 'coat' || name === 'lapel' || name === 'knit', tinted, kind, kind === 'hair' ? crownOf(mesh) : undefined))
     clothed.castShadow = true
     clothed.receiveShadow = true
     clothed.frustumCulled = false

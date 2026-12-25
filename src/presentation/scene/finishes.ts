@@ -1,4 +1,5 @@
 import { CanvasTexture, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three'
+import { detail } from './detail.ts'
 import { interior } from './palette.ts'
 
 type Paint = CanvasRenderingContext2D
@@ -107,6 +108,9 @@ function grain(ctx: Paint, kind: string) {
   }
 }
 
+// 目地・木目・塗り壁の粒の深さ（m）。
+const depths: Record<string, number> = { boards: .0022, tile: .003, paving: .006, oak: .0011, wall: .0011 }
+
 // 箱の各面の実寸で模様を繰り返す。細い縦材は長辺に沿って木目を通す。
 function patterned(kind: string) {
   const map = draw(512, 512, ctx => grain(ctx, kind))
@@ -133,7 +137,7 @@ function patterned(kind: string) {
     `)
   }
   if (kind === 'oak') material.defines = { ...material.defines, OAK: 1 }
-  return material
+  return detail(material, 'printed', { depth: depths[kind] ?? .0006 })
 }
 
 export function finish(kind: string) {
@@ -190,7 +194,8 @@ export function finish(kind: string) {
   if (kind === 'art') return new MeshStandardMaterial({ map: draw(768, 512, hills), roughness: .84 })
   if (kind === 'metal') return new MeshStandardMaterial({ roughness: .29, metalness: .28, envMapIntensity: .65 })
   if (kind === 'plastic') return new MeshStandardMaterial({ roughness: .46 })
-  if (kind === 'cloth') return new MeshStandardMaterial({ roughness: .98 })
+  if (kind === 'cloth') return detail(new MeshStandardMaterial({ roughness: .98 }), 'cloth')
+  if (kind === 'leaf' || kind === 'grass') return detail(new MeshStandardMaterial({ roughness: .94 }), kind)
   // 天井は下からの照り返しだけで暗く沈むため、器具の光が回った明るさを自ら少し持たせる。
   if (kind === 'ceiling') return new MeshStandardMaterial({ roughness: .96, emissive: '#f4ede2', emissiveIntensity: .5 })
   if (kind === 'matte') return new MeshStandardMaterial({ roughness: .79 })

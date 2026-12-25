@@ -1,38 +1,16 @@
-import { useLayoutEffect } from 'react'
-import { useThree } from '@react-three/fiber'
-import { PMREMGenerator } from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import type { Model } from './model'
 import { outdoor } from './palette'
 
-export function Lighting({ model, small }: { model: Model; small: boolean }) {
-  const gl = useThree(state => state.gl)
-  useLayoutEffect(() => {
-    if (small || !gl.extensions.has('EXT_color_buffer_float')) return
-    const room = new RoomEnvironment()
-    const generator = new PMREMGenerator(gl)
-    try {
-      const map = generator.fromScene(room)
-      model.reflections(map.texture)
-      return () => {
-        model.reflections(null)
-        map.dispose()
-      }
-    } finally {
-      generator.dispose()
-      room.dispose()
-    }
-  }, [gl, model, small])
-
+// rich は、部屋を写した環境光（picture.ts）が周りの明るさを受け持つとき。
+export function Lighting({ small, rich }: { small: boolean; rich: boolean }) {
   const size = small ? 1024 : 2048
   return <>
     <color attach="background" args={[outdoor.sky]} />
     <fog attach="fog" args={[outdoor.haze, 27, 75]} />
-    <hemisphereLight args={['#fbf9f4', '#e8d6c2', small ? 1.57 : 1.34]} />
+    <hemisphereLight args={['#fbf9f4', '#e8d6c2', rich ? .5 : small ? 1.57 : 1.34]} />
     {/* 窓からの散乱光で顔の正面を補い、直射光だけに影を付ける。 */}
-    <directionalLight position={[4, 5, -6]} intensity={.62} color="#eef5ff" />
+    <directionalLight position={[4, 5, -6]} intensity={rich ? .5 : .62} color="#eef5ff" />
     {/* 南向きの壁が日陰で灰色に沈まないよう、床の照り返しに見立てた弱い暖色を足す（影なし）。 */}
-    <directionalLight position={[-3, 2, 6]} intensity={.42} color="#fff3e4" />
+    <directionalLight position={[-3, 2, 6]} intensity={rich ? .22 : .42} color="#fff3e4" />
     <directionalLight castShadow position={[-9, 12, -14]} intensity={2.85} color="#fff1dc"
       shadow-mapSize-width={size} shadow-mapSize-height={size}
       shadow-camera-left={-19} shadow-camera-right={19} shadow-camera-top={17} shadow-camera-bottom={-17}

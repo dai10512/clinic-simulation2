@@ -40,7 +40,7 @@ function car(m: Model, x: number, tint: string) {
 }
 
 function grounds(m: Model) {
-  m.box(0, -.159, 0, 230, .281, 230, outdoor.grass)
+  m.box(0, -.159, 0, 230, .281, 230, outdoor.grass, 'grass')
   m.box(.5, -.071, 12.5, 26.3, .13, 13, outdoor.asphalt, 'wall')
   m.box(.45, -.031, 6.848, 20.3, .061, 1.557, outdoor.stone, 'paving')
   m.box(-6.41, -.025, 12.96, 3.6, .048, 10.63, outdoor.stone, 'paving')

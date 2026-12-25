@@ -1,7 +1,7 @@
 import {
   Box3, BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
   IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Object3D, PlaneGeometry,
-  SphereGeometry, TorusGeometry, Vector2, type Texture, MeshStandardMaterial,
+  SphereGeometry, TorusGeometry, Vector2, MeshStandardMaterial,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Block } from './motion.ts'
@@ -140,7 +140,7 @@ export class Model {
   }
 
   bush(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, angle: number) {
-    this.put('bush', () => new IcosahedronGeometry(.5, 1), tint, 'matte', x, y, z, w, h, d, angle)
+    this.put('bush', () => new IcosahedronGeometry(.5, 2), tint, 'leaf', x, y, z, w, h, d, angle)
   }
 
   rod(x: number, y: number, z: number, diameter: number, height: number, tint: string, rx = 0, rz = 0, taper = 1) {
@@ -203,15 +203,10 @@ export class Model {
     this.batches.clear()
   }
 
-  // 映り込みを使う素材にだけ環境マップを渡し、壁や人の明るさは保つ。
-  reflections(texture: Texture | null) {
-    for (const kind of ['metal', 'glass', 'tile', 'boards']) {
-      const material = this.materials.get(kind)
-      if (!(material instanceof MeshStandardMaterial)) continue
-      material.envMap = texture
-      if (kind === 'metal') material.metalness = texture ? .72 : .28
-      material.needsUpdate = true
-    }
+  // 部屋を写した環境光があるときだけ、金属を本来の金属らしい映り込みにする。
+  polish(on: boolean) {
+    const material = this.materials.get('metal')
+    if (material instanceof MeshStandardMaterial) material.metalness = on ? .6 : .28
   }
 
   dispose() {

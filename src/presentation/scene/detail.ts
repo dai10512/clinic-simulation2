@@ -1,0 +1,133 @@
+import { ShaderChunk, type MeshStandardMaterial } from 'three'
+
+// 画像を使わずに、表面の細かな凹凸と色むらを足す。形の元の位置から計算するので、動いても模様は体に付いてくる。
+export type Detail = 'skin' | 'hair' | 'cloth' | 'leaf' | 'grass' | 'printed'
+
+const noise = /* glsl */`
+  varying vec3 rest;
+  float hash3(vec3 p) {
+    p = fract(p * .1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+  }
+  float noise3(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = p - i;
+    f = f * f * (3. - 2. * f);
+    return mix(
+      mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+      mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y),
+      f.z);
+  }
+  // 高さ（m）の変化で面の向きを傾ける。
+  vec3 bumped(vec3 n, float height, float facing) {
+    vec3 dx = dFdx(vViewPosition);
+    vec3 dy = dFdy(vViewPosition);
+    vec3 r1 = cross(dy, n);
+    vec3 r2 = cross(n, dx);
+    float det = dot(dx, r1) * facing;
+    vec3 slope = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+    // 輪郭の縁では変化が大きく出すぎて光の点になるので、傾きに上限を付ける。
+    float lean = length(slope) / max(abs(det), 1e-12);
+    return normalize(n + slope / max(abs(det), 1e-12) * min(1., .9 / max(lean, 1e-4)));
+  }
+  // 模様の大きさが画素より細かくなったら消し、ちらつきを防ぐ。
+  float visibleAt(float size) {
+    float pixel = max(length(dFdx(rest)), length(dFdy(rest)));
+    return 1. - smoothstep(.25, .7, pixel / size);
+  }
+`
+
+// tone は色への掛け算、height は凹凸、rough は粗さへの足し算。
+const surfaces: Record<Detail, string> = {
+  // 血色のむらと毛穴。
+  skin: /* glsl */`
+    float patchy = noise3(rest * 46.) * .6 + noise3(rest * 120.) * .4 - .5;
+    tone = vec3(1.) + patchy * vec3(.05, .13, .13);
+    float pore = noise3(rest * 900.) * visibleAt(.0011);
+    height = pore * .00016 + noise3(rest * 260.) * .00016 * visibleAt(.0038);
+    rough = patchy * .16;
+  `,
+  // つむじから下へ流れる毛束。
+  hair: /* glsl */`
+    vec3 q = rest - crown;
+    float turn = atan(q.x, q.z + .02);
+    float sway = noise3(rest * 38.) * .16;
+    float ring = 1. + 4. * clamp(q.y * 6., 0., 1.);
+    float lock = noise3(vec3((turn + sway) * 16., q.y * 5., ring));
+    float strand = mix(.5, noise3(vec3((turn + sway) * 74., q.y * 9., 3.)), visibleAt(.0034));
+    float fine = noise3(vec3((turn + sway * .6) * 210., q.y * 14., 7.)) * visibleAt(.0012);
+    tone = vec3(.62 + lock * .34 + strand * .36 + fine * .3);
+    height = lock * .0046 + strand * .0007;
+    rough = (.5 - strand) * .16;
+  `,
+  // 織り目と、体に沿うゆるいしわ。
+  cloth: /* glsl */`
+    vec3 bend = rest * vec3(1., 1.7, 1.) + .05 * vec3(noise3(rest * 6.), noise3(rest * 6. + 9.), noise3(rest * 6. + 17.));
+    float fold = noise3(bend * 11.) + noise3(bend * 23. + 5.) * .45 + noise3(bend * 51. + 9.) * .16;
+    float weave = sin(rest.y * 2900.) * sin((rest.x + rest.z) * 2900.) * visibleAt(.0011);
+    height = fold * .0072;
+    tone = vec3(.93 + .05 * fold + .03 * noise3(rest * 240.) + .05 * weave);
+    rough = 0.;
+  `,
+  leaf: /* glsl */`
+    float clump = noise3(rest * 3.2);
+    float leaves = noise3(rest * 15.) * .65 + noise3(rest * 34.) * .35;
+    tone = vec3(.38 + 1.02 * leaves + .34 * clump) * mix(vec3(.86, 1., .8), vec3(1.12, 1.04, .82), clump);
+    height = leaves * .11;
+    rough = 0.;
+  `,
+  grass: /* glsl */`
+    float field = noise3(rest * .55) * .5 + noise3(rest * 3.1) * .3 + noise3(rest * 19.) * .2;
+    tone = vec3(.68 + .64 * field) * mix(vec3(1.08, 1.02, .82), vec3(.9, 1., .9), noise3(rest * .22));
+    height = 0.;
+    rough = 0.;
+  `,
+  // 描いた模様の濃淡をそのまま溝の深さに使う。
+  printed: /* glsl */`
+    float ink = texture2D(map, vMapUv).g;
+    height = ink * depth;
+    rough = (.62 - ink) * .5;
+  `,
+}
+
+// 光が肌の中で散り、明暗の境が赤く柔らかくなる様子。
+const lights = ShaderChunk.lights_physical_pars_fragment
+  .replace('vec3 irradiance = dotNL * directLight.color;', `
+  vec3 wrap = vec3(.34, .15, .1);
+  vec3 irradiance = saturate((dot(geometryNormal, directLight.direction) + wrap) / ((1. + wrap) * (1. + wrap))) * directLight.color;`)
+  .replace('irradiance * specularBRDF', 'dotNL * directLight.color * specularBRDF')
+
+export function detail<T extends MeshStandardMaterial>(material: T, kind: Detail, options: { depth?: number; crown?: readonly number[] } = {}) {
+  const before = material.onBeforeCompile
+  const number = (n: number) => n.toFixed(5)
+  const { depth = .001, crown = [0, 0, 0] } = options
+  material.onBeforeCompile = (shader, gl) => {
+    before.call(material, shader, gl)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 rest;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        rest = position;
+        #if defined(USE_INSTANCING) && defined(WORLD_DETAIL)
+          rest = (instanceMatrix * vec4(position, 1.)).xyz;
+        #endif`)
+    let code = shader.fragmentShader
+    if (kind === 'skin') code = code.replace('#include <lights_physical_pars_fragment>', lights)
+    shader.fragmentShader = code
+      .replace('void main() {', `${noise}
+        const float depth = ${number(depth)};
+        const vec3 crown = vec3(${crown.map(number).join()});
+        void main() {`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 tone = vec3(1.);
+        float height = 0.;
+        float rough = 0.;
+        { ${surfaces[kind]} }
+        diffuseColor.rgb *= tone;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + rough, .05, 1.);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumped(normal, height, faceDirection);')
+  }
+  if (kind === 'leaf' || kind === 'grass') material.defines = { ...material.defines, WORLD_DETAIL: 1 }
+  material.customProgramCacheKey = () => [kind, depth, ...crown, material.defines?.OAK].join()
+  return material
+}
