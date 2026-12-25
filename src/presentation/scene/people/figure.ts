@@ -118,6 +118,13 @@ function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance)
       hand.rotation.x = .155 * Math.sin(beat) * amount
       hand.rotation.z = .095 * Math.cos(beat) * amount
     }
+    if (action === 'arm_drift_right') {
+      // 両腕を前へ伸ばしたあと、右腕（s < 0）だけがゆっくり下がり、肘が少し曲がる。
+      const drift = s < 0 ? MathUtils.smootherstep(t, 1.1, 4.4) : 0
+      shoulder.rotation.set(-half * amount * (1 - .32 * drift) - .25 * (1 - amount), -s * .31 * (1 - amount), s * .095 * (1 - amount), 'ZXY')
+      elbow.rotation.x = -1.145 * (1 - amount) - .3 * drift
+      hand.rotation.z = -s * .35 * drift
+    }
     if (action === 'arm_flex' && s < 0) {
       const bend = .5 - .5 * Math.cos(t * half)
       shoulder.rotation.y *= 1 - .75 * amount
@@ -232,7 +239,7 @@ export function figure(m: Model, look: Appearance) {
     const flex = action === 'arm_flex'
     const attend = MathUtils.smoothstep(time, 0, .36)
     chest.rotation.x += (low ? .17 : flex ? .11 : 0) * attend + .13 * typing
-    head.rotation.x += (low ? .27 : flex || action === 'arms_forward_tremor' ? .13 : 0) * attend
+    head.rotation.x += (low ? .27 : flex || action === 'arms_forward_tremor' || action === 'arm_drift_right' ? .13 : 0) * attend
     if (flex) left.reach(-.25 - .295 * attend, -1.145 + (.26 + .245 * Math.cos(time * half)) * attend)
     if (typing) {
       left.reach(-.25 - .255 * typing, -1.145 - .04 * typing, -.12)

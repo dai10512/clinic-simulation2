@@ -103,6 +103,8 @@
   .visit { --stick: 56px; --width: clamp(288px, 40vw, 340px); }
   .controls .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .controls .options button { text-wrap: balance; }
+  /* 待合の一覧は名前と主訴が長いので、2列にせず1列で並べる。 */
+  .controls .options.waiting-list { grid-template-columns: 1fr; }
   .controls .options kbd { font-size: 12px; min-width: 19px; line-height: 20px; }
   .response { max-height: clamp(44px, 100dvh - 330px, 65px); }
 }

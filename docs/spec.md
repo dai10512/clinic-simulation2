@@ -45,7 +45,7 @@ v2 は、**動きのルールと症例データを引き継ぎ、画面（UI）�
 |---|---|
 | `src/domain/` | 症例の型（zod）と採点 |
 | `src/application/` | ゲームの進み方（zustand の `useGame`）、案内文（`guideFor`）、数字キーの判定、注意書きの文 |
-| `src/infrastructure/` | 症例データ（JSON 3件）と読み込み |
+| `src/infrastructure/` | 症例データ（JSON 6件）と読み込み |
 | `src/safety.test.ts`・各 `*.test.ts` | テスト |
 | `vite.config.ts`・`tsconfig*.json`・`.oxlintrc.json`・`package.json` の依存 | ビルドの設定 |
 
@@ -155,13 +155,16 @@ v2 は、**動きのルールと症例データを引き継ぎ、画面（UI）�
 
 ## 5. 症例データ（必須・変えない）
 
-型は `src/domain/case.ts` の `CaseSchema`。3件ある。
+型は `src/domain/case.ts` の `CaseSchema`。6件ある（4〜6 は 2026-12-25 に追加）。
 
 | ファイル | 題 | 使う動き |
 |---|---|---|
 | `case-01-parkinsonism.json` | 手のふるえと歩きにくさ（72歳・男性） | `gait_shuffling`・`rest_tremor`・`arm_flex`・`reflex_normal` |
 | `case-02-essential-tremor.json` | 字を書くと手がふるえる（58歳・女性） | `none`・`arms_forward_tremor`・`arm_flex`・`gait_normal` |
 | `case-03-bell-palsy.json` | 朝起きたら顔の片側が動かない（41歳・男性） | `face_forehead_palsy_right`・`face_eyes_palsy_right`・`arm_flex`・`gait_normal` |
+| `case-04-stroke.json` | 急に右手が使いにくい（74歳・男性） | `arm_drift_right`・`arm_flex`・`gait_normal` |
+| `case-05-migraine.json` | くり返す頭痛（29歳・女性） | `arm_flex`・`reflex_normal`・`gait_normal` |
+| `case-06-dementia.json` | 物忘れが増えた（79歳・女性） | `none`・`arm_flex`・`gait_normal` |
 
 - 患者の性別（`patient.sex`）と年齢に合う人物を出す
 - 症例は、データを足すだけで増やせる作りにする（画面のコードに、症例ごとの分岐を書かない）
@@ -206,7 +209,7 @@ v2 は、**動きのルールと症例データを引き継ぎ、画面（UI）�
 
 - 医師（遊ぶ人）：一人称。全体を見る視点のときは、姿が見える
 - 患者：選んだ症例の人。性別・年齢に合う見た目（60 歳以上は白髪まじり、など）
-- 待合の人：呼ばれる前の患者が、番号を頭の上に付けて待っている。1人を呼んだあとは、ほかの症例の患者が残る。前のベンチは4人分なので、症例は4件まで（5件目を足すときは席も増やす）
+- 待合の人：呼ばれる前の患者が、番号を頭の上に付けて待っている。1人を呼んだあとは、ほかの症例の患者が残る。前のベンチに4人、5人目からは後ろのベンチに座る。症例は8件まで（9件目を足すときは席も増やす）
 - 看護師：診察室に1人、受付に1人。立っているだけでよい（台詞なし）
 
 ## 7. 操作と視点
@@ -270,6 +273,7 @@ v2 は、**動きのルールと症例データを引き継ぎ、画面（UI）�
 | `rest_tremor` | 座る | 手を膝に置いたまま、右手が細かくふるえる | 5Hz |
 | `arm_flex` | 座る | 右の肘を、ゆっくり曲げ伸ばしする（医師が動かしている想定） | 周期 4 秒ほど |
 | `arms_forward_tremor` | 座る | 両腕を前に伸ばして保ち、両手が細かくふるえる | 8Hz、左右で少しずれる |
+| `arm_drift_right` | 座る | 両腕を前に伸ばしたあと、右腕だけがゆっくり下がる | 約1秒後から3秒かけて下がる |
 | `reflex_normal` | 座る | 膝の下をたたいた反応として、下腿が小さく前に跳ねる。左右を交互に | 1.6 秒ごと、0.35 秒 |
 | `face_forehead_palsy_right` | 座る | おでこにしわを寄せる。**患者の右側**は眉が上がらず、しわが出ない | |
 | `face_eyes_palsy_right` | 座る | 目を閉じる。**患者の右側**の目は閉じきらない | |
@@ -329,7 +333,7 @@ v2 は、**動きのルールと症例データを引き継ぎ、画面（UI）�
 
 1. `npm run check` が通る（型・テスト・oxlint・`npm audit`）
 2. `npm run build` が通る
-3. 3件の症例を、どれも最初から答え合わせまで、ページのエラー0件で遊べる
+3. 6件の症例を、どれも最初から答え合わせまで、ページのエラー0件で遊べる
 4. 10 章の3つの大きさで、操作欄と 3D が重ならない
 5. 2 章の「守ること」が守られている
 6. 通しで遊んだ画像（待合・入室・着席・問診・診察の動き・カルテ・判断・答え合わせ・屋外・全体）が、`tmp/` に残っている

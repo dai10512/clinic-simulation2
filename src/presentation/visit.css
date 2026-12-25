@@ -93,7 +93,7 @@ main { min-height: 0; overflow: clip; padding: 0; }
 .modes { display: flex; flex: none; gap: 0; padding: 0; background: none; border-bottom: 1px solid var(--line); border-radius: 0; }
 .modes button { min-height: 44px; padding: 4px; gap: 4px; flex: 1; background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; color: var(--muted); white-space: nowrap; }
 .modes button[aria-pressed="true"] { background: transparent; box-shadow: none; color: var(--primary); border-bottom-color: var(--primary); }
-.options { display: grid; gap: var(--s2); }
+.options { display: grid; gap: var(--s2); grid-auto-rows: max-content; align-content: start; }
 .options button { justify-content: start; min-height: 48px; padding: 8px 12px; text-align: left; gap: var(--s3); }
 .options kbd { font: 600 14px/24px var(--font); text-align: center; color: var(--muted); background: none; border: none; min-width: 18px; }
 .options .done { color: var(--primary); background: transparent; }

@@ -1,0 +1,116 @@
+{
+  "id": "case-06-dementia",
+  "title": "物忘れが増えた",
+  "patient": {
+    "name": "金城 トミ（架空）",
+    "age": 79,
+    "sex": "女性",
+    "chiefComplaint": "物忘れが増えた（娘さんと来院）",
+    "persona": "にこやか、話を合わせようとする"
+  },
+  "history": [
+    {
+      "id": "trouble",
+      "label": "どんなことで困っていますか",
+      "answer": "（娘さん）同じことを何度も聞くんです。財布をしまった場所も、よく忘れます",
+      "memo": "同じことを何度も聞く、財布の置き場所を忘れる",
+      "required": true
+    },
+    {
+      "id": "course",
+      "label": "いつからですか",
+      "answer": "（娘さん）1年くらい前から、少しずつです",
+      "memo": "1年くらい前から、少しずつ",
+      "required": true,
+      "why": "急に悪くなったか、ゆっくり進んだかで、考える病気が変わる"
+    },
+    {
+      "id": "daily",
+      "label": "家のことで、できなくなったことはありますか",
+      "answer": "（娘さん）料理の味つけが変わって、買い物では同じ物を何個も買ってきます",
+      "memo": "料理の味つけが変わった、同じ物を何個も買う",
+      "required": true
+    },
+    {
+      "id": "sudden",
+      "label": "急に悪くなったことや、手足の動きにくさはありますか",
+      "answer": "（娘さん）急に、ということはないです。手足も大丈夫です",
+      "memo": "急な悪化なし、手足の症状なし",
+      "required": true,
+      "why": "急に悪くなったり、手足の症状があれば、脳卒中など別の病気を考える"
+    },
+    {
+      "id": "face",
+      "label": "顔の動かしにくさはありますか",
+      "answer": "ないねえ",
+      "memo": "顔の動かしにくさはない",
+      "required": false
+    }
+  ],
+  "exams": [
+    {
+      "id": "recall",
+      "label": "3つのことばを覚えてもらい、少しあとで聞く",
+      "animation": "none",
+      "finding": "少しあとには、3つのうち1つしか言えない",
+      "abnormal": true,
+      "required": true,
+      "why": "少し前のことを覚えられないのは、物忘れの病気でよく見られる"
+    },
+    {
+      "id": "date",
+      "label": "今日の日付を聞く",
+      "animation": "none",
+      "finding": "月は言えるが、日にちと曜日が言えない",
+      "abnormal": true,
+      "required": true
+    },
+    {
+      "id": "arm",
+      "label": "腕の力を見る",
+      "animation": "arm_flex",
+      "finding": "腕の力は左右差なし",
+      "abnormal": false,
+      "required": true
+    },
+    {
+      "id": "gait",
+      "label": "歩いてもらう",
+      "animation": "gait_normal",
+      "finding": "歩き方はふつう、小刻みではない",
+      "abnormal": false,
+      "required": false,
+      "why": "小刻みに歩くなら、物忘れのほかの病気も考える"
+    }
+  ],
+  "soap": {
+    "S": ["trouble", "course", "daily", "sudden"],
+    "O": ["recall", "date", "arm"]
+  },
+  "assessment": [
+    { "id": "alzheimer", "label": "アルツハイマー型認知症の疑い", "correct": true, "explanation": "1年くらい前から少しずつ物忘れが進み、料理や買い物にも困っています。少しあとには3つのことばのうち1つしか言えず、日にちも言えません。急な悪化や手足の症状はありません。" },
+    { "id": "stroke", "label": "脳卒中の疑い", "correct": false },
+    { "id": "aging", "label": "年相応の物忘れ", "correct": false }
+  ],
+  "decision": [
+    {
+      "id": "workup",
+      "label": "頭の画像と血液の検査を予約し、家族と今後を相談する",
+      "correct": true,
+      "explanation": "ゆっくり進む物忘れで、暮らしにも困りごとが出ています。治せる病気が隠れていないかを頭の画像と血液の検査で確かめ、暮らしの支え方を家族と相談します。"
+    },
+    {
+      "id": "ambulance",
+      "label": "救急車を呼ぶ",
+      "correct": false,
+      "explanation": "急な悪化や手足の症状はなく、1年かけて少しずつ進んでいます。急ぐ病気の印はありません。"
+    },
+    {
+      "id": "aging",
+      "label": "年のせいなので、様子を見る",
+      "correct": false,
+      "explanation": "暮らしに困りごとが出ています。治せる病気が隠れていることもあるので、検査で確かめます。"
+    }
+  ],
+  "reviewedBy": null
+}

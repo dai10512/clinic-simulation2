@@ -9,13 +9,15 @@ import { Arrival } from './arrival.ts'
 import type { Appearance } from './face.ts'
 import { figure, type Figure } from './figure.ts'
 
-function appearance({ age, sex }: CaseData['patient']): Appearance {
+// 同じ年代・性別の人が並んでも見分けられるよう、何人目かで服の色を変える。
+const shirts = [people.blue, people.ochre, people.green, people.rose]
+function appearance({ age, sex }: CaseData['patient'], index: number): Appearance {
   const older = age >= 60
   const woman = sex === '女性'
   return {
     older, woman,
     hair: older ? people.grey : woman ? people.brown : people.dark,
-    shirt: older ? people.blue : woman ? people.rose : people.green,
+    shirt: shirts[index % shirts.length],
   }
 }
 
@@ -53,11 +55,12 @@ export class People {
     this.doctor = new Doctor(m)
     this.standing = place({ woman: false, hair: '#564139', shirt: people.ochre, older: false },
       -8.6, 4.2, 2.45)
-    // 受付から見て左から 1・2・3 の順。
-    this.waiting = cases.slice(0, benches.seats).map((item, i) => {
-      const patient = figure(m, appearance(item.patient))
+    // 受付から見て左から 1・2・3・4 の順で前のベンチに座り、5 人目からは後ろのベンチの右端から座る。
+    this.waiting = cases.slice(0, 2 * benches.seats).map((item, i) => {
+      const back = i >= benches.seats
+      const patient = figure(m, appearance(item.patient, i))
       const motions = new Set(item.exams.map(exam => exam.animation))
-      const arrival = new Arrival(m, patient, motions.has('gait_shuffling'), 3 - i)
+      const arrival = new Arrival(m, patient, motions.has('gait_shuffling'), (back ? 2 * benches.seats - 1 : benches.seats - 1) - i, back ? benches.back : benches.front)
       const exam = new Examination(m, patient, arrival, motions.has('rest_tremor'))
       m.blocks.push(arrival.body, arrival.legs)
       m.cameraBlocks.push(arrival.body)

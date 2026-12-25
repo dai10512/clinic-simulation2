@@ -7,6 +7,7 @@ import { Navigation } from '../src/presentation/scene/navigation.ts'
 import { People } from '../src/presentation/scene/people/people.ts'
 import { interaction } from '../src/presentation/scene/interaction.ts'
 import { benches, chair, crosses, free } from '../src/presentation/scene/motion.ts'
+import { spread } from '../src/presentation/scene/numbers.ts'
 import './visibility.mjs'
 
 globalThis.matchMedia = () => ({ matches: false })
@@ -61,9 +62,10 @@ for (const data of cases) {
         return x
       }
       if (reception) {
-        // 選ぶ前は、全員の顔と番号が左から順に見えること。
+        // 選ぶ前は、全員の顔が見え、番号どうしが重ならないこと。前のベンチの番号は左から順に並ぶ。
         assert.ok(nav.greeting && !doctor.visible)
         let last = 0
+        const tags = []
         for (const [i, { figure, arrival }] of nav.people.waiting.entries()) {
           for (const name of ['右の目', '左の目', '右の肩', '左の肩']) {
             const label = ['受付', w, h, i + 1 + '番', name].join(' ')
@@ -72,8 +74,20 @@ for (const data of cases) {
             place(point, label)
           }
           const x = place(new Vector3(arrival.body.x, 1.42, arrival.body.z), `受付 ${w} ${h} ${i + 1}番の番号`)
-          assert.ok((x - last) * w > 48, `${i + 1}番の番号が重なっています`)
-          last = x
+          const y = ((1 - new Vector3(arrival.body.x, 1.42, arrival.body.z).project(camera).y) * height / 2 - top) / h
+          tags.push({ x: left + x * w, y: top + y * h, shown: true, n: i + 1 })
+          if (arrival.body.z === benches.front) {
+            assert.ok(last === 0 || (x - last) * w > 40, `${w} ${h} ${i + 1}番の番号が左から順に並んでいません`)
+            last = x
+          }
+        }
+        // 画面と同じく、近すぎる番号を左右に離してから、重なりと領域の外を調べる。
+        spread(tags)
+        for (const [k, a] of tags.entries()) {
+          assert.ok(a.x > left + 16 && a.x < left + w - 16 && a.y > top + 34, `受付 ${w} ${h} ${a.n}番の番号が、離したあと領域外です`)
+          for (const b of tags.slice(k + 1)) {
+            assert.ok(Math.abs(a.x - b.x) >= 40 || Math.abs(a.y - b.y) >= 40, `${w} ${h} ${a.n}番と${b.n}番の番号が重なっています`)
+          }
         }
         continue
       }
@@ -130,9 +144,10 @@ for (const { figure } of nav.people.waiting) {
   actions.click(point.x, point.y)
 }
 assert.deepEqual(called, cases.map((_, i) => i), '見回したあとも、全員を押して呼べること')
-for (const [i, { figure }] of nav.people.waiting.entries()) {
+for (const [i, { figure, arrival }] of nav.people.waiting.entries()) {
+  // 後ろのベンチの人には、ベンチのあいだに入って近づく。
   camera.clearViewOffset()
-  camera.position.set(nav.x = figure.root.position.x, 1.5, nav.z = benches.front - 1.23)
+  camera.position.set(nav.x = figure.root.position.x, 1.5, nav.z = arrival.body.z - 1.23)
   camera.lookAt(part(figure.root, '上体'))
   camera.updateMatrixWorld()
   nav.aim()

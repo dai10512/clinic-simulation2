@@ -32,8 +32,8 @@ describe('家具の glb', () => {
 })
 
 describe('待合', () => {
-  it('症例の患者が、全員前のベンチに座れる', () => {
-    expect(bundledCaseRepository.list().length).toBeLessThanOrEqual(benches.seats)
+  it('症例の患者が、全員前後のベンチに座れる', () => {
+    expect(bundledCaseRepository.list().length).toBeLessThanOrEqual(2 * benches.seats)
   })
 
   it('壁を横切る線だけを、さえぎられたとみなす', () => {

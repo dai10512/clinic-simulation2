@@ -47,11 +47,11 @@ export class ViewCamera {
       shot = '追跡'
       fov = MathUtils.clamp(2 * Math.atan(1.36 / camera.aspect) * 180 / Math.PI, 57, 88)
     } else if (nav.greeting) {
-      // 受付のカウンターの上から、前のベンチの3人を横に並べて見る。
+      // 受付のカウンターの上から、前のベンチの4人と、後ろのベンチの人を並べて見る。
       shot = '待合'
-      fov = MathUtils.clamp(2 * Math.atan(.524 / camera.aspect) * 180 / Math.PI, 46, 92)
-      camera.position.set(benches.x + .3, 1.72, -1.15)
-      camera.lookAt(benches.x + .3, .86, benches.front)
+      fov = MathUtils.clamp(2 * Math.atan(.7 / camera.aspect) * 180 / Math.PI, 46, 100)
+      camera.position.set(benches.x, 2.05, -1.15)
+      camera.lookAt(benches.x, 1, benches.front + .2)
     } else if (focus) {
       shot = people.exam.onFoot ? '歩行' : people.exam.action
       fov = examView(camera, people)

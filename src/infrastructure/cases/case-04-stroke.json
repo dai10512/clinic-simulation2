@@ -1,0 +1,100 @@
+{
+  "id": "case-04-stroke",
+  "title": "急に右手が使いにくい",
+  "patient": {
+    "name": "山城 正男（架空）",
+    "age": 74,
+    "sex": "男性",
+    "chiefComplaint": "右手に力が入らない",
+    "persona": "ゆっくり話す、ことばが時々つまる"
+  },
+  "history": [
+    {
+      "id": "symptoms",
+      "label": "どんな症状ですか",
+      "answer": "右手で、箸がうまく持てなくて……ことばも、出にくいんです",
+      "memo": "右手に力が入らない、ことばが出にくい",
+      "required": true
+    },
+    {
+      "id": "onset",
+      "label": "いつからですか",
+      "answer": "1時間ほど前です。新聞を読んでいたら、急にこうなりました",
+      "memo": "1時間ほど前、急に",
+      "required": true,
+      "why": "始まった時刻が分かると、使える治療が決まる"
+    },
+    {
+      "id": "pressure",
+      "label": "血圧や心臓の病気はありますか",
+      "answer": "血圧が高いと言われています。薬は、飲み忘れが多いです",
+      "memo": "高血圧あり、薬の飲み忘れが多い",
+      "required": true,
+      "why": "高い血圧は、脳の血管が詰まる原因になる"
+    },
+    {
+      "id": "memory",
+      "label": "最近、物忘れはありますか",
+      "answer": "特にないと思います",
+      "memo": "物忘れはない",
+      "required": false
+    }
+  ],
+  "exams": [
+    {
+      "id": "drift",
+      "label": "目を閉じて、両腕を前に伸ばしてもらう",
+      "animation": "arm_drift_right",
+      "finding": "右腕がゆっくり下がってくる",
+      "abnormal": true,
+      "required": true,
+      "why": "片方の腕だけ下がるのは、反対側の脳の働きが落ちている印"
+    },
+    {
+      "id": "arm",
+      "label": "腕の力を見る",
+      "animation": "arm_flex",
+      "finding": "右腕の力が弱い",
+      "abnormal": true,
+      "required": true
+    },
+    {
+      "id": "gait",
+      "label": "歩いてもらう",
+      "animation": "gait_normal",
+      "finding": "少しふらつくが、歩ける",
+      "abnormal": true,
+      "required": false
+    }
+  ],
+  "soap": {
+    "S": ["symptoms", "onset", "pressure"],
+    "O": ["drift", "arm"]
+  },
+  "assessment": [
+    { "id": "stroke", "label": "脳卒中の疑い", "correct": true, "explanation": "1時間ほど前に急に、右手に力が入らず、ことばも出にくくなりました。目を閉じると右腕だけが下がり、右腕の力も弱いです。" },
+    { "id": "bell", "label": "顔面神経麻痺（ベル麻痺）の疑い", "correct": false },
+    { "id": "migraine", "label": "片頭痛の疑い", "correct": false }
+  ],
+  "decision": [
+    {
+      "id": "ambulance",
+      "label": "救急車を呼ぶ",
+      "correct": true,
+      "explanation": "急に始まった片側の手の力の低下と、ことばの出にくさです。脳卒中を考え、すぐに救急車で、脳の検査と治療ができる病院へ送ります。"
+    },
+    {
+      "id": "next-day",
+      "label": "薬を出して、明日また来てもらう",
+      "correct": false,
+      "explanation": "脳卒中は、時間がたつほど治療が難しくなります。明日まで待ちません。"
+    },
+    {
+      "id": "wait",
+      "label": "様子を見る",
+      "correct": false,
+      "explanation": "症状が軽くなっても、脳卒中の疑いがあれば、すぐに病院へ送ります。"
+    }
+  ],
+  "reviewedBy": null
+}

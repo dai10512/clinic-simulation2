@@ -1,0 +1,107 @@
+{
+  "id": "case-05-migraine",
+  "title": "くり返す頭痛",
+  "patient": {
+    "name": "宮里 さくら（架空）",
+    "age": 29,
+    "sex": "女性",
+    "chiefComplaint": "頭痛をくり返す",
+    "persona": "落ち着いている、少し疲れた様子"
+  },
+  "history": [
+    {
+      "id": "pain",
+      "label": "どんな痛みですか",
+      "answer": "ズキンズキンと、脈を打つように痛みます。片側のこめかみが多いです",
+      "memo": "片側のこめかみ、脈を打つ痛み",
+      "required": true
+    },
+    {
+      "id": "pattern",
+      "label": "前にも同じ頭痛はありましたか",
+      "answer": "高校生のころから、月に2〜3回あります。いつもと同じ痛みです",
+      "memo": "高校生のころから月2〜3回、いつもと同じ",
+      "required": true,
+      "why": "前から同じ頭痛をくり返しているかで、急ぐ頭痛かを分ける"
+    },
+    {
+      "id": "sudden",
+      "label": "急に、今までで一番ひどい痛みが来ましたか",
+      "answer": "いいえ。だんだん強くなって、半日くらい続きます",
+      "memo": "突然ではない、だんだん強くなり半日続く",
+      "required": true,
+      "why": "突然の、今までで一番ひどい頭痛は、脳の出血を考えて急ぐ"
+    },
+    {
+      "id": "light",
+      "label": "痛いとき、ほかに困ることはありますか",
+      "answer": "光がまぶしくて、吐き気もします。暗い部屋で横になると楽です",
+      "memo": "光がまぶしい、吐き気、暗い部屋で休むと楽",
+      "required": true
+    },
+    {
+      "id": "tremor",
+      "label": "手のふるえはありますか",
+      "answer": "ありません",
+      "memo": "手のふるえはない",
+      "required": false
+    }
+  ],
+  "exams": [
+    {
+      "id": "arm",
+      "label": "腕の力を見る",
+      "animation": "arm_flex",
+      "finding": "腕の力は左右差なし",
+      "abnormal": false,
+      "required": true,
+      "why": "手足の力に左右差があれば、脳の病気を考える"
+    },
+    {
+      "id": "reflex",
+      "label": "膝をたたいて反射を見る",
+      "animation": "reflex_normal",
+      "finding": "反射は左右とも正常",
+      "abnormal": false,
+      "required": true
+    },
+    {
+      "id": "gait",
+      "label": "歩いてもらう",
+      "animation": "gait_normal",
+      "finding": "歩き方はふつう、ふらつきなし",
+      "abnormal": false,
+      "required": true
+    }
+  ],
+  "soap": {
+    "S": ["pain", "pattern", "sudden", "light"],
+    "O": ["arm", "reflex", "gait"]
+  },
+  "assessment": [
+    { "id": "migraine", "label": "片頭痛の疑い", "correct": true, "explanation": "高校生のころから同じ頭痛をくり返し、片側が脈を打つように痛みます。光がまぶしく、吐き気もあります。突然の痛みではなく、腕の力・反射・歩き方はふつうです。" },
+    { "id": "sah", "label": "くも膜下出血の疑い", "correct": false },
+    { "id": "stroke", "label": "脳卒中の疑い", "correct": false }
+  ],
+  "decision": [
+    {
+      "id": "diary",
+      "label": "頭痛の記録をつけてもらい、薬の使い方を相談する",
+      "correct": true,
+      "explanation": "いつもと同じ頭痛をくり返していて、急ぐ病気の印はありません。頭痛の記録をつけてもらい、痛み止めの使い方や、頭痛を減らす薬を相談します。"
+    },
+    {
+      "id": "ambulance",
+      "label": "救急車を呼ぶ",
+      "correct": false,
+      "explanation": "突然の激しい痛みではなく、手足の症状もありません。いつもと同じ頭痛で、急ぐ病気の印はありません。"
+    },
+    {
+      "id": "nothing",
+      "label": "何もせずに帰ってもらう",
+      "correct": false,
+      "explanation": "月に何度も頭痛で困っています。記録と薬の相談で、暮らしを楽にできます。"
+    }
+  ],
+  "reviewedBy": null
+}

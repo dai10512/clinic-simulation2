@@ -7,9 +7,12 @@ import type { Figure } from './figure.ts'
 const benchX = benches.x + 1.5 * benches.spacing
 const seatedYaw = Math.PI + seatAngle
 // 前のベンチの席から、ほかの人の足元を避けて抜け、廊下は看護師の前、戸口は片側を空けて通る。
-const route = (bench: number) => new CatmullRomCurve3([
-  [bench, benches.front - stand], ...(bench < benchX - .1 ? [[bench + .3, benches.front - .94]] : []),
-  [benchX + .1, benches.front - .9], [-5.9, -.2],
+// 後ろのベンチの人は、前のベンチの右端を回ってから同じ道に入る。
+const route = (bench: number, row: number) => new CatmullRomCurve3([
+  ...(row === benches.front
+    ? [[bench, row - stand], ...(bench < benchX - .1 ? [[bench + .3, row - .94]] : []), [benchX + .1, row - .9]]
+    : [[bench, row - stand], [-5.75, row - stand - .05], [-5.68, benches.front]]),
+  [-5.9, -.2],
   [-4.9, 0], [-3.95, .5], [-3.46, 1.05], [-3.4, 1.72],
   [-3.06, 1.97], [-2.5, 2], [.26, 1.95], [.79, 1.66],
   [1.07, 1.12], [.78, .6], [.4, .05], [.25, -.6], [0, -1.3],
@@ -39,18 +42,20 @@ export class Arrival {
   private regular: ReturnType<typeof timing>
   private shuffling: ReturnType<typeof timing>
   private bench: number
+  private row: number
   body: Point & { w: number; d: number }
   legs: Point & { w: number; d: number }
   exiting = false
   called = false
   paused = false
 
-  // slot は前のベンチの席。0 が左端（-x）、3 が廊下に近い右端。
-  constructor(m: Model, patient: Figure, shuffledEntry: boolean, slot: number) {
+  // slot はベンチの席。0 が左端（-x）、3 が廊下に近い右端。row は前か後ろのベンチの z。
+  constructor(m: Model, patient: Figure, shuffledEntry: boolean, slot: number, row: number = benches.front) {
     this.bench = benches.x + (slot - 1.5) * benches.spacing
-    this.body = { x: this.bench, z: benches.front, w: .52, d: .35 }
-    this.legs = { x: this.bench, z: benches.front - .41, w: .35, d: .41 }
-    this.path = route(this.bench)
+    this.row = row
+    this.body = { x: this.bench, z: row, w: .52, d: .35 }
+    this.legs = { x: this.bench, z: row - .41, w: .35, d: .41 }
+    this.path = route(this.bench, row)
     this.path.arcLengthDivisions = 1000
     this.length = this.path.getLength()
     this.regular = timing(1.46, this.length)
@@ -146,7 +151,7 @@ export class Arrival {
     if (time < rise) {
       sit = 1 - MathUtils.smootherstep(time, callTime, rise)
       yaw = Math.PI
-      p.set(this.bench, 0, benches.front - stand * (1 - sit))
+      p.set(this.bench, 0, this.row - stand * (1 - sit))
     } else if (time >= turn) {
       sit = MathUtils.smootherstep(time, lower, end)
       const from = (this.exiting ? 1 : 3) * Math.PI / 2
