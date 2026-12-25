@@ -10,7 +10,7 @@ import './shift.css'
 const about: Record<Role, { icon: 'exam' | 'chat' | 'folder'; work: string; tasks: string }> = {
   医師: { icon: 'exam', work: '患者さんを診察し、カルテを書いて判断します。', tasks: '問診・診察・カルテ・判断' },
   看護師: { icon: 'chat', work: '診察の前に話を聞き、医師に伝え、患者さんを案内します。', tasks: '予診・申し送り・誘導・介助' },
-  医療事務: { icon: 'folder', work: '受付で保険証を確かめ、患者さんを呼び、会計をします。', tasks: '受付・呼び出し・会計' },
+  医療事務: { icon: 'folder', work: '受付で保険証を確かめ、患者さんを呼び、会計と予約をします。', tasks: '受付・呼び出し・会計・予約' },
 }
 
 // 起動したときの最初の画面。役割を選ぶと、その役割の画面に移る。

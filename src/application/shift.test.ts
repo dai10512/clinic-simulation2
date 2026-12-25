@@ -22,13 +22,25 @@ function wellFormed(tasks: ShiftTask[]) {
 }
 
 describe('医療事務の勤務', () => {
-  it('3人分の受付・会計と、2回の呼び出しがある', () => {
+  it('3人分の受付・会計と、2回の呼び出し、1回の予約がある', () => {
     for (let seed = 1; seed < 30; seed++) {
       const tasks = clerkShift(cases, seeded(seed))
       wellFormed(tasks)
-      expect(tasks.map(t => t.scene).sort()).toEqual(['会計', '会計', '会計', '受付', '受付', '受付', '呼び出し', '呼び出し'])
+      expect(tasks.map(t => t.scene).sort()).toEqual(['予約', '会計', '会計', '会計', '受付', '受付', '受付', '呼び出し', '呼び出し'])
       // 受付3件のうち、そのまま受け付けるのは1件だけ
       expect(tasks.filter(t => t.scene === '受付' && t.options.find(o => o.id === 'accept')!.correct)).toHaveLength(1)
+    }
+  })
+
+  it('予約の正解は、都合に合い空いている枠がちょうど1つ', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const book = clerkShift(cases, seeded(seed)).find(t => t.scene === '予約')!
+      const right = book.options.filter(o => o.correct)
+      expect(right).toHaveLength(1)
+      const [day, time] = right[0]!.label.replace('来週', '').split('・')
+      const row = book.cards[0]!.rows.find(([d]) => d === day)!
+      expect(row[1]).toContain(`${time} 空き`)
+      expect(book.prompt).toContain(day!)
     }
   })
 

@@ -3,7 +3,7 @@ import type { ShiftOption, ShiftTask } from './shift'
 import { shuffle } from './shuffle'
 
 /**
- * 医療事務の勤務：受付（保険証の照合）・呼び出し・会計。
+ * 医療事務の勤務：受付（保険証の照合）・呼び出し・会計・予約。
  * 医療の判断は入れない。保険証・金額は、実在の制度によらない架空の簡略化。
  */
 
@@ -103,6 +103,38 @@ function payTask(data: CaseData, random: () => number): ShiftTask {
   }
 }
 
+const days = ['月曜', '火曜', '水曜', '木曜', '金曜'] as const
+const times = ['午前', '午後'] as const
+
+/**
+ * 次回の予約。患者さんの都合に合い、まだ空いている枠を選ぶ。
+ * 空き具合は架空。都合に合う2枠のうち、片方は埋まっている。
+ */
+function bookTask(data: CaseData, random: () => number): ShiftTask {
+  const { name } = data.patient
+  const [a, b] = shuffle([...days], random) as [string, string]
+  const time = times[Math.floor(random() * times.length)]!
+  const [open, full] = random() < 0.5 ? [a, b] : [b, a]
+  const slots = days.flatMap(d => times.map(t => `来週${d}・${t}`))
+  const fullSlots = new Set([`来週${full}・${time}`, ...shuffle(slots, random).slice(0, 4)])
+  fullSlots.delete(`来週${open}・${time}`)
+  const free = slots.filter(s => !fullSlots.has(s))
+  const answer = `来週${open}・${time}`
+  const decoys = shuffle(free.filter(s => s !== answer), random).slice(0, 1)
+  const options = shuffle([answer, `来週${full}・${time}`, ...decoys], random)
+    .map(s => ({ id: `book-${s}`, label: s, correct: s === answer }))
+  return {
+    id: `book-${data.id}`,
+    scene: '予約',
+    patient: name,
+    prompt: `${name}さんから「次は来週の${a}か${b}の${time}がいいです」と言われました。どの枠を予約しますか。`,
+    cards: [{ title: '来週の予約表', rows: days.map(d => [d, times.map(t => `${t} ${fullSlots.has(`来週${d}・${t}`) ? '満' : '空き'}`).join('　')] as [string, string]) }],
+    options,
+    pick: 1,
+    explanation: `${name}さんの都合は${a}か${b}の${time}です。${full}の${time}は埋まっているので、空いている${open}の${time}を予約します。`,
+  }
+}
+
 /** 3人分の勤務。受付 → 呼び出し → 会計が、人ごとに重なって進む。 */
 export function clerkShift(cases: readonly CaseData[], random: () => number = Math.random): ShiftTask[] {
   const order = shuffle(cases, random).slice(0, 3)
@@ -134,5 +166,8 @@ export function clerkShift(cases: readonly CaseData[], random: () => number = Ma
   pay(1)
   call()
   pay(2)
+  // 最後の人は、帰りに次回の予約を取る。
+  const last = order[order.length - 1]
+  if (last) tasks.push(bookTask(last, random))
   return tasks
 }
