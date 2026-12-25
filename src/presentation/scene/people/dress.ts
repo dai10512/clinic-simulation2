@@ -1,4 +1,4 @@
-import { BackSide, Bone, DoubleSide, FrontSide, Group, InstancedMesh, MeshStandardMaterial, type Object3D, Skeleton, SkinnedMesh } from 'three'
+import { BackSide, Bone, BoxGeometry, DoubleSide, FrontSide, Group, InstancedMesh, Mesh, MeshStandardMaterial, type Object3D, Skeleton, SkinnedMesh } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ink, teal, white } from '../model.ts'
 import { people } from '../palette.ts'
@@ -84,6 +84,23 @@ function colors(look: Appearance): Record<string, string> {
   }
 }
 
+// MakeHuman の体の職員には、左胸に名札を付ける（白い札と緑の帯）。上体の関節の子にして、体と一緒に動かす。
+const tagCard = new BoxGeometry(.074, .03, .005)
+const tagBand = new BoxGeometry(.074, .008, .006)
+function nameTag(look: Appearance) {
+  const at = frameOf(look)
+  const [x, y, z] = at('shoulder.L')
+  const tag = new Group()
+  tag.name = '名札'
+  tag.position.set(x * .55, y - .12, z + (look.woman ? .14 : .115))
+  tag.rotation.x = look.woman ? -.25 : -.08
+  tag.add(new Mesh(tagCard, material(white, false, false, false)))
+  const band = new Mesh(tagBand, material(teal, false, false, false))
+  band.position.y = .011
+  tag.add(band)
+  return tag
+}
+
 const dressed = new WeakSet<Object3D>()
 const materials = new Map<string, MeshStandardMaterial>()
 // 白衣は前が開いていて内側も見えるので、両面を描く。ほかは外側だけ。
@@ -147,6 +164,7 @@ export function wear(root: Object3D, look: Appearance, templates: Template[]) {
     // 関節の直下にある球と棒の体を隠す。目・眉・口の部品（子の Group）は残す。
     for (const child of h.children) if (child instanceof InstancedMesh) child.visible = false
   })
+  if (look.staff && skeletonOf(look)) root.getObjectByName('上体')!.add(nameTag(look))
   root.updateWorldMatrix(false, true)
 }
 
