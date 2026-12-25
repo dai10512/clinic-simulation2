@@ -79,8 +79,13 @@ def split_top(obj, waist):
     me.materials.clear()
     me.materials.append(flat('shirt'))
     me.materials.append(flat('pants'))
-    for poly in me.polygons:
-        poly.material_index = 0 if (obj.matrix_world @ poly.center).z > waist else 1
+    world = [(obj.matrix_world @ v.co).z for v in me.vertices]
+    spans = [(min(world[i] for i in poly.vertices), max(world[i] for i in poly.vertices)) for poly in me.polygons]
+    # 境目が面をまたぐと裾がぎざぎざになるので、前後 4 cm で、またぐ面がいちばん少ない高さを選ぶ。
+    candidates = [waist + d / 1000 for d in range(-40, 41, 2)]
+    waist = min(candidates, key=lambda z: (sum(lo < z < hi for lo, hi in spans), abs(z - waist)))
+    for poly, (lo, hi) in zip(me.polygons, spans):
+        poly.material_index = 0 if (lo + hi) / 2 > waist else 1
 
 
 def evaluated_z(obj):
