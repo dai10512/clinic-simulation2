@@ -80,6 +80,7 @@ function Stage({ nav, fail, phase, rect, numbers, finish, chart, project, onView
       if (finish) nav.people?.arrival.leave()
       else nav.people?.arrival.reset(false)
     }
+    nav.setReviewing(phase === 'result')
     refreshShadows.current = true
     nav.wake()
   }, [nav, phase, finish])

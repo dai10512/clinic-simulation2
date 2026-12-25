@@ -1,6 +1,6 @@
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three'
 import { examView } from './examView.ts'
-import { benches, chair, riseOffset } from './motion.ts'
+import { benches, chair, patientSeat, riseOffset } from './motion.ts'
 import type { Navigation } from './navigation.ts'
 import { CameraMove, Shoulder } from './shoulder.ts'
 
@@ -52,6 +52,12 @@ export class ViewCamera {
       fov = MathUtils.clamp(2 * Math.atan(.7 / camera.aspect) * 180 / Math.PI, 46, 100)
       camera.position.set(benches.x, 2.05, -1.15)
       camera.lookAt(benches.x, 1, benches.front + .2)
+    } else if (nav.reviewing && !overhead && nav.sitting && !arrival?.exiting) {
+      // 患者の椅子の少し横から、席に着いた医師と机を映す。
+      shot = '振り返り'
+      fov = MathUtils.clamp(2 * Math.atan(.9 / camera.aspect) * 180 / Math.PI, 46, 90)
+      camera.position.set(patientSeat.x + .55, 1.45, patientSeat.z - .15)
+      camera.lookAt(chair.x - .15, 1.05, chair.z)
     } else if (focus) {
       shot = people.exam.onFoot ? '歩行' : people.exam.action
       fov = examView(camera, people)
@@ -63,8 +69,8 @@ export class ViewCamera {
     if (this.move.frame(camera, shot, fov, dt, skip)) nav.wake()
     // 歩行の正面カットだけは医師と椅子が歩行路を横切るため、両方を画面から外す。
     const showBody = shoulder && !this.move.gaitShot
-    clinic.model.seat.visible = overhead || showBody || up === 1
-    const visible = overhead || (showBody && shot !== '追跡' && shot !== '待合' && camera.position.distanceTo(eye) > .32)
+    clinic.model.seat.visible = overhead || showBody || up === 1 || shot === '振り返り'
+    const visible = overhead || shot === '振り返り' || (showBody && shot !== '追跡' && shot !== '待合' && camera.position.distanceTo(eye) > .32)
     return people?.doctor.frame(dt, eye, up, yaw, visible, chart, people.arrival, people.exam, skip) ?? false
   }
 }

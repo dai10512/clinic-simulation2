@@ -40,6 +40,8 @@ export class Navigation {
   private camera = new ViewCamera()
   compact = false
   chart = false
+  // 答え合わせ。患者が出たあとは、空の部屋ではなく机に向かう医師を正面から映す。
+  reviewing = false
   view: PlayerView = '肩ごし'
   overhead = false
   // 患者を選ぶ前。greeting は待合の視点で、カウンター越しに待っている全員を映す。
@@ -92,6 +94,8 @@ export class Navigation {
   setCompact(compact: boolean) { this.compact = compact }
 
   setChart(chart: boolean) { this.chart = chart }
+
+  setReviewing(reviewing: boolean) { this.reviewing = reviewing }
 
   setLocked(locked: boolean) {
     this.locked = locked
