@@ -32,6 +32,82 @@ def lift(body, hair):
     print('LIFT', hair.name, count, 'of', len(hair.data.vertices))
 
 
+def near_of(tree, p, reach):
+    at, normal, _, _ = tree.find_nearest(p, reach)
+    return (None, 0) if at is None else (normal, (p - at).dot(normal))
+
+
+def outer_ear(v, head):
+    x, y, z = abs(v.co.x - head.x), v.co.z - head.z, -(v.co.y - head.y)
+    return -.055 < y < .025 and -.045 < z < .03 and x > .0705
+
+
+def skull(body, head):
+    """耳を除いた頭の面。髪は耳の上ではなく、耳の内側の頭に沿わせる。"""
+    from mathutils.bvhtree import BVHTree
+    faces = [tuple(p.vertices) for p in body.data.polygons if not any(outer_ear(body.data.vertices[i], head) for i in p.vertices)]
+    return BVHTree.FromPolygons([v.co for v in body.data.vertices], faces)
+
+
+def hug(body, hair, head, sides, crown):
+    """頭から浮いた短い髪を寄せる。横と後ろは sides、頭の上は crown の割合だけ、浮いた分を残す。"""
+    tree = skull(body, head)
+    moved = 0
+    for v in hair.data.vertices:
+        normal, gap = near_of(tree, v.co, .09)
+        if normal is None or gap <= .0018:
+            continue
+        y = v.co.z - head.z
+        up = min(1, max(0, (y - .03) / .06))
+        up = up * up * (3 - 2 * up)
+        keep = sides + (crown - sides) * up
+        v.co -= normal * (gap - .0018) * (1 - keep)
+        moved += 1
+    print('HUG', hair.name, moved, 'of', len(hair.data.vertices))
+
+
+def slim(hair, head, rate):
+    """耳にかかる長い髪は、頭の面に寄せると耳の形が浮き出るので、横幅だけを詰める。"""
+    for v in hair.data.vertices:
+        v.co.x = head.x + (v.co.x - head.x) * rate
+
+
+def smooth(a, b, x):
+    t = min(1, max(0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def ears(body, hair, head, covered):
+    """長い髪に隠れる耳は、頭に沿わせて寝かせる。短い髪は、耳の穴のあたりへ出ないよう内側へ沈める。"""
+    for v in (body if covered else hair).data.vertices:
+        x, y, z = v.co.x - head.x, v.co.z - head.z, -(v.co.y - head.y)
+        side = 1 if x > 0 else -1
+        if covered and outer_ear(v, head):
+            v.co.x = head.x + side * (.0705 + (abs(x) - .0705) * .1)
+        elif not covered and abs(x) > .05:
+            inside = smooth(-.05, -.036, y) * (1 - smooth(.002, .014, y)) * smooth(-.05, -.036, z) * (1 - smooth(-.012, -.002, z))
+            v.co.x -= side * .014 * inside
+
+
+def tuck(body, suit, head):
+    """服の下の肌を沈め、襟や肩で肌が服を突き抜けないようにする。"""
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromPolygons([v.co for v in suit.data.vertices], [tuple(p.vertices) for p in suit.data.polygons])
+    count = 0
+    to = []
+    for v in body.data.vertices:
+        if v.co.z - head.z > -.09:
+            continue
+        # 肌の少し内側から外を見て、服がすぐ外にあるか、服より外へ出ている所。
+        hit = tree.ray_cast(v.co - v.normal * .012, v.normal, .02)
+        if hit[0] is not None and hit[3] < .017:
+            to.append((v, v.normal * (.017 - hit[3])))
+    for v, by in to:
+        v.co -= by
+        count += 1
+    print('TUCK', suit.name, count)
+
+
 def photo(body, path, face):
     """肌の画像の色を頂点ごとに読み、顔（face の頂点）の中ほどの色を 1 とした比で返す。画像は glb に入れない。"""
     import bpy

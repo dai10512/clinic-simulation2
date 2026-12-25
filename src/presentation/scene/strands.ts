@@ -21,7 +21,7 @@ export const strandNoise = /* glsl */`
     if (seen <= 0.) return .5;
     float sum = 0.;
     for (int i = -4; i <= 4; i++) sum += noise2((chart + along * float(i) * size * 1.5) / size);
-    return mix(.5, clamp((sum / 9. - .5) * 2.4 + .5, 0., 1.), seen);
+    return mix(.5, smoothstep(-.15, 1.15, (sum / 9. - .5) * 2.8 + .5), seen);
   }
 `
 
@@ -38,10 +38,10 @@ export const strands = /* glsl */`
   // 毛の詰まった所は抜かず、薄い所ほど細い毛だけを残す。
   // 面の継ぎ目では変化の量が跳ね上がるので、上限を付けて、詰まった所に穴を開けない。
   float edge = clamp(fwidth(hairs) * .8, .08, .3);
-  float dense = vColor.a * 1.5 - .12;
+  float dense = mix(vColor.a, 1., smoothstep(.36, .66, vColor.a)) * 1.5 - .12;
   diffuseColor = vec4(diffuse, smoothstep(-edge, edge, dense - .06 - mix(.5, hairs, .9)));
-  tone = vec3((.45 + lock * .4 + strand * .4 + fine * .35) * mix(1., vColor.r * 2., .55));
-  hairShift = (hairs - .5) * .62 + (lock - .5) * .24;
+  tone = vec3((.45 + lock * .4 + strand * .36 + fine * .42) * mix(1., vColor.r * 2., .55));
+  hairShift = (hairs - .5) * .2 + (lock - .5) * .14;
   height = lock * .0016 + strand * .0006 + fine * .0002;
   rough = (.5 - hairs) * .24;
 `

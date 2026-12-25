@@ -15,7 +15,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hair_mh import cap, feather, lift, photo
+from hair_mh import cap, ears, feather, hug, lift, outer_ear, photo, slim, tuck
 
 SRC, OUT, ASSETS = sys.argv[sys.argv.index('--') + 1:][:3]
 JOINTS = json.load(open(os.path.join(SRC, 'joints.json')))
@@ -30,6 +30,9 @@ SKIN_OF = {
     'older_man': 'old_asian_male/old_lightskinned_male_diffuse2', 'older_woman': 'old_asian_female/old_lightskinned_female_diffuse2',
     'doctor': 'middleage_asian_male/middleage_lightskinned_male_diffuse2',
 }
+# 髪の浮きを残す割合（横と後ろ・頭の上）。
+HUG = {'man': (.04, .55), 'older_man': (.04, .8), 'doctor': (.06, .62)}
+SLIM = {'woman': .95, 'older_woman': .91}
 # 頂点の色は 1 までなので、明るい所のぶんを割っておき、detail.ts の skin で掛け戻す。
 BRIGHT = 1.25
 EYE_X = .031
@@ -106,7 +109,9 @@ def tint(obj, head, woman, older, strength, scalp, tone):
     lip = (.88, .58, .62) if woman else (.88, .68, .70)
     for v in obj.data.vertices:
         x, y, z = v.co.x - head.x, v.co.z - head.z, -(v.co.y - head.y)
-        c = [t ** .8 for t in tone[v.index]]
+        # 画像の影やひげの跡が汚れに見える、上唇の上と鼻すじの脇は、色むらを弱める。
+        calm = max(bump(abs(x), y, 0, mouth + .008, .036, .010), .7 * bump(abs(x), y, .012, -.012, .012, .022)) if z > .03 else 0
+        c = [1 + (t ** .8 - 1) * (1 - .85 * calm) for t in tone[v.index]]
 
         def mix(color, k):
             for i in range(3):
@@ -206,14 +211,23 @@ def finish(name):
     sculpt(body, head, woman)
     if woman:
         sweep(hair, head, older)
+    if woman:
+        ears(body, hair, head, True)
+        slim(hair, head, SLIM[name])
+    else:
+        hug(body, hair, head, *HUG[name])
     feather(hair, os.path.join(ASSETS, 'hair', HAIR_OF[name], HAIR_OF[name] + '_diffuse.png'))
     lift(body, hair)
+    if not woman:
+        ears(body, hair, head, False)
     skin = next(m for m in body.data.materials if m.name == 'skin')
     body.data.materials.clear()
     body.data.materials.append(skin)
     body.data.polygons.foreach_set('material_index', [0] * len(body.data.polygons))
-    scalp = cap(body, hair)
+    # 見えている耳は髪の色に塗らない。
+    scalp = [0 if not woman and outer_ear(v, head) else s for v, s in zip(body.data.vertices, cap(body, hair))]
     # 塗った頭皮を少し沈め、髪を突き抜けないようにする。
+    tuck(body, objects['suit'], head)
     normals = [v.normal.copy() for v in body.data.vertices]
     for v, n in zip(body.data.vertices, normals):
         v.co -= n * .0025 * scalp[v.index]

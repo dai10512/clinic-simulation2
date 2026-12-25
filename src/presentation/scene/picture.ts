@@ -19,14 +19,14 @@ const develop = /* glsl */`
   void main() {
     vec3 color = min(texture2D(view, at).rgb, vec3(6.));
     if (!plain) {
-    // 奥行きの近い所どうしだけをならし、陰のざらつきを消す。
+    // 奥行きの近い所どうしをならし、陰のざらつきを消す。髪のすき間のように近い所がない点は、まわりの平均に寄せる。
     float near = far(at);
     vec2 dot = 1. / vec2(textureSize(shade, 0));
     float open = 0.;
     float total = 0.;
     for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) {
       vec2 p = at + vec2(x, y) * dot;
-      float w = max(0., 1. - abs(far(p) - near) / (near * .03)) + 1e-4;
+      float w = max(0., 1. - abs(far(p) - near) / (near * .03)) + .04;
       open += texture2D(shade, p).r * w;
       total += w;
     }

@@ -55,7 +55,7 @@ const surfaces: Record<Detail, string> = {
       tone *= 1.25;
       float stubble = noise3(rest * vec3(900., 260., 900.)) * visibleAt(.0016) + noise3(rest * 330.) * .5;
       float covered = smoothstep(.3, .8, vColor.a + (stubble - .6) * .5);
-      diffuseColor.rgb = mix(diffuseColor.rgb, scalp * mix(.6, 1., smoothstep(.04, .3, scalp.g)), covered);
+      diffuseColor.rgb = mix(diffuseColor.rgb, scalp * vec3(1.05, 1., .92) * mix(.6, .92, smoothstep(.04, .3, scalp.g)) * (.62 + .7 * noise3(rest * vec3(900., 150., 500.)) * visibleAt(.0016) + .35 * (1. - visibleAt(.0016))), covered);
       tone = mix(tone, vec3(1.), covered);
       rough += covered * .3;
     #endif
@@ -167,10 +167,11 @@ export function detail<T extends MeshStandardMaterial>(material: T, kind: Detail
           rest = (instanceMatrix * vec4(position, 1.)).xyz;
         #endif`)
     let code = shader.fragmentShader
+    // 毛先のすき間から見える裏側は、奥の暗い髪として平らに塗る。表は、毛の凹凸で光の点が飛び出さないよう上限を付ける。
     // 透ける所は、傾きの計算（となりの画素との差）が終わってから捨てる。
     if (kind === 'strands') code = code
       .replace('#include <lights_physical_pars_fragment>', strandLights)
-      .replace('#include <opaque_fragment>', 'if (diffuseColor.a < .04) discard;\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', 'if (diffuseColor.a < .04) discard;\noutgoingLight = gl_FrontFacing ? min(max(outgoingLight, 0.), diffuseColor.rgb * 1.7 + .03) : diffuseColor.rgb * .42;\n#include <opaque_fragment>')
     if (kind === 'gloss') code = code.replace('#include <opaque_fragment>', mirrored)
     if (kind === 'skin') code = code.replace('#include <lights_physical_pars_fragment>', lights)
     shader.fragmentShader = code
