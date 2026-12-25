@@ -33,6 +33,8 @@ LOOKS = [
     ('woman', 0, .5, .555, .5, .4, .35, 'bob02', 'female_casualsuit01', 'shoes02'),
     ('older_man', 1, .86, .56, .6, .35, .3, 'short04', 'male_casualsuit01', 'shoes01'),
     ('older_woman', 0, .86, .53, .6, .35, .3, 'bob01', 'female_elegantsuit01', 'shoes02'),
+    # 医師は背広の上着を白く塗り、白衣の代わりにする（MakeHuman の服に白衣はない）。
+    ('doctor', 1, .6, .575, .55, .45, .35, 'short02', 'male_elegantsuit01', 'shoes06'),
 ]
 
 # MakeHuman の骨 → figure.ts の関節。値が辞書なら、重みを分けて配る。
@@ -82,10 +84,33 @@ def split_top(obj, waist):
     world = [(obj.matrix_world @ v.co).z for v in me.vertices]
     spans = [(min(world[i] for i in poly.vertices), max(world[i] for i in poly.vertices)) for poly in me.polygons]
     # 境目が面をまたぐと裾がぎざぎざになるので、前後 4 cm で、またぐ面がいちばん少ない高さを選ぶ。
+    parts = loose_parts(me)
+    if len(set(parts)) == 2:
+        # 上着とズボンが別の塊の服は、塊で塗り分ける（上着の裾がズボンに重なっても崩れない）。
+        top = parts[max(range(len(me.vertices)), key=lambda i: world[i])]
+        for poly in me.polygons:
+            poly.material_index = 0 if parts[poly.vertices[0]] == top else 1
+        return
     candidates = [waist + d / 1000 for d in range(-40, 41, 2)]
     waist = min(candidates, key=lambda z: (sum(lo < z < hi for lo, hi in spans), abs(z - waist)))
     for poly, (lo, hi) in zip(me.polygons, spans):
         poly.material_index = 0 if (lo + hi) / 2 > waist else 1
+
+
+def loose_parts(me):
+    """頂点ごとに、つながった塊の番号を返す。"""
+    parent = list(range(len(me.vertices)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for poly in me.polygons:
+        first = find(poly.vertices[0])
+        for v in poly.vertices[1:]:
+            parent[find(v)] = first
+    return [find(i) for i in range(len(me.vertices))]
 
 
 def evaluated_z(obj):
@@ -339,7 +364,7 @@ if PREVIEW:
         bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, f'{look[0]}.glb'))
         for o in set(bpy.data.objects) - before:
             if o.parent is None:
-                o.location.x += (i - 1.5) * .8
+                o.location.x += (i - (len(LOOKS) - 1) / 2) * .8
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     scene.collection.objects.link(cam)
     scene.camera = cam

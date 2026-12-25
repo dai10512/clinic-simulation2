@@ -15,6 +15,7 @@ const bodies: Record<Body, string> = {
   woman: new URL('./mh/woman.glb', import.meta.url).href,
   older_man: new URL('./mh/older_man.glb', import.meta.url).href,
   older_woman: new URL('./mh/older_woman.glb', import.meta.url).href,
+  doctor: new URL('./mh/doctor.glb', import.meta.url).href,
 }
 
 // glb の骨の名前と、figure の関節の名前。L は本人の左（+x）。
@@ -92,7 +93,8 @@ function nameTag(look: Appearance) {
   const [x, y, z] = at('shoulder.L')
   const tag = new Group()
   tag.name = '名札'
-  tag.position.set(x * .55, y - .12, z + (look.woman ? .14 : .115))
+  // 胸の厚み：女性は胸、医師は背広の上着のぶん前に出す。
+  tag.position.set(x * .55, y - .12, z + (look.woman ? .14 : look.staff === '医師' ? .135 : .115))
   tag.rotation.x = look.woman ? -.25 : -.08
   tag.add(new Mesh(tagCard, material(white, false, false, false)))
   const band = new Mesh(tagBand, material(teal, false, false, false))
