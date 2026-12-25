@@ -60,3 +60,11 @@
 .paper dt, .masthead .role-switch { white-space: nowrap; }
 @media (max-width: 520px) { .papers { grid-template-columns: 1fr; } }
 .shift-left { color: var(--primary); font-size: var(--small); font-weight: 600; }
+@media (max-width: 520px) {
+  .role-body h1 { font-size: var(--heading); }
+  .role-cards { gap: var(--s3); margin-top: var(--s1); }
+  .role-card { grid-template-columns: 44px 1fr; column-gap: var(--s3); row-gap: 2px; padding: var(--s3) var(--s4); }
+  .role-card > :not(.role-icon) { grid-column: 2; }
+  .role-icon { grid-row: span 4; align-self: start; width: 44px; height: 44px; }
+  .role-card strong { font-size: 17px; }
+}

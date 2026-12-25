@@ -19,7 +19,7 @@ export function RolePicker() {
   const doctorBest = useGame(game => Object.keys(game.bestScores).length)
   const best = useShift(s => s.best)
   const first = useRef<HTMLButtonElement>(null)
-  useLayoutEffect(() => { first.current?.focus({ preventScroll: true }) }, [])
+  useLayoutEffect(() => { if (matchMedia('(hover: hover)').matches) first.current?.focus({ preventScroll: true }) }, [])
   const record = (role: Role) => role === '医師'
     ? doctorBest ? `${doctorBest}人の患者さんを診察済み` : '未挑戦'
     : best[role] ? `最高 ${best[role].score}/${best[role].max} 点` : '未挑戦'
