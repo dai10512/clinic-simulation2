@@ -154,6 +154,11 @@ const lights = ShaderChunk.lights_physical_pars_fragment
   vec3 irradiance = saturate((dot(geometryNormal, directLight.direction) + wrap) / ((1. + wrap) * (1. + wrap))) * directLight.color;`)
   .replace('irradiance * specularBRDF', 'dotNL * directLight.color * specularBRDF')
 
+// 折り重なった髪の板では、ならした面の向きが奥を向き、黒くつぶれる。見る人の側へ折り返す。
+const upright = `
+  vec3 toViewer = normalize(vViewPosition);
+  normal = normalize(normal - 2. * min(0., dot(normal, toViewer)) * toViewer);`
+
 export function detail<T extends MeshStandardMaterial>(material: T, kind: Detail, options: { depth?: number; crown?: readonly number[]; scalp?: string } = {}) {
   const before = material.onBeforeCompile
   const number = (n: number) => n.toFixed(5)
@@ -171,11 +176,11 @@ export function detail<T extends MeshStandardMaterial>(material: T, kind: Detail
           rest = (instanceMatrix * vec4(position, 1.)).xyz;
         #endif`)
     let code = shader.fragmentShader
-    // 毛先のすき間から見える裏側は、奥の暗い髪として平らに塗る。表は、毛の凹凸で光の点が飛び出さないよう上限を付ける。
+    // 毛先のすき間から見える裏側は、表より少し暗くし、光の点も黒い筋も出ないよう上限と下限を付ける。表は、毛の凹凸で光の点が飛び出さないよう上限を付ける。
     // 透ける所は、傾きの計算（となりの画素との差）が終わってから捨てる。
     if (kind === 'strands') code = code
       .replace('#include <lights_physical_pars_fragment>', strandLights)
-      .replace('#include <opaque_fragment>', 'if (diffuseColor.a < .04) discard;\noutgoingLight = gl_FrontFacing ? min(max(outgoingLight, 0.), diffuseColor.rgb * 1.7 + .03) : diffuseColor.rgb * .42;\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', 'if (diffuseColor.a < .04) discard;\noutgoingLight = gl_FrontFacing ? min(max(outgoingLight, 0.), diffuseColor.rgb * 1.7 + .03) : clamp(outgoingLight * .85, diffuseColor.rgb * .42, diffuseColor.rgb * 1.2);\n#include <opaque_fragment>')
     if (kind === 'gloss') code = code.replace('#include <opaque_fragment>', mirrored)
     if (kind === 'skin') code = code.replace('#include <lights_physical_pars_fragment>', lights)
     shader.fragmentShader = code
@@ -192,7 +197,7 @@ ${noise}${kind === 'strands' ? strandNoise : ''}
         { ${surfaces[kind]} }
         diffuseColor.rgb *= tone;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + rough, .05, 1.);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumped(normal, height, faceDirection);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumped(normal, height, faceDirection);' + (kind === 'strands' ? upright : ''))
   }
   if (kind === 'leaf' || kind === 'grass' || kind === 'eye' || kind === 'asphalt') material.defines = { ...material.defines, WORLD_DETAIL: 1 }
   material.customProgramCacheKey = () => [kind, depth, ...crown, scalp, material.defines?.OAK].join()

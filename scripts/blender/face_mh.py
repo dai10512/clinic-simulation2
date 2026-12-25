@@ -110,8 +110,8 @@ def tint(obj, head, woman, older, strength, scalp, tone):
     for v in obj.data.vertices:
         x, y, z = v.co.x - head.x, v.co.z - head.z, -(v.co.y - head.y)
         # 画像の影やひげの跡が汚れに見える、上唇の上と鼻すじの脇は、色むらを弱める。
-        calm = max(bump(abs(x), y, 0, mouth + .008, .036, .010), .7 * bump(abs(x), y, .012, -.012, .012, .022)) if z > .03 else 0
-        c = [1 + (t ** .8 - 1) * (1 - .85 * calm) for t in tone[v.index]]
+        calm = max(bump(abs(x), y, 0, mouth + .009, .044, .017), .7 * bump(abs(x), y, .012, -.012, .012, .022)) if z > .03 else 0
+        c = [1 + (t ** .8 - 1) * (1 - .95 * calm) for t in tone[v.index]]
 
         def mix(color, k):
             for i in range(3):
