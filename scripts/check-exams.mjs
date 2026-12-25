@@ -36,6 +36,7 @@ const examJoints = {
   face_forehead_palsy_right: ['左の眉'],
   face_eyes_palsy_right: ['左の目'],
   arms_forward_tremor: ['右の肩', '左の肩', '右の手首', '左の手首'],
+  arm_drift_right: ['右の肩', '左の肩', '右の目', '左の目'],
 }
 
 function measure(patient, joints) {

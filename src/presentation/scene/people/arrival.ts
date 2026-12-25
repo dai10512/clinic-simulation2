@@ -11,7 +11,7 @@ const seatedYaw = Math.PI + seatAngle
 const route = (bench: number, row: number) => new CatmullRomCurve3([
   ...(row === benches.front
     ? [[bench, row - stand], ...(bench < benchX - .1 ? [[bench + .3, row - .94]] : []), [benchX + .1, row - .9]]
-    : [[bench, row - stand], [-5.75, row - stand - .05], [-5.68, benches.front]]),
+    : [[bench, row - stand], ...(bench < benchX - .1 ? [[bench + .3, row - .94]] : []), [-5.75, row - .94], [-5.68, benches.front]]),
   [-5.9, -.2],
   [-4.9, 0], [-3.95, .5], [-3.46, 1.05], [-3.4, 1.72],
   [-3.06, 1.97], [-2.5, 2], [.26, 1.95], [.79, 1.66],

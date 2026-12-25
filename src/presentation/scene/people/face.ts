@@ -99,10 +99,12 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance) 
   return (action: Animation, amount: number, speech: number) => {
     const lift = action === 'face_forehead_palsy_right' ? amount : 0
     const close = action === 'face_eyes_palsy_right' ? amount : 0
+    // 腕が下がるかを見るときは、両目を閉じてもらう。
+    const shut = action === 'arm_drift_right' ? amount : 0
     lines.visible = lift > .12
     lines.scale.x = Math.max(.01, lift)
-    left(lift, close, 0)
-    right(0, .48 * close, lift + close)
+    left(lift, Math.max(close, shut), 0)
+    right(0, Math.max(.48 * close, shut), lift + close)
     mouth.scale.y = 1 + 2.4 * speech
   }
 }

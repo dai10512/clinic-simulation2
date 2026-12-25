@@ -29,7 +29,9 @@ function reach() {
     seen.add(name)
     queue.push([x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1])
   }
-  return (x, z) => seen.has(Math.round(10 * x) + ',' + Math.round(10 * z))
+  // 格子の間にある点は、囲む4点のどれかに届けば届いたとみなす。
+  return (x, z) => [Math.floor, Math.ceil].some(fx => [Math.floor, Math.ceil].some(fz =>
+    seen.has(fx(10 * x - 1e-9) + ',' + fz(10 * z - 1e-9))))
 }
 
 const closed = reach()

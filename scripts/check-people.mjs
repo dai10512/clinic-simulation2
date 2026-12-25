@@ -46,13 +46,15 @@ for (const data of cases) {
   }
   // 座る場所のうち、立ち座り中だけは座面との重なりを許す。
   const obstacles = blocks.filter(b => b !== body && b !== legs)
-  const bench = obstacles.find(b => b.x === benches.x && b.z === benches.front)
+  // 5人目からは後ろのベンチに座る。
+  const row = cases.indexOf(data) >= benches.seats ? benches.back : benches.front
+  const bench = obstacles.find(b => b.x === benches.x && b.z === row)
   const seat = obstacles.find(b => b.x === patientSeat.x && b.z === patientSeat.z)
   const leaving = obstacles.filter(b => b !== bench)
   const sitting = obstacles.filter(b => b !== seat)
   nav.start(true, false)
   frames(nav, 10)
-  assert.equal(body.z, benches.front)
+  assert.equal(body.z, row)
   assert.ok(!free(blocks, legs.x, legs.z))
   const home = body.x
   nav.start(false, false)
@@ -76,7 +78,7 @@ for (const data of cases) {
     const lowering = body.x <= front.x && body.z >= front.z &&
       Math.abs((body.x - front.x) * Math.cos(seatAngle) - (body.z - front.z) * Math.sin(seatAngle)) < .001
     const active = body.x === home ? leaving : lowering ? sitting : obstacles
-    assert.ok(free(active, body.x, body.z), '壁・家具・人と接触 ' + JSON.stringify(body))
+    assert.ok(free(active, body.x, body.z), '壁・家具・人と接触 ' + JSON.stringify(body) + JSON.stringify(active.filter(b => !free([b], body.x, body.z))))
     assert.ok(!free(blocks, body.x, body.z))
     if (previous >= door.z && body.z < door.z && Math.abs(body.x - door.x) < door.w / 2) {
       crossed = true
@@ -139,7 +141,7 @@ for (const data of cases) {
     assert.ok(camera.position.equals(interview), '退室後に肩ごしへ戻りません')
     nav.start(true, false)
     frames(nav, 1)
-    assert.ok(patient.visible && tote.visible && !arrival.called && body.z === benches.front)
+    assert.ok(patient.visible && tote.visible && !arrival.called && body.z === row)
     nav.start(false, false)
     frames(nav, 5)
     nav.people.seatPatient()
