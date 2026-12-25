@@ -20,7 +20,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hair_mh import cap, ears, feather, hug, lift, outer_ear, photo, slim, tuck
 from eyes_mh import blink, lashes, opening
 from skin_mh import comb, wrap
-from locks_mh import beard, plant, trim
+from locks_mh import plant
+from side_mh import beard, trim
 
 SRC, OUT, ASSETS, *ONLY = sys.argv[sys.argv.index('--') + 1:]
 JOINTS = json.load(open(os.path.join(SRC, 'joints.json')))
