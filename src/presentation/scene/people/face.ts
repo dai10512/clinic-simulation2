@@ -42,7 +42,7 @@ const browParts = [
 ]
 
 // glb の体を着せたら、顔の部品を、仮の頭に合わせた組から MakeHuman の頭に合わせた組へ切り替える。
-// lids は、まぶたを閉じられる頭（man.glb）の、左・右の閉じ具合。
+// lids は、glb の頭のまぶたの、左・右の閉じ具合。
 export function fitFace(root: Object3D, lids: number[][] = []) {
   root.getObjectByName('頭')!.userData.lids = lids
   root.traverse(part => {
@@ -52,6 +52,9 @@ export function fitFace(root: Object3D, lids: number[][] = []) {
     if (!part.visible) part.traverse(hidden => { hidden.name = '' })
   })
 }
+
+// 目玉の中心の、顔の中心からの横の位置。
+const ballX: Record<Skeleton, number> = { man: .0308, woman: .0281, older_man: .0286, older_woman: .0269, doctor: .0299 }
 
 export function face(m: Model, head: Group, { hair, woman, older }: Appearance, body: Skeleton) {
   const at = depth[older ? 'older' : woman ? 'woman' : 'man']
@@ -98,20 +101,17 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
 
   lids.forEach(part => { part.visible = false })
 
-  // まぶたを閉じられる頭では、まぶたの奥に本物の大きさの目玉を置く（scripts/blender/eyes_mh.py の BALL）。
-  const real = body === 'man'
-  if (real) {
-    for (const part of eyes) part.userData.face = 'plain'
-    const balls = new Group()
-    balls.visible = false
-    balls.userData.face = 'fit'
-    head.add(balls)
-    for (const s of [1, -1]) feature(balls, s * .0308, 0, .0536, () => {
-      m.eye(.0286, .0286, .0286, 0)
-      // 窓の光の映り込み。
-      m.ball(-.0014, .0016, .0141, .0013, .0015, .0004, white)
-    })
-  }
+  // glb の頭では、まぶたの奥に本物の大きさの目玉を置く（ballX は scripts/blender/eyes_mh.py が出す値）。
+  for (const part of eyes) part.userData.face = 'plain'
+  const balls = new Group()
+  balls.visible = false
+  balls.userData.face = 'fit'
+  head.add(balls)
+  for (const s of [1, -1]) feature(balls, s * ballX[body], 0, .0536, () => {
+    m.eye(.0286, .0286, .0286, 0)
+    // 窓の光の映り込み。
+    m.ball(-.0014, .0016, .0141, .0013, .0015, .0004, white)
+  })
 
   // 面に乗せる部品（まつげ・眉・口・額のしわ）のひと組。仮の頭の組と MakeHuman の頭の組を両方作り、
   // 着せたときに見せる方を替える（fitFace）。
@@ -122,24 +122,10 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
     head.add(set)
     function side(s: number) {
       // まつげ：上まぶたの縁に沿う細い帯と、目じりで外上へはねる毛先。女性は少し濃く長く。
-      // 仮の頭にはまぶたがないので、白目の上に、上まぶたの線としわも置く。目と一緒に閉じる。
+      // glb の頭では、まぶたに生えた毛が glb にあるので描かない。仮の頭にはまぶたがないので、白目の上に、上まぶたの線としわも置く。目と一緒に閉じる。
       const lash = feature(set, s * .031, 0, plain ? at.eye - .0015 : 0, () => {
-        if (real && !plain) return
-        for (const part of fit.lash) strip(s, part, plain ? lashH : lashH * .7, .0022, lashColor)
-        if (!plain) {
-          // 毛は目頭から目じりへ向かって長くなり、外へ開く。
-          const n = woman ? 5 : 3
-          fit.lash.forEach(([x, y, z, turn, , length], i) => {
-            for (let j = 0; j < n; j++) {
-              const out = (i + j / n) / fit.lash.length
-              const long = (woman ? .0026 : .0015) * (.6 + .7 * out)
-              const lean = 1.75 - 1.05 * out
-              m.stroke(s * (x + (j / n - .4) * length * .8 + Math.cos(lean) * long * .4), y + Math.sin(lean) * long * .4, z + .0012,
-                long, .0004, .0007, lashColor, s * turn, s * lean)
-            }
-          })
-          return
-        }
+        if (!plain) return
+        for (const part of fit.lash) strip(s, part, lashH, .0022, lashColor)
         m.ball(0, .0046, .0022, .026, .0014, .006, line, s * .3, -s * .07)
         m.ball(0, .0082, .0012, .022, .0011, .005, lid, s * .3, -s * .05)
         m.ball(s * .001, .0053, .0034, .0265, lashH, .004, lashColor, s * .3, -s * .06)
@@ -174,11 +160,8 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
       brow.name = (s < 0 ? '右' : '左') + 'の眉'
       return (lift: number, drop: number) => {
         const eye = eyes[s > 0 ? 0 : 1]
-        // 閉じきるときは、上まぶたの弧を裏返し、下まぶたに沿って毛先を下へ向ける。
-        const fold = plain ? 0 : Math.max(0, .39 - eye.scale.y) / .26
-        lash.scale.set(eye.scale.x - .2 * fold, eye.scale.y - .78 * fold, 1)
-        lash.position.y = eye.position.y - .0004 * fold
-        if (!plain) lash.position.z = .0024 * fold
+        lash.scale.copy(eye.scale)
+        lash.position.y = eye.position.y
         brow.position.y = .021 + .01 * lift
         brow.rotation.z = s * .15 * lift
         corner.rotation.set(0, s * turn, s * (tilt - .7 * drop))

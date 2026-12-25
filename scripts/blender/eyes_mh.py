@@ -1,12 +1,12 @@
 """MakeHuman の頭に、閉じるまぶた（シェイプキー）と、まぶたに生えたまつげを付ける。face_mh.py が使う。
 
-目玉は face.ts が、まぶたの奥に本物の大きさの球で置く。球の中心と半径は BALL（face.ts の ball と同じ）。
+目玉は face.ts が、まぶたの奥に本物の大きさの球で置く。球の中心の横の位置は、目の開きの真ん中（center）。
+EYE の行に出る ball の値を、face.ts の ballX に写す。
 """
 import math
 import numpy as np
 
-# 目玉の中心（頭の関節から。x は左右の対称）と半径。
-BALL = (.0308, 0, .0536)
+# 目玉の半径。
 RADIUS = .0143
 
 
@@ -15,9 +15,13 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def bulge(x, y):
-    """目玉の面の、前への出方。"""
-    return math.sqrt(max(0, RADIUS ** 2 - (x - BALL[0]) ** 2 - y ** 2))
+def center(xs):
+    return (xs[0] + xs[-1]) / 2 - .0003
+
+
+def bulge(c, x, y):
+    """中心が c の目玉の面の、前への出方。"""
+    return math.sqrt(max(0, RADIUS ** 2 - (x - c) ** 2 - y ** 2))
 
 
 def opening(body, head, s):
@@ -48,7 +52,7 @@ def opening(body, head, s):
             a[1:-1] = (a[:-2] + 2 * a[1:-1] + a[2:]) / 4
         return a
     rim = [np.array(xs)] + [even(a) for a in (tops, lows, ups, downs)]
-    print('EYE', s, 'x', round(xs[0], 4), round(xs[-1], 4), 'top', rim[1].max().round(4), 'low', rim[2].min().round(4))
+    print('EYE', s, 'ball', round(center(xs), 4), 'x', round(xs[0], 4), round(xs[-1], 4), 'top', rim[1].max().round(4), 'low', rim[2].min().round(4))
     return rim
 
 
@@ -58,6 +62,7 @@ def blink(body, head, rims):
     body.shape_key_add(name='開', from_mix=False)
     for s, side in ((1, '左'), (-1, '右')):
         xs, tops, lows, *_ = rims[s]
+        c = center(xs)
         key = body.shape_key_add(name=side + 'を閉じる', from_mix=False)
         count = 0
         for v in me.vertices:
@@ -77,7 +82,7 @@ def blink(body, head, rims):
                 continue
             key.data[v.index].co.z += to
             # 目玉のふくらみに沿って前へ出す。
-            key.data[v.index].co.y -= max(0, bulge(x, y + to) - bulge(x, y)) + .0008 * min(1, abs(to) / .004)
+            key.data[v.index].co.y -= max(0, bulge(c, x, y + to) - bulge(c, x, y)) + .0008 * min(1, abs(to) / .004)
             count += 1
         print('BLINK', side, count)
 
@@ -99,7 +104,7 @@ def lashes(body, rig, head, rims):
                 yield (x + lean * length * t, y + length * (rise * t + bend * t * t), z + length * .8 * t * (1 - .25 * t))
         start = len(points)
         here = list(curve(top + .0001, z - .0004, rise, .45) if upper else curve(low - .0001, z - .0004, -rise, -.1))
-        down = list(curve(low - .0002, z + max(0, bulge(x, low) - bulge(x, top)) + .0012, -.35, -.05)) if upper else here
+        down = list(curve(low - .0002, z + max(0, bulge(center(xs), x, low) - bulge(center(xs), x, top)) + .0012, -.35, -.05)) if upper else here
         for i, (p, q) in enumerate(zip(here, down)):
             half = width * (1 - .85 * i / 3) / 2
             for side in (-1, 1):

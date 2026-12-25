@@ -34,7 +34,7 @@ SKIN_OF = {
     'doctor': 'middleage_asian_male/middleage_lightskinned_male_diffuse2',
 }
 # 肌の写真を貼り、まぶたを閉じられるようにする人。
-PHOTO = {'man'}
+PHOTO = set(LOOKS)
 # 髪の浮きを残す割合（横と後ろ・頭の上）。
 HUG = {'man': (.04, .55), 'older_man': (.04, .8), 'doctor': (.06, .62)}
 SLIM = {'woman': .95, 'older_woman': .91}
