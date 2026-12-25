@@ -83,6 +83,7 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
   }
   // 眉は、毛のすき間から肌が透けるぶん、髪より少し明るく見える。
   const browColor = older ? '#8a8079' : '#' + new Color(hair).lerp(new Color(skin), .16).getHexString()
+  const browTones = [.42, .55, .7, .48, .9].map(k => '#' + new Color(browColor).multiplyScalar(k).getHexString())
   const lashColor = '#1d1615'
   const lashH = woman ? .0019 : .0014
   // 目玉と、窓の光の映り込み。顔の丸みに合わせて目じりを奥へ向ける。
@@ -142,16 +143,20 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
           })
           return
         }
-        // 細い毛を1本ずつ寝かせる。これより細いと、診察の距離で途切れて見える。眉頭は立ち、眉じりへ向かって寝る。
-        for (let i = 0; i < 210; i++) {
-          const k = (i * .618034) % 1 * (browParts.length - 1.001)
+        // 細い毛を1本ずつ寝かせる。眉頭はまばらで立ち、眉じりへ向かって寝る。上の毛は下へ、下の毛は上へ流れて、真ん中で重なる。
+        // 長さ・太さ・色を毛ごとに変え、縁をそろえない。
+        for (let i = 0; i < 340; i++) {
+          const pick = (n: number) => (i * n) % 1
+          const k = pick(.618034) ** .9 * (browParts.length - 1.001)
           const n = Math.floor(k)
           const f = k - n
           const [x, y, tilt, h] = browParts[n].map((v, j) => v + (browParts[n + 1][j] - v) * f)
           const [z, turn] = fit.brow[n].map((v, j) => v + (fit.brow[n + 1][j] - v) * f)
-          const spread = ((i * .754878) % 1 - .5) * h * 1.15
-          const lean = .95 - k * .15 + .35 * ((i * .569840) % 1 - .5) - (spread > 0 ? .35 : 0)
-          m.stroke(s * x, y + spread, z + .0009, (.0044 + .002 * ((i * .381966) % 1)) / Math.cos(turn), .00045, .0005, browColor, s * turn, s * (lean - tilt * .4))
+          const spread = (pick(.754878) + pick(.438579) - 1) * h * .64
+          const lean = 1.0 - k * .12 + .45 * (pick(.56984) - .5) - spread / h * .9
+          const long = (.0048 + .0042 * pick(.381966)) * (1 - .035 * k)
+          const tone = browTones[i % browTones.length]
+          m.stroke(s * x, y + spread, z + .0008 + .0005 * pick(.28), s * long / Math.cos(turn), .00028 + .00022 * pick(.853), 1, tone, s * turn, s * (lean - tilt * .4))
         }
       })
       // 口角：口の線の端を支点にして、面に沿って外へ伸びる。支点で回すので、下がっても線とつながる。

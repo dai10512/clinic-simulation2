@@ -194,6 +194,26 @@ def blurred(a, r):
     return a
 
 
+def grain(path):
+    """髪の画像の、画素ごとの毛の向き（ラジアン。Blender の UV の向き）と、その確かさ（0〜1。透ける所は0）。植える毛束を、写真の毛筋にそろえるのに使う。"""
+    import bpy
+    import numpy as np
+    image = bpy.data.images.load(path)
+    w, h = image.size
+    px = np.empty(w * h * 4, np.float32)
+    image.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4).astype(np.float64)
+    alpha, light = px[:, :, 3], px[:, :, :3].mean(axis=2)
+    # 大きな明暗をならし、毛先の透ける縁は使わない。縁の段差を毛の向きと読み違えないようにする。
+    fine = light / np.maximum(blurred(light * alpha, 12) / np.maximum(blurred(alpha, 12), .02), .02)
+    gy, gx = np.gradient(fine)
+    sure = blurred(alpha, 2) > .97
+    parts = [a * sure for a in (gx * gx, gy * gy, gx * gy)]
+    # 縁の近くは、少し広い範囲の向きで補う。
+    xx, yy, xy = (blurred(blurred(a, 8), 8) + .02 * blurred(blurred(a, 30), 30) for a in parts)
+    return np.arctan2(-2 * xy, yy - xx) / 2, np.hypot(xx - yy, 2 * xy) / np.maximum(xx + yy, 1e-12) * np.clip(blurred(alpha, 4) * 2 - .6, 0, 1)
+
+
 def feather(hair, path):
     """元の髪の画像から、明るさ・毛の流れる向き・濃さ（毛先の透け）を読み、頂点の色に入れる。画像は glb に入れない。
     赤：明るさの半分、緑と青：向きの2倍角（glb の UV は下向き）、濃さ：1 で毛が詰まり、0 で毛がない。"""

@@ -1,6 +1,6 @@
 import {
   Box3, BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
-  IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Object3D, OctahedronGeometry, PlaneGeometry,
+  IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Object3D, PlaneGeometry,
   SphereGeometry, TorusGeometry, Vector2, MeshStandardMaterial,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -11,6 +11,19 @@ import { foliage } from './foliage.ts'
 import { steel, white } from './palette.ts'
 export { ink, mint, steel, teal, white } from './palette.ts'
 export const half = Math.PI / 2
+
+// 反った細い毛。左右を入れ替えても見えるよう、表と裏の両方の面を持つ。
+function hair() {
+  const shape = new BufferGeometry()
+  const rows = [[-.5, .32, 0], [-.18, .5, .1], [.18, .36, .5], [.5, 0, 1.3]]
+  // 高さは毛の太さを 1 とした値。反りは太さの約2倍。
+  shape.setAttribute('position', new Float32BufferAttribute(rows.flatMap(([x, half, bend]) =>
+    [x, -bend * 1.6 - half, 0, x, -bend * 1.6 + half, 0]), 3))
+  shape.setAttribute('normal', new Float32BufferAttribute(rows.flatMap(() => [0, 0, 1, 0, 0, 1]), 3))
+  const front = [0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5, 4, 6, 5, 5, 6, 7]
+  shape.setIndex([...front, ...front.toReversed()])
+  return shape
+}
 
 type Batch = { geometry: BufferGeometry; surface: string; fallback: string; items: { matrix: Matrix4; tint: string }[] }
 // Blender で作った家具を置く場所。読み込むまでは、同じ場所に箱を組んだ代わりの形を出す。
@@ -124,9 +137,9 @@ export class Model {
     this.put('eye', () => new SphereGeometry(.5, 24, 16), white, 'eye', 0, 0, 0, w, h, d, ry)
   }
 
-  // 眉の毛1本。
+  // 眉の毛1本。根元（-x）から毛先（+x）へ細くなり、少し反る。w を負にすると左右が入れ替わる。
   stroke(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, ry: number, rz: number) {
-    this.put('毛', () => new OctahedronGeometry(.5), tint, 'matte', x, y, z, w, h, d, ry, 0, rz)
+    this.put('毛', hair, tint, 'matte', x, y, z, w, h, d, ry, 0, rz)
   }
 
   // 高さごとの半径から、顔や服の丸みを作る。

@@ -255,7 +255,7 @@ def finish(name):
              os.path.join(os.path.abspath(OUT), f'{name}_hair.png'))
     else:
         tone = photo(body, path, face)
-    plant(body, hair, head, name)
+    plant(body, hair, head, name, os.path.join(ASSETS, 'hair', HAIR_OF[name], HAIR_OF[name] + '_diffuse.png'))
     # 頂点の色の透明度は、半分を境に、上が頭皮の濃さ、下がひげの濃さ。
     shaved = [k * BEARD.get(name, 0) for k in beard(body, head, mouth)]
     grown = [.5 + .5 * s if s > .02 else .5 - .5 * k for s, k in zip(scalp, shaved)]
@@ -270,7 +270,7 @@ def finish(name):
         bpy.data.objects.remove(objects.pop('eyes'))
         rims = {s: opening(body, head, s) for s in (1, -1)}
         blink(body, head, rims)
-        objects['lash'] = lashes(body, rig, head, rims)
+        objects['lash'] = lashes(body, rig, head, rims, woman)
     for o in bpy.context.scene.objects:
         o.select_set(o is rig or o in objects.values())
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, f'{name}.glb'), use_selection=True, export_format='GLB',

@@ -86,7 +86,7 @@ def burn(body, head, rng, ribbon, flow, n=3400):
             # 耳へ向かう分を消し、輪郭に沿わせる。
             into = min(0, dy * gy + dz * gz) * smooth(.012, .002, far)
             way = Vector((0, -(dz - gz * into), dy - gy * into))
-            along = flow.at(p)
+            along, _ = flow.at(p)
             way = way.normalized().lerp(along if along.dot(way) > 0 else -along, .85 * smooth(.012, .042, y))
             # 額のほうへは、はみ出させない。
             if y > .02:
