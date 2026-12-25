@@ -42,7 +42,8 @@ function clothes(m: Model, { shirt, staff }: Appearance) {
 type V = readonly [number, number, number]
 // 関節の位置（親の関節から見た位置）。患者は MakeHuman の体（mh/skeletons.ts）、職員は Blender で作った体の寸法。
 export function skeletonOf(look: Appearance): Skeleton | undefined {
-  if (look.staff) return undefined
+  // 医師は白衣がまだないので、元の体のまま。受付・看護師は女性の体に制服の色を付ける。
+  if (look.staff === '医師') return undefined
   return look.older ? (look.woman ? 'older_woman' : 'older_man') : look.woman ? 'woman' : 'man'
 }
 const classic: Record<string, V> = {

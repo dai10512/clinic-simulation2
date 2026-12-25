@@ -117,16 +117,20 @@
 - 体の比率は身長 1.76 m の実測値（Drillis & Contini）に合わせる。肩関節は身長の約 0.818（1.435 m）、上腕 0.31 m・前腕 0.245 m で、首は前から 4〜6 cm 見える。`figure.ts` と `people.py` の肩・腕の長さは同じ値にそろえる。腕を長くしたときは、打鍵・ドア・診察の角度を、手先が前と同じ位置に来るよう合わせ直す
 - 上まぶたには細いまつげを付ける（女性は少し濃く）。遠くからでも目の形が読めるように
 
-## 人物を MakeHuman の人体へ（2026-12-25・途中）
+## 人物を MakeHuman の人体へ（2026-12-25）
 
 - 一から作った体は形が粗く、手足が長すぎて日本人の体格に見えないため、MakeHuman（MPFB2）の人体に乗り換える
 - 生成は `scripts/blender/people_mh.py`。Blender 5.2 と MPFB2 2.0.18 の拡張機能、MakeHuman の system assets（CC0）を使う。拡張機能のコードは GPL-3.0 だが、配るのは書き出した glb だけ
   - 体・服・髪の形は CC0 のアセット。色はテクスチャを使わず、名前つきの単色の材質（skin・shirt・pants・shoe・hair・brow・eye）にして、`dress.ts` の色で塗る
   - 体格は race asian 1.0。男性 1.73 m・女性 1.56 m・高齢男性 1.66 m・高齢女性 1.50 m
   - 腕は基準の姿勢（下ろして 0.12 rad 開く）、脚はまっすぐ下へ向けてから形を固め、MakeHuman の 53 本の骨の重みを `figure.ts` の関節の名前（hips・chest・head・shoulder.L・finger.L など）へまとめる
-  - 見た目ごとに glb と関節の位置（`joints.json`）を書き出す。男性の比率は上腕 0.26 m・前腕 0.26 m・太もも 0.44 m・すね 0.41 m・肩の高さ 1.37 m で、いまの `figure.ts`（0.31・0.245・0.425・0.455・1.435）より腕が短い
-- 残り：`figure.ts` の関節を見た目ごとの位置にする／打鍵・ドア・診察の角度を合わせ直す／表情で動かす眉・まぶた（`face.ts`）を MakeHuman の顔に合わせる／白衣・名札など職員の服
-- 作り直し：`blender -b --factory-startup --python scripts/blender/people_mh.py -- <assets> <出力フォルダ> [見本.png]`
+  - 見た目ごとに glb と関節の位置（`src/presentation/scene/people/mh/` の `<見た目>.glb` と `skeletons.ts`）を書き出す。男性の比率は上腕 0.26 m・前腕 0.26 m・太もも 0.44 m・すね 0.41 m・肩の高さ 1.37 m で、いまの `figure.ts`（0.31・0.245・0.425・0.455・1.435）より腕が短い
+- 患者4種・待合に立つ人・受付・看護師を MakeHuman の体にした。`figure.ts` は `skeletons.ts` から関節の位置と手足の長さを読む（`frameOf`）。医師は白衣がないので元の体のまま
+  - 骨の結び付けは、腰を立った位置（`skeletons.ts` の hips）に戻してから行う。座った姿勢のまま結ぶと、体と目・眉・口がずれる
+  - 太ももが短いので、待合のベンチ（座面の高さ 0.542）では腰を前へ出して膝を座面の縁の先へ出す。診察室の丸椅子では動かさない
+  - 受付・看護師は女性の体に制服の色を塗る。名札はまだない
+- 残り：医師の白衣（MakeHuman の服に白衣がないため、別に作る）／職員の名札／打鍵・ドア・診察の角度を短い腕に合わせ直す
+- 作り直し：`blender -b --factory-startup --python scripts/blender/people_mh.py -- <assets> src/presentation/scene/people/mh [見本.png]`
 
 ## 工程20の間取り（2026-12-24）
 
