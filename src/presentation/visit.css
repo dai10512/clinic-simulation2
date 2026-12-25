@@ -70,6 +70,9 @@ main { min-height: 0; overflow: clip; padding: 0; }
   padding: 12px var(--pad);
 }
 .dock .fold { display: grid; place-items: center; min-height: 44px; min-width: 44px; padding: 0; }
+/* 横の欄は上へたたむので、開いているときは ^、たたんだときは v。 */
+.dock .fold svg { transition: transform .2s; }
+.dock .fold[aria-expanded="false"] svg { transform: rotate(180deg); }
 #visit-panel:not([hidden]), .controls {
   display: flex;
   flex-direction: column;

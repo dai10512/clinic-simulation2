@@ -28,6 +28,9 @@
 
 /* 縦持ち：上に院名の1行、まん中に 3D、下に作業の欄（シート）。 */
 @media (width < 900px) and (orientation: portrait), (max-width: 599px) {
+  /* 下のシートは下へたたむので、開いているときは v、たたんだときは ^。 */
+  .dock .fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .dock .fold[aria-expanded="false"] svg { transform: none; }
   .visit {
     --stick: clamp(52px, 8dvh, 76px);
     display: flex;

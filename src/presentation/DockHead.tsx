@@ -50,7 +50,7 @@ export function DockHead({ title, folded, leaving, toggle, heading, fold }: Dock
     <h1 ref={heading} tabIndex={-1}>{title}</h1>
     {!leaving && <button ref={fold} className="fold" aria-expanded={!folded} aria-controls="visit-panel"
       aria-label={folded ? '操作欄を開く' : '操作欄をたたむ'} title={folded ? '開く' : 'たたむ'} onClick={toggle}>
-      <Icon name={folded ? 'unfold' : 'fold'} size={24} />
+      <Icon name="fold" size={24} />
     </button>}
     <p className="patient">{patient ? `${patient.name}　${patient.age}歳 ${patient.sex}` : '待合'}</p>
     <p className="hud-guide" aria-live="polite" title={guide.next}>
