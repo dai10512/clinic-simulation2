@@ -22,11 +22,11 @@ function wellFormed(tasks: ShiftTask[]) {
 }
 
 describe('医療事務の勤務', () => {
-  it('3人分の受付・会計と、2回の呼び出し、1回の予約がある', () => {
+  it('3人分の受付・会計と、2回の呼び出し、1回の予約と電話がある', () => {
     for (let seed = 1; seed < 30; seed++) {
       const tasks = clerkShift(cases, seeded(seed))
       wellFormed(tasks)
-      expect(tasks.map(t => t.scene).sort()).toEqual(['予約', '会計', '会計', '会計', '受付', '受付', '受付', '呼び出し', '呼び出し'])
+      expect(tasks.map(t => t.scene).sort()).toEqual(['予約', '会計', '会計', '会計', '受付', '受付', '受付', '呼び出し', '呼び出し', '電話'])
       // 受付3件のうち、そのまま受け付けるのは1件だけ
       expect(tasks.filter(t => t.scene === '受付' && t.options.find(o => o.id === 'accept')!.correct)).toHaveLength(1)
     }

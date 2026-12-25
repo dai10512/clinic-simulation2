@@ -3,7 +3,7 @@ import type { ShiftOption, ShiftTask } from './shift'
 import { shuffle } from './shuffle'
 
 /**
- * 医療事務の勤務：受付（保険証の照合）・呼び出し・会計・予約。
+ * 医療事務の勤務：受付（保険証の照合）・呼び出し・会計・予約と、電話の問い合わせ。
  * 医療の判断は入れない。保険証・金額は、実在の制度によらない架空の簡略化。
  */
 
@@ -135,6 +135,37 @@ function bookTask(data: CaseData, random: () => number): ShiftTask {
   }
 }
 
+// 架空の受付時間。○は受け付ける、－は休み。
+const hours: [string, string, string][] = [
+  ['月〜金', '○', '○'],
+  ['土曜', '○', '－'],
+  ['日曜・祝日', '－', '－'],
+]
+const questions: { ask: string; open: boolean; why: string }[] = [
+  { ask: '土曜の午後は診てもらえますか', open: false, why: '土曜は午前だけです。午後は休みなので、午前か平日をすすめます。' },
+  { ask: '土曜の午前は診てもらえますか', open: true, why: '土曜の午前は受け付けています。' },
+  { ask: '水曜の午後は診てもらえますか', open: true, why: '平日（月〜金）は午前・午後とも受け付けています。' },
+  { ask: '日曜の午前は診てもらえますか', open: false, why: '日曜・祝日は休みです。月曜からの受付をすすめます。' },
+]
+
+/** 電話の問い合わせ。受付時間の表を見て答える（時間は架空）。 */
+function phoneTask(random: () => number): ShiftTask {
+  const q = questions[Math.floor(random() * questions.length)]!
+  return {
+    id: 'phone',
+    scene: '電話',
+    patient: '電話の方',
+    prompt: `開院前に電話が鳴りました。「${q.ask}」と聞かれています。受付時間の表を見て答えましょう。`,
+    cards: [{ title: '受付時間', rows: [['', '午前　午後'], ...hours.map(([d, am, pm]) => [d, `${am}　　${pm}`] as [string, string])] }],
+    options: [
+      { id: 'open', label: 'はい、受け付けています', correct: q.open },
+      { id: 'closed', label: 'その時間はお休みです', correct: !q.open },
+    ],
+    pick: 1,
+    explanation: q.why,
+  }
+}
+
 /** 3人分の勤務。受付 → 呼び出し → 会計が、人ごとに重なって進む。 */
 export function clerkShift(cases: readonly CaseData[], random: () => number = Math.random): ShiftTask[] {
   const order = shuffle(cases, random).slice(0, 3)
@@ -157,6 +188,7 @@ export function clerkShift(cases: readonly CaseData[], random: () => number = Ma
     waiting.splice(waiting.indexOf(Math.min(...waiting)), 1)
   }
   const pay = (i: number) => { if (order[i]) tasks.push(payTask(order[i], random)) }
+  tasks.push(phoneTask(random))
   arrive(0)
   arrive(1)
   call()

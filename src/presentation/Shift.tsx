@@ -28,6 +28,9 @@ function Cards({ task }: { task: ShiftTask }) {
   </div>
 }
 
+// 名前には「さん」を付ける。「電話の方」のような呼び方には付けない。
+const who = (patient: string) => patient.endsWith('方') ? patient : `${patient}さん`
+
 function Task({ task, picks }: { task: ShiftTask; picks: string[] }) {
   const pick = useShift(s => s.pick)
   const done = answered(task, picks)
@@ -52,7 +55,7 @@ function Task({ task, picks }: { task: ShiftTask; picks: string[] }) {
     </div>
     <div aria-live="polite">
       {!done && picks.length > 0 && <p className="shift-left">あと{task.pick - picks.length}つ選んでください</p>}
-      {replies.map(option => <div key={option!.id} className="speech"><b>{task.patient}さん</b>{option!.reply}</div>)}
+      {replies.map(option => <div key={option!.id} className="speech"><b>{who(task.patient)}</b>{option!.reply}</div>)}
       {done && <div className="shift-feedback" data-good={got === full}>
         <b>{got === full ? 'よくできました' : task.pick > 1 ? `${got} / ${full}` : 'ちがいます'}</b>
         {task.explanation}
@@ -72,7 +75,7 @@ function Result({ role, restart }: { role: StaffRole; restart: () => void }) {
       <h2>見直すところ</h2>
       <ul className="misses">
         {misses.map(({ task, chosen, correct }) => <li key={task.id}>
-          <b>{task.scene}・{task.patient}さん</b>
+          <b>{task.scene}・{who(task.patient)}</b>
           <div>選んだもの：{chosen.length ? chosen.join('、') : 'なし'}</div>
           <div>正解：{correct.join('、')}</div>
           <small>{task.explanation}</small>
@@ -134,7 +137,7 @@ export function StaffShift({ role }: { role: StaffRole }) {
         <section className="dock" aria-label="操作欄">
           <div className="dock-head">
             <h1 ref={heading} tabIndex={-1}>{title}</h1>
-            <p className="patient">{finished ? `${role}の勤務` : task ? `${task.patient}さん` : ''}</p>
+            <p className="patient">{finished ? `${role}の勤務` : task ? who(task.patient) : ''}</p>
             <p className="hud-guide"><span>{finished ? '外した場面を見直しましょう' : `${role}の勤務　${Math.min(index + 1, tasks.length)} / ${tasks.length}`}</span></p>
           </div>
           <div id="visit-panel" key={`${role}-${index}`}>
