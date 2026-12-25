@@ -24,7 +24,7 @@ export const { skin } = people
 const line = '#2e2322'
 const lid = '#c99886'
 // 閉じたまぶた。まわりとなじむよう、肌よりわずかに暗くする。
-const closedLid = '#' + new Color(skin).lerp(new Color(lid), .12).getHexString()
+const closedLid = '#' + new Color(skin).lerp(new Color(lid), .24).getHexString()
 const mouthLine = '#7a4a44'
 
 // 顔の面・鼻・耳・髪は MakeHuman の頭（mh/*.glb）。ここでは動かす部品（目・眉・口）だけを、
@@ -91,7 +91,7 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
   })
   // 閉じた目のまぶた。目を縮めたあとの穴を肌の色でふさぐ。閉じるときだけ見せる。
   const lids = [1, -1].map(s => feature(head, s * .031, 0, at.eye - .0015, () => {
-    m.ball(s * .0006, .0008, 0, .0278, .0168, .0118, closedLid, s * .34)
+    m.ball(s * -.0001, .0010, .0002, .0288, .0162, .0110, closedLid, s * .32)
   }))
 
   lids.forEach(part => { part.visible = false })
