@@ -92,7 +92,7 @@ def hem(suit, head):
     bm.from_mesh(suit.data)
     rim = [v for v in bm.verts if v.is_boundary and v.co.z > head.z - .3 and abs(v.co.x - head.x) < .16]
     near = {v: [e.other_vert(v) for e in v.link_edges if e.is_boundary] for v in rim}
-    for _ in range(14):
+    for _ in range(60):
         # 縮まないよう、ならしたぶんの大半を次の一手で戻す。
         for k in (.5, -.52):
             to = {v: v.co + (sum((n.co for n in ns), Vector()) / len(ns) - v.co) * k for v, ns in near.items() if len(ns) == 2}
