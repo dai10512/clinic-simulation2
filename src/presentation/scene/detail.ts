@@ -80,8 +80,12 @@ const surfaces: Record<Detail, string> = {
   `,
   // 織り目と、体に沿うゆるいしわ。
   cloth: /* glsl */`
-    vec3 bend = rest * vec3(1., 1.7, 1.) + .05 * vec3(noise3(rest * 6.), noise3(rest * 6. + 9.), noise3(rest * 6. + 17.));
-    float fold = noise3(bend * 11.) + noise3(bend * 23. + 5.) * .45 + noise3(bend * 51. + 9.) * .16;
+    vec3 bend = rest + .06 * vec3(noise3(rest * 6.), noise3(rest * 6. + 9.), noise3(rest * 6. + 17.));
+    // 体に引かれた横のしわと、下へ垂れる縦のしわを、場所ごとに入れ替える。しわは細い山で、あいだは平らにする。
+    float across = 1. - abs(noise3(bend * vec3(7., 21., 7.)) * 2. - 1.);
+    float down = 1. - abs(noise3(bend * vec3(23., 5., 23.) + 5.) * 2. - 1.);
+    float crease = mix(across * across, down * down, smoothstep(.35, .65, noise3(rest * 5. + 3.)));
+    float fold = noise3(bend * 8.) * .9 + crease * .5;
     float weave = sin(rest.y * 2900.) * sin((rest.x + rest.z) * 2900.) * visibleAt(.0011);
     height = fold * .0072;
     tone = vec3(.93 + .05 * fold + .03 * noise3(rest * 240.) + .05 * weave);
