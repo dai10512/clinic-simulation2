@@ -1,10 +1,12 @@
-import { ShaderChunk, type MeshStandardMaterial } from 'three'
+import { strandLights, strandNoise, strands } from './strands.ts'
+import { Color, ShaderChunk, type MeshStandardMaterial } from 'three'
 
 // 画像を使わずに、表面の細かな凹凸と色むらを足す。形の元の位置から計算するので、動いても模様は体に付いてくる。
-export type Detail = 'skin' | 'hair' | 'cloth' | 'leaf' | 'grass' | 'printed'
+export type Detail = 'skin' | 'hair' | 'strands' | 'cloth' | 'leaf' | 'grass' | 'printed' | 'eye'
 
 const noise = /* glsl */`
   varying vec3 rest;
+  varying vec2 chart;
   float hash3(vec3 p) {
     p = fract(p * .1031);
     p += dot(p, p.zyx + 31.32);
@@ -47,7 +49,18 @@ const surfaces: Record<Detail, string> = {
     float pore = noise3(rest * 900.) * visibleAt(.0011);
     height = pore * .00016 + noise3(rest * 260.) * .00016 * visibleAt(.0038);
     rough = patchy * .16;
+    // 髪の下の頭皮。生え際は、短い毛の濃さにむらを付けて肌へなじませる。
+    #ifdef USE_COLOR_ALPHA
+      // face_mh.py の BRIGHT。
+      tone *= 1.25;
+      float stubble = noise3(rest * vec3(900., 260., 900.)) * visibleAt(.0016) + noise3(rest * 330.) * .5;
+      float covered = smoothstep(.3, .8, vColor.a + (stubble - .6) * .5);
+      diffuseColor.rgb = mix(diffuseColor.rgb, scalp * mix(.6, 1., smoothstep(.04, .3, scalp.g)), covered);
+      tone = mix(tone, vec3(1.), covered);
+      rough += covered * .3;
+    #endif
   `,
+  strands,
   // つむじから下へ流れる毛束。
   hair: /* glsl */`
     vec3 q = rest - crown;
@@ -83,6 +96,22 @@ const surfaces: Record<Detail, string> = {
     height = 0.;
     rough = 0.;
   `,
+  // 白目・虹彩の筋・瞳。上まぶたの影を上に落とす。rest は顔に平行な向きの m。
+  eye: /* glsl */`
+    vec2 e = rest.xy + vec2(0., .0002);
+    float r = length(e);
+    float ray = noise3(vec3(normalize(e + 1e-6) * 7., r * 260.)) * .6 + noise3(vec3(normalize(e + 1e-6) * 19., 4.)) * .4;
+    float soft = max(fwidth(r), .0002);
+    vec3 white = mix(vec3(.80, .77, .74), vec3(.74, .50, .45), smoothstep(.0065, .0125, abs(rest.x)));
+    vec3 brown = mix(vec3(.035, .016, .009), vec3(.20, .095, .045), ray * smoothstep(.0018, .0034, r));
+    brown *= 1. + .9 * smoothstep(.001, -.004, e.y);
+    brown = mix(brown, vec3(.012, .008, .007), smoothstep(.0042, .0053, r));
+    brown = mix(vec3(.004), brown, smoothstep(.0019 - soft, .0021 + soft, r));
+    tone = mix(brown, white, smoothstep(.0051 - soft, .0054 + soft, r));
+    tone *= mix(1., .34, smoothstep(.0008, .0056, rest.y));
+    height = 0.;
+    rough = 0.;
+  `,
   // 描いた模様の濃淡をそのまま溝の深さに使う。
   printed: /* glsl */`
     float ink = texture2D(map, vMapUv).g;
@@ -98,23 +127,31 @@ const lights = ShaderChunk.lights_physical_pars_fragment
   vec3 irradiance = saturate((dot(geometryNormal, directLight.direction) + wrap) / ((1. + wrap) * (1. + wrap))) * directLight.color;`)
   .replace('irradiance * specularBRDF', 'dotNL * directLight.color * specularBRDF')
 
-export function detail<T extends MeshStandardMaterial>(material: T, kind: Detail, options: { depth?: number; crown?: readonly number[] } = {}) {
+export function detail<T extends MeshStandardMaterial>(material: T, kind: Detail, options: { depth?: number; crown?: readonly number[]; scalp?: string } = {}) {
   const before = material.onBeforeCompile
   const number = (n: number) => n.toFixed(5)
-  const { depth = .001, crown = [0, 0, 0] } = options
+  const { depth = .001, crown = [0, 0, 0], scalp = '#000000' } = options
+  const under = new Color(scalp).toArray()
   material.onBeforeCompile = (shader, gl) => {
     before.call(material, shader, gl)
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 rest;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 rest;\nvarying vec2 chart;\nvarying vec3 hairLay;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         rest = position;
+        chart = uv;
+        hairLay = normalMatrix * (position - vec3(${crown.map(number).join()}));
         #if defined(USE_INSTANCING) && defined(WORLD_DETAIL)
           rest = (instanceMatrix * vec4(position, 1.)).xyz;
         #endif`)
     let code = shader.fragmentShader
+    // 透ける所は、傾きの計算（となりの画素との差）が終わってから捨てる。
+    if (kind === 'strands') code = code
+      .replace('#include <lights_physical_pars_fragment>', strandLights)
+      .replace('#include <opaque_fragment>', 'if (diffuseColor.a < .04) discard;\n#include <opaque_fragment>')
     if (kind === 'skin') code = code.replace('#include <lights_physical_pars_fragment>', lights)
     shader.fragmentShader = code
-      .replace('void main() {', `${noise}
+      .replace('void main() {', `${noise}${kind === 'strands' ? strandNoise : ''}
+        const vec3 scalp = vec3(${under.map(number).join()});
         const float depth = ${number(depth)};
         const vec3 crown = vec3(${crown.map(number).join()});
         void main() {`)
@@ -127,7 +164,7 @@ export function detail<T extends MeshStandardMaterial>(material: T, kind: Detail
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + rough, .05, 1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumped(normal, height, faceDirection);')
   }
-  if (kind === 'leaf' || kind === 'grass') material.defines = { ...material.defines, WORLD_DETAIL: 1 }
-  material.customProgramCacheKey = () => [kind, depth, ...crown, material.defines?.OAK].join()
+  if (kind === 'leaf' || kind === 'grass' || kind === 'eye') material.defines = { ...material.defines, WORLD_DETAIL: 1 }
+  material.customProgramCacheKey = () => [kind, depth, ...crown, scalp, material.defines?.OAK].join()
   return material
 }

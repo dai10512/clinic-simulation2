@@ -1,11 +1,12 @@
 import {
   Box3, BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group,
-  IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Object3D, PlaneGeometry,
+  IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Object3D, OctahedronGeometry, PlaneGeometry,
   SphereGeometry, TorusGeometry, Vector2, MeshStandardMaterial,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Block } from './motion.ts'
 import { finish } from './finishes.ts'
+import { foliage } from './foliage.ts'
 
 import { steel, white } from './palette.ts'
 export { ink, mint, steel, teal, white } from './palette.ts'
@@ -118,6 +119,16 @@ export class Model {
     this.put('ball', () => new SphereGeometry(.5, 14, 10), tint, 'matte', x, y, z, w, h, d, ry, 0, rz)
   }
 
+  // 目玉。白目・虹彩・瞳は材質（detail.ts の eye）で描く。
+  eye(w: number, h: number, d: number, ry: number) {
+    this.put('eye', () => new SphereGeometry(.5, 24, 16), white, 'eye', 0, 0, 0, w, h, d, ry)
+  }
+
+  // 眉の毛1本。
+  stroke(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, ry: number, rz: number) {
+    this.put('毛', () => new OctahedronGeometry(.5), tint, 'matte', x, y, z, w, h, d, ry, 0, rz)
+  }
+
   // 高さごとの半径から、顔や服の丸みを作る。
   contour(profile: number[][], depth: number, tint: string) {
     this.put('輪郭' + profile.join(), () => new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 32),
@@ -139,8 +150,13 @@ export class Model {
     this.put('眼鏡', () => new TorusGeometry(.039, .0038, 6, 28), tint, 'matte', x, y, z, 1, .79, 1)
   }
 
+  // 遠くの林。葉は見えないので、丸い形のまま描く。
+  grove(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, angle: number) {
+    this.put('grove', () => new IcosahedronGeometry(.5, 3), tint, 'leaf', x, y, z, w, h, d, angle)
+  }
+
   bush(x: number, y: number, z: number, w: number, h: number, d: number, tint: string, angle: number) {
-    this.put('bush', () => new IcosahedronGeometry(.5, 2), tint, 'leaf', x, y, z, w, h, d, angle)
+    this.put('bush', foliage, tint, 'leaf', x, y, z, w, h, d, angle)
   }
 
   rod(x: number, y: number, z: number, diameter: number, height: number, tint: string, rx = 0, rz = 0, taper = 1) {

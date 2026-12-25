@@ -108,15 +108,15 @@ const dressed = new WeakSet<Object3D>()
 const materials = new Map<string, MeshStandardMaterial>()
 // 白衣は前が開いていて内側も見えるので、両面を描く。ほかは外側だけ。
 // 頭は頂点の色（唇・頬・しわの濃さ）を肌の色に掛ける。
-function material(color: string, open = false, tinted = false, kind?: Detail, crown?: readonly number[]) {
-  const key = [color, open, tinted, kind, crown].join()
+function material(color: string, open = false, tinted = false, kind?: Detail, crown?: readonly number[], scalp?: string) {
+  const key = [color, open, tinted, kind, crown, scalp].join()
   let found = materials.get(key)
   if (!found) {
     found = new MeshStandardMaterial({
-      color, roughness: kind === 'hair' ? .5 : kind === 'skin' ? .56 : kind === 'cloth' ? .92 : .6,
-      side: open ? DoubleSide : FrontSide, shadowSide: BackSide, vertexColors: tinted,
+      color, roughness: kind === 'hair' || kind === 'strands' ? .5 : kind === 'skin' ? .56 : kind === 'cloth' ? .92 : .6,
+      side: open ? DoubleSide : FrontSide, shadowSide: BackSide, vertexColors: tinted, alphaToCoverage: kind === 'strands',
     })
-    if (kind) detail(found, kind, { crown })
+    if (kind) detail(found, kind, { crown, scalp })
     materials.set(key, found)
   }
   return found
@@ -169,9 +169,11 @@ export function wear(root: Object3D, look: Appearance, templates: Template[]) {
     const name = (mesh.material as { name: string }).name
     const tinted = mesh.geometry.hasAttribute('color')
     const color = paint[name] ?? white
-    const kind = kindOf(name, color)
+    const plain = kindOf(name, color)
+    const kind = plain === 'hair' && tinted ? 'strands' : plain
     const clothed = new SkinnedMesh(mesh.geometry,
-      material(color, name === 'coat' || name === 'lapel' || name === 'knit', tinted, kind, kind === 'hair' ? crownOf(mesh) : undefined))
+      material(color, name === 'coat' || name === 'lapel' || name === 'knit', tinted, kind, plain === 'hair' ? crownOf(mesh) : undefined,
+        kind === 'skin' && tinted ? look.hair : undefined))
     clothed.castShadow = true
     clothed.receiveShadow = true
     clothed.frustumCulled = false

@@ -21,7 +21,6 @@ export type Appearance = {
 }
 
 export const { skin } = people
-const iris = '#4a3428'
 const line = '#2e2322'
 const lid = '#c99886'
 const mouthLine = '#7a4a44'
@@ -77,14 +76,12 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
   }
   const browColor = older ? '#8a8079' : hair
   const lashColor = '#1d1615'
-  const lashH = woman ? .0027 : .0019
-  // 白目・虹彩・瞳・光。顔の丸みに合わせて目じりを奥へ向ける。
+  const lashH = woman ? .0019 : .0014
+  // 目玉と、窓の光の映り込み。顔の丸みに合わせて目じりを奥へ向ける。
   const eyes = [1, -1].map(s => {
     const eye = feature(head, s * .031, 0, at.eye - .0015, () => {
-      m.ball(0, 0, 0, .025, .0118, .009, '#efe8e0', s * .3)
-      m.ball(-s * .0008, -.0003, .0036, .0098, .0098, .004, iris, s * .3)
-      m.ball(-s * .0008, -.0003, .0052, .0046, .0046, .0026, '#17110f', s * .3)
-      m.ball(-.0018, .0019, .0062, .0018, .0018, .0012, white)
+      m.eye(.025, .0118, .0104, s * .3)
+      m.ball(-.0015, .0017, .0048, .0014, .0014, .0006, white)
     })
     eye.name = (s < 0 ? '右' : '左') + 'の目'
     return eye
@@ -105,9 +102,21 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
       // まつげ：上まぶたの縁に沿う細い帯と、目じりで外上へはねる毛先。女性は少し濃く長く。
       // 仮の頭にはまぶたがないので、白目の上に、上まぶたの線としわも置く。目と一緒に閉じる。
       const lash = feature(set, s * .031, 0, plain ? at.eye - .0015 : 0, () => {
-        for (const part of fit.lash) strip(s, part, lashH, .0022, lashColor)
-        if (woman && !plain) strip(s, fit.wing, lashH, .0022, lashColor)
-        if (!plain) return
+        for (const part of fit.lash) strip(s, part, plain ? lashH : lashH * .7, .0022, lashColor)
+        if (!plain) {
+          // 毛は目頭から目じりへ向かって長くなり、外へ開く。
+          const n = woman ? 5 : 3
+          fit.lash.forEach(([x, y, z, turn, , length], i) => {
+            for (let j = 0; j < n; j++) {
+              const out = (i + j / n) / fit.lash.length
+              const long = (woman ? .0026 : .0015) * (.6 + .7 * out)
+              const lean = 1.75 - 1.05 * out
+              m.stroke(s * (x + (j / n - .4) * length * .8 + Math.cos(lean) * long * .4), y + Math.sin(lean) * long * .4, z + .0012,
+                long, .0004, .0007, lashColor, s * turn, s * lean)
+            }
+          })
+          return
+        }
         m.ball(0, .0046, .0022, .026, .0014, .006, line, s * .3, -s * .07)
         m.ball(0, .0082, .0012, .022, .0011, .005, lid, s * .3, -s * .05)
         m.ball(s * .001, .0053, .0034, .0265, lashH, .004, lashColor, s * .3, -s * .06)
@@ -117,14 +126,28 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
       // 眉：面が外へ向かって奥へ下がるので、小さな玉を、測った奥行きと角で面に寝かせる。
       // 斜めの所では面に沿って長くして、正面から見てつながった線にする。
       const brow = feature(set, s * .031, .021, 0, () => {
-        browParts.forEach(([x, y, tilt, h], i) => {
-          const [z, turn] = fit.brow[i]
-          m.ball(s * x, y, z, .0074 / Math.cos(turn), h, .0034, browColor, s * turn, -s * tilt)
-        })
+        if (plain) {
+          browParts.forEach(([x, y, tilt, h], i) => {
+            const [z, turn] = fit.brow[i]
+            m.ball(s * x, y, z, .0074 / Math.cos(turn), h, .0034, browColor, s * turn, -s * tilt)
+          })
+          return
+        }
+        // 肌に落ちる淡い下地の上に、細い毛を1本ずつ寝かせる。眉頭は立ち、眉じりへ向かって寝る。
+        for (let i = 0; i < 96; i++) {
+          const k = (i * .618034) % 1 * (browParts.length - 1.001)
+          const n = Math.floor(k)
+          const f = k - n
+          const [x, y, tilt, h] = browParts[n].map((v, j) => v + (browParts[n + 1][j] - v) * f)
+          const [z, turn] = fit.brow[n].map((v, j) => v + (fit.brow[n + 1][j] - v) * f)
+          const spread = ((i * .754878) % 1 - .5) * h * 1.15
+          const lean = .95 - k * .15 + .35 * ((i * .569840) % 1 - .5) - (spread > 0 ? .35 : 0)
+          m.stroke(s * x, y + spread, z + .0009, .0062 / Math.cos(turn), .00062, .0009, browColor, s * turn, s * (lean - tilt * .4))
+        }
       })
       // 口角：口の線の端を支点にして、面に沿って外へ伸びる。支点で回すので、下がっても線とつながる。
       const [x, y, z, turn, tilt, length] = fit.corner
-      const corner = feature(set, s * x, y, z, () => m.ball(s * length * .38, 0, 0, length, .0017, .003, mouthLine))
+      const corner = feature(set, s * x, y, z, () => m.ball(s * length * .2, 0, 0, length * .62, plain ? .0017 : .001, .003, mouthLine))
       brow.name = (s < 0 ? '右' : '左') + 'の眉'
       return (lift: number, drop: number) => {
         const eye = eyes[s > 0 ? 0 : 1]
@@ -139,7 +162,7 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
     const right = side(-1)
     // 口の線：唇の合わせ目の曲がりに沿って、細い玉を重ねてつなぐ。
     const mouth = feature(set, 0, fit.mouthY, 0, () => {
-      for (const s of [-1, 1]) for (const part of fit.mouth) strip(s, part, .0017, .0022, mouthLine)
+      for (const s of [-1, 1]) for (const part of fit.mouth) strip(s, part, plain ? .0017 : .0011, .0022, mouthLine)
     })
     const lines = feature(set, .03, .036, 0, () => {
       m.ball(0, 0, fit.fore[0][0], .032, .0016, .003, '#b97c68', fit.fore[0][1], -.04)

@@ -14,6 +14,7 @@ import { dress } from './people/dress'
 import { createClinic } from './world'
 import { furnishLater } from './furnish'
 import { Lighting } from './Lighting'
+import { Sky } from './Sky'
 import { Picture, surround } from './picture'
 import { ViewControls } from './ViewControls'
 import './scene.css'
@@ -164,6 +165,7 @@ function Stage({ nav, fail, phase, rect, numbers, view, finish, chart, project, 
     }
   }, 1)
   return <>
+    <Sky />
     <Lighting small={small} rich={rich} />
     <primitive object={model.main} dispose={null} />
   </>
@@ -213,7 +215,7 @@ export default function ClinicScene({ locked, finish, view, ...monitor }: Monito
     <span className="scene-loading" aria-hidden="true">読み込み中…</span>
     <div className="viewport">
       {rect && <Canvas frameloop="demand" shadows={{ autoUpdate: false, type: PCFShadowMap }}
-        gl={{ toneMapping: NeutralToneMapping, toneMappingExposure: .9 }}
+        gl={{ alpha: false, toneMapping: NeutralToneMapping, toneMappingExposure: .9 }}
         dpr={[1, matchMedia('(pointer: coarse)').matches ? 1 : 1.6]}
         camera={{ near: .035, far: 160, fov: 63 }}>
         <Stage {...monitor} view={view} finish={finish} nav={nav} fail={fail} phase={phase} rect={rect} numbers={numbers} />

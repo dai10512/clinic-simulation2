@@ -1,10 +1,12 @@
 """people_mh.py が作った glb の顔を仕上げる（people_mh.py のあとに、1回だけ走らせる）。
 
-  blender -b --factory-startup --python-exit-code 1 --python scripts/blender/face_mh.py -- <入力フォルダ> <出力フォルダ>
+  blender -b --factory-startup --python-exit-code 1 --python scripts/blender/face_mh.py -- <入力フォルダ> <出力フォルダ> <system_assets>
 
 - 顔の面を細かくし、輪郭の角をなめらかにする
 - 目を少し開き、鼻とあごを細くし、口角を少し上げる
-- 唇・頬・鼻先・まぶたの色を、頂点の色（肌の色に掛ける）で付ける
+- 肌の画像の色むらと、唇・頬・鼻先・まぶたの色を、頂点の色（肌の色に掛ける）で付ける（画像は glb に入れない）
+- 髪の下の頭皮の濃さを、同じ頂点の色の透明度に入れる（生え際を dress.ts がぼかす）
+- 髪の画像から、毛先の透けと毛の流れを頂点の色に写す（画像は glb に入れない）
 - 女性の前髪を横へ流し、両目が見えるようにする
 終わったら node scripts/fit-face.mjs で、眉・まつげ・口を面に合わせ直す。
 """
@@ -13,15 +15,23 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hair_mh import cap, lift
+from hair_mh import cap, feather, lift, photo
 
-SRC, OUT = sys.argv[sys.argv.index('--') + 1:][:2]
+SRC, OUT, ASSETS = sys.argv[sys.argv.index('--') + 1:][:3]
 JOINTS = json.load(open(os.path.join(SRC, 'joints.json')))
 # 唇の合わせ目の高さ（faceFit.ts の mouthY）と、色の濃さ。
 LOOKS = {
     'man': (-.0755, .55), 'woman': (-.0645, 1), 'older_man': (-.0755, .45),
     'older_woman': (-.0635, .75), 'doctor': (-.0755, .55),
 }
+HAIR_OF = {'man': 'short02', 'woman': 'bob02', 'older_man': 'short04', 'older_woman': 'bob01', 'doctor': 'short02'}
+SKIN_OF = {
+    'man': 'young_asian_male/young_lightskinned_male_diffuse3', 'woman': 'young_asian_female/young_lightskinned_female_diffuse3',
+    'older_man': 'old_asian_male/old_lightskinned_male_diffuse2', 'older_woman': 'old_asian_female/old_lightskinned_female_diffuse2',
+    'doctor': 'middleage_asian_male/middleage_lightskinned_male_diffuse2',
+}
+# 頂点の色は 1 までなので、明るい所のぶんを割っておき、detail.ts の skin で掛け戻す。
+BRIGHT = 1.25
 EYE_X = .031
 MOUTH_X = .0245
 
@@ -73,13 +83,30 @@ def sculpt(obj, head, woman):
         v.co.z += dy
 
 
-def tint(obj, head, woman, older, strength):
+def hem(suit, head):
+    """襟ぐりの縁のぎざぎざを、縁に沿ってならす。"""
+    bm = bmesh.new()
+    bm.from_mesh(suit.data)
+    rim = [v for v in bm.verts if v.is_boundary and v.co.z > head.z - .3 and abs(v.co.x - head.x) < .16]
+    near = {v: [e.other_vert(v) for e in v.link_edges if e.is_boundary] for v in rim}
+    for _ in range(14):
+        # 縮まないよう、ならしたぶんの大半を次の一手で戻す。
+        for k in (.5, -.52):
+            to = {v: v.co + (sum((n.co for n in ns), Vector()) / len(ns) - v.co) * k for v, ns in near.items() if len(ns) == 2}
+            for v, co in to.items():
+                v.co = co
+    print('HEM', len(rim))
+    bm.to_mesh(suit.data)
+    bm.free()
+
+
+def tint(obj, head, woman, older, strength, scalp, tone):
     """肌の色に掛ける頂点の色。1 が肌の色のまま。"""
     layer = obj.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
-    lip = (.84, .47, .56) if woman else (.84, .60, .64)
+    lip = (.88, .58, .62) if woman else (.88, .68, .70)
     for v in obj.data.vertices:
         x, y, z = v.co.x - head.x, v.co.z - head.z, -(v.co.y - head.y)
-        c = [1, 1, 1]
+        c = [t ** .8 for t in tone[v.index]]
 
         def mix(color, k):
             for i in range(3):
@@ -87,9 +114,9 @@ def tint(obj, head, woman, older, strength):
         if y > -.14 and z > -.01:
             a = abs(x)
             # 頬・鼻先・耳の血色、目のまわりの影。
-            mix((1, .74, .70), (.55 if woman else .35) * bump(a, y, .043, -.032, .019, .015) * step(0, .03, z))
-            mix((1, .80, .76), .4 * bump(a, y, 0, -.036, .013, .010) * step(.06, .08, z))
-            mix((.86, .70, .64), (.5 if older else .38) * bump(a, y, EYE_X, .007, .018, .006) * step(.03, .05, z))
+            mix((1, .74, .70), (.4 if woman else .15) * bump(a, y, .043, -.032, .019, .015) * step(0, .03, z))
+            mix((1, .80, .76), .2 * bump(a, y, 0, -.036, .013, .010) * step(.06, .08, z))
+            mix((.86, .70, .64), (.3 if older else .22) * bump(a, y, EYE_X, .007, .018, .006) * step(.03, .05, z))
             mix((.86, .74, .70), (.3 if older else .08) * bump(a, y, EYE_X, -.012, .015, .005) * step(.03, .05, z))
             # 唇：合わせ目から上下へ。口角で細くなり、上唇の真ん中は少しくぼむ。
             t = min(1, a / MOUTH_X)
@@ -98,9 +125,9 @@ def tint(obj, head, woman, older, strength):
             top = (.0078 - .0012 * bump(a, 0, 0, 0, .004, 1)) * taper
             low = .0092 * taper
             edge = top if d > 0 else low
-            k = (1 - step(edge - .0011, edge + .0011, abs(d))) * (1 - step(.94, 1.02, a / MOUTH_X)) * step(.03, .045, z)
-            mix(lip, k * (.55 + .45 * strength))
-        layer.data[v.index].color = (*c, 1)
+            k = (1 - step(edge - .0024, edge + .0016, abs(d))) * (1 - step(.94, 1.02, a / MOUTH_X)) * step(.03, .045, z)
+            mix(lip, k * (.2 + .4 * strength))
+        layer.data[v.index].color = (*(min(1, i / BRIGHT) for i in c), scalp[v.index])
     obj.data.color_attributes.active_color = layer
     obj.data.color_attributes.render_color_index = 0
 
@@ -169,29 +196,35 @@ def finish(name):
     if 'Color' in body.data.color_attributes:
         raise SystemExit(f'{name} は仕上げ済み。people_mh.py の出力から始める')
     woman, older = 'woman' in name, 'older' in name
-    for obj in (body, hair):
+    for obj in (body, hair, objects['suit']):
         for attr in ('custom_normal',):
             if attr in obj.data.attributes:
                 obj.data.attributes.remove(obj.data.attributes[attr])
         obj.data.polygons.foreach_set('use_smooth', [True] * len(obj.data.polygons))
     refine(body, head)
+    hem(objects['suit'], head)
     sculpt(body, head, woman)
     if woman:
         sweep(hair, head, older)
+    feather(hair, os.path.join(ASSETS, 'hair', HAIR_OF[name], HAIR_OF[name] + '_diffuse.png'))
     lift(body, hair)
-    # 髪が動いたので、頭皮の塗りをやり直す。
     skin = next(m for m in body.data.materials if m.name == 'skin')
-    scalp = next(m for m in body.data.materials if m.name == 'hair')
     body.data.materials.clear()
     body.data.materials.append(skin)
     body.data.polygons.foreach_set('material_index', [0] * len(body.data.polygons))
-    cap(body, hair, scalp)
+    scalp = cap(body, hair)
     # 塗った頭皮を少し沈め、髪を突き抜けないようにする。
-    under = {i for p in body.data.polygons if p.material_index for i in p.vertices}
-    normals = {i: body.data.vertices[i].normal.copy() for i in under}
-    for i, n in normals.items():
-        body.data.vertices[i].co -= n * .0025
-    tint(body, head, woman, older, strength)
+    normals = [v.normal.copy() for v in body.data.vertices]
+    for v, n in zip(body.data.vertices, normals):
+        v.co -= n * .0025 * scalp[v.index]
+    face = [v.index for v in body.data.vertices if -.05 < v.co.z - head.z < .05 and -(v.co.y - head.y) > .03]
+    tone = photo(body, os.path.join(ASSETS, 'skins', SKIN_OF[name] + '.png'), face)
+    tint(body, head, woman, older, strength, scalp, tone)
+    # 画像を使わないので、髪の毛筋のほかは UV を持たない。
+    for part, obj in objects.items():
+        if part != 'hair':
+            while obj.data.uv_layers:
+                obj.data.uv_layers.remove(obj.data.uv_layers[0])
     for o in bpy.context.scene.objects:
         o.select_set(o is rig or o in objects.values())
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, f'{name}.glb'), use_selection=True, export_format='GLB',

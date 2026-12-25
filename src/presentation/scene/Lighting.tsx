@@ -6,7 +6,7 @@ export function Lighting({ small, rich }: { small: boolean; rich: boolean }) {
   return <>
     <color attach="background" args={[outdoor.sky]} />
     <fog attach="fog" args={[outdoor.haze, 27, 75]} />
-    <hemisphereLight args={['#fbf9f4', '#e8d6c2', rich ? .5 : small ? 1.57 : 1.34]} />
+    <hemisphereLight args={['#fbf9f4', '#e8d6c2', rich ? .8 : small ? 1.57 : 1.34]} />
     {/* 窓からの散乱光で顔の正面を補い、直射光だけに影を付ける。 */}
     <directionalLight position={[4, 5, -6]} intensity={rich ? .5 : .62} color="#eef5ff" />
     {/* 南向きの壁が日陰で灰色に沈まないよう、床の照り返しに見立てた弱い暖色を足す（影なし）。 */}

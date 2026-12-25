@@ -1,0 +1,61 @@
+import { ShaderChunk } from 'three'
+
+// 髪の毛筋。頂点の色（scripts/blender/hair_mh.py の feather）の、赤が明るさ、緑と青が毛の流れる向き、
+// 透明度が毛の詰まり具合。流れに沿って乱れをならし、毛先では毛と毛のあいだを抜く。
+export const strandNoise = /* glsl */`
+  float hash2(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * .1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+  }
+  float noise2(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = p - i;
+    f = f * f * (3. - 2. * f);
+    return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + 1.), f.x), f.y);
+  }
+  // 太さ size（UV の幅）の毛筋。流れに沿って平均するので、毛筋は細長くつながる。
+  float strandsOf(vec2 along, float size) {
+    float pixel = max(length(dFdx(chart)), length(dFdy(chart)));
+    float seen = 1. - smoothstep(.35, 1., pixel / size);
+    if (seen <= 0.) return .5;
+    float sum = 0.;
+    for (int i = -4; i <= 4; i++) sum += noise2((chart + along * float(i) * size * 1.5) / size);
+    return mix(.5, clamp((sum / 9. - .5) * 2.4 + .5, 0., 1.), seen);
+  }
+`
+
+export const strands = /* glsl */`
+  vec2 twice = vColor.gb * 2. - 1.;
+  // 2倍角を半分にして、毛の向きに戻す。縦の毛で割り算が0に近づかないよう、大きい方の式を使う。
+  float c = twice.x / max(length(twice), 1e-4);
+  float s = twice.y / max(length(twice), 1e-4);
+  vec2 along = normalize(c > 0. ? vec2(1. + c, s) : vec2(s, 1. - c));
+  float lock = strandsOf(along, .017);
+  float strand = strandsOf(along, .0052);
+  float fine = strandsOf(along, .0019);
+  float hairs = strand * .45 + fine * .55;
+  // 毛の詰まった所は抜かず、薄い所ほど細い毛だけを残す。
+  // 面の継ぎ目では変化の量が跳ね上がるので、上限を付けて、詰まった所に穴を開けない。
+  float edge = clamp(fwidth(hairs) * .8, .08, .3);
+  float dense = vColor.a * 1.5 - .12;
+  diffuseColor = vec4(diffuse, smoothstep(-edge, edge, dense - .06 - mix(.5, hairs, .9)));
+  tone = vec3((.45 + lock * .4 + strand * .4 + fine * .35) * mix(1., vColor.r * 2., .55));
+  hairShift = (hairs - .5) * .62 + (lock - .5) * .24;
+  height = lock * .0016 + strand * .0006 + fine * .0002;
+  rough = (.5 - hairs) * .24;
+`
+
+// 毛は細い円柱なので、つやは点ではなく、毛の流れを横切る帯になる。根元側に白い帯、毛先側に髪の色の帯。
+export const strandLights = `varying vec3 hairLay;
+float hairShift = 0.;
+float hairBand(vec3 lay, vec3 n, float shift, vec3 middle, float sharp) {
+  // つむじから外へ向かう向きを、面に沿わせて毛の向きとみなす。
+  lay = normalize(lay - n * dot(lay, n) + n * shift);
+  float along = dot(lay, normalize(middle));
+  return pow(max(1. - along * along, 0.), sharp * .5);
+}
+` + ShaderChunk.lights_physical_pars_fragment
+  .replace('irradiance * specularBRDF', `irradiance * (
+      vec3(.022) * hairBand(hairLay, geometryNormal, hairShift - .08, directLight.direction + geometryViewDir, 90.)
+      + (material.diffuseColor * .8 + .004) * hairBand(hairLay, geometryNormal, hairShift + .16, directLight.direction + geometryViewDir, 34.))`)

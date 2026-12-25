@@ -79,7 +79,7 @@ export function garden(m: Model) {
   for (const z of [-10.4, 20.35]) m.block(.5, z, 28.1, .5, false)
   for (let i = 0; i < 40; i++) {
     const a = i * Math.PI / 20
-    m.bush(Math.sin(a) * 48, -.05, Math.cos(a) * 48, 39, 12 + 7 * Math.sin(3 * i), 26, outdoor.distant, a)
+    m.grove(Math.sin(a) * 48, -.05, Math.cos(a) * 48, 39, 12 + 7 * Math.sin(3 * i), 26, outdoor.distant, a)
     for (const x of [-13.6, 14.6]) {
       m.bush(x, .343, i * .79 - 10.4, 1.04, 1.362, 1.455, outdoor.hedge[i % 2], i)
     }

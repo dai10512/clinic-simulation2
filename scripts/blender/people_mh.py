@@ -14,7 +14,7 @@ import bpy, sys, math, json, os
 from mathutils import Vector, Quaternion
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hair_mh import cap, lift
+from hair_mh import lift
 import addon_utils
 addon_utils.enable('bl_ext.user_default.mpfb', default_set=True)
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
@@ -318,7 +318,6 @@ for i, look in enumerate(LOOKS):
     mh, meshes = build(*look)
     stand(mh, meshes)
     lift(meshes['body'], meshes['hair'])
-    cap(meshes['body'], meshes['hair'], flat('hair'))
     joints = joints_of(mh, eye_point(meshes['eyes']))
     # 眉は表情で動かす face.ts の眉を使う。
     bpy.data.objects.remove(meshes.pop('brows'), do_unlink=True)

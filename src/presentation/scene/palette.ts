@@ -13,7 +13,7 @@ export const interior = {
 }
 
 export const outdoor = {
-  sky: '#aec4d7', haze: '#d8dfe3', grass: '#839163', asphalt: '#74777a',
+  sky: '#aec4d7', zenith: '#6f9cc9', haze: '#d8dfe3', grass: '#839163', asphalt: '#74777a',
   stone: '#c7c5bf', distant: '#657967', hedge: ['#586e49', '#677b51'],
   leaves: ['#415942', '#60774f', '#839058', '#738855'],
 }
