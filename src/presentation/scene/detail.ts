@@ -31,7 +31,7 @@ const noise = /* glsl */`
     vec3 slope = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
     // 輪郭の縁では変化が大きく出すぎて光の点になるので、傾きに上限を付ける。
     float lean = length(slope) / max(abs(det), 1e-12);
-    return normalize(n + slope / max(abs(det), 1e-12) * min(1., .9 / max(lean, 1e-4)));
+    return normalize(n + slope / max(abs(det), 1e-12) * min(1., LEAN / max(lean, 1e-4)));
   }
   // 模様の大きさが画素より細かくなったら消し、ちらつきを防ぐ。
   float visibleAt(float size) {
@@ -175,7 +175,8 @@ export function detail<T extends MeshStandardMaterial>(material: T, kind: Detail
     if (kind === 'gloss') code = code.replace('#include <opaque_fragment>', mirrored)
     if (kind === 'skin') code = code.replace('#include <lights_physical_pars_fragment>', lights)
     shader.fragmentShader = code
-      .replace('void main() {', `${noise}${kind === 'strands' ? strandNoise : ''}
+      .replace('void main() {', `#define LEAN ${kind === 'cloth' ? '.35' : '.9'}
+${noise}${kind === 'strands' ? strandNoise : ''}
         const vec3 scalp = vec3(${under.map(number).join()});
         const float depth = ${number(depth)};
         const vec3 crown = vec3(${crown.map(number).join()});

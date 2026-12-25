@@ -2,19 +2,22 @@ import { interior } from './palette.ts'
 import { half, ink, Model, steel, teal, white } from './model.ts'
 import { divider, door, hall, outer, roomWidth } from './motion.ts'
 
-const height = 2.9
+// 壁の上端は天井の中へ少し入れ、継ぎ目から光が漏れて見えないようにする。
+const height = 2.93
+// 壁どうしの継ぎ目の重なり。
+const lap = .004
 const { plaster, wainscot } = interior
 
 function wall(m: Model, left: number, right: number) {
   const x = (left + right) / 2
   const w = right - left
-  m.box(x, height / 2, 0, w, height, .18, plaster, 'wall')
-  m.oak(x, .066, 0, w, .132, .208, '#e4dbcc')
+  m.box(x, height / 2, 0, w + lap, height, .18, plaster, 'wall')
+  m.oak(x, .066, 0, w + lap, .132, .208, '#e4dbcc')
   m.block(x, 0, w, .2, false)
   for (const side of [-1, 1]) {
     m.face(x, .005, side * .108, w * 1.32, .38, 'shade', 0, -half)
     // 腰の高さまで温かい色の腰壁を張り、木の見切りで押さえる。
-    m.box(x, .52, side * .0925, w, .78, .005, wainscot, 'wall')
+    m.box(x, .52, side * .0925, w + lap, .78, .005, wainscot, 'wall')
     m.oak(x, .918, side * .097, w, .03, .014, '#d9c7b0')
   }
 }
@@ -23,10 +26,10 @@ function windowWall(m: Model, left: number, right: number, x: number, w: number)
   wall(m, left, x - w / 2)
   wall(m, x + w / 2, right)
   m.block(x, 0, w, .36, false)
-  m.box(x, .425, 0, w, .85, .18, plaster, 'wall')
+  m.box(x, .425, 0, w + lap, .85, .18, plaster, 'wall')
   // 窓の下も腰壁を続ける（見切りは窓台が兼ねる）。
-  for (const side of [-1, 1]) m.box(x, .4885, side * .0925, w, .713, .005, wainscot, 'wall')
-  m.box(x, 2.7, 0, w, .4, .18, plaster, 'wall')
+  for (const side of [-1, 1]) m.box(x, .4885, side * .0925, w + lap, .713, .005, wainscot, 'wall')
+  m.box(x, 2.715, 0, w + lap, .43, .18, plaster, 'wall')
   m.box(x, 1.675, 0, w, 1.65, .018, interior.glass, 'glass')
   m.oak(x, .877, .072, w + .15, .055, .36)
   for (const y of [2.22, 2.47, .94]) m.box(x, y, 0, w, .06, .135, white)
@@ -38,9 +41,9 @@ function windowWall(m: Model, left: number, right: number, x: number, w: number)
 function opening(m: Model, left: number, right: number, x: number, w: number, name: string, side = 1) {
   wall(m, left, x - w / 2)
   wall(m, x + w / 2, right)
-  m.box(x, 2.565, 0, w, .67, .18, plaster, 'wall')
+  m.box(x, 2.58, 0, w + lap, .7, .18, plaster, 'wall')
   for (const s of [-1, 1]) {
-    m.oak(x + s * (w / 2 + .029), 1.112, 0, .06, 2.224, .234)
+    m.oak(x + s * (w / 2 + .02), 1.112, 0, .06, 2.224, .234)
   }
   m.oak(x, 2.22, 0, w + .12, .064, .235)
   m.label(name, x, 2.53, side * .096, name.length * .167 + .13, .25, side < 0 ? Math.PI : 0)
@@ -93,7 +96,7 @@ function examDivider(m: Model) {
 function entrance(m: Model) {
   wall(m, outer.west - .09, -8.7)
   wall(m, -4.1, hall.west)
-  m.box(-6.4, 2.655, 0, 4.6, .49, .18, plaster, 'wall')
+  m.box(-6.4, 2.67, 0, 4.6 + lap, .52, .18, plaster, 'wall')
   m.box(-6.4, 2.36, 0, 4.6, .1, .2, ink)
   for (const x of [-8, -4.8]) {
     m.block(x, 0, 1.4, .18, false)
@@ -111,6 +114,8 @@ function partition(m: Model) {
     wall(m, -1.04, 1.04)
     for (const x of [-1.04, 1.04]) m.oak(x, 1.45, 0, .046, 2.9, .215)
     m.label('診察室', 0, 1.73, -.101, .772, .246, Math.PI)
+    // 木の板のすき間は、奥が陰になるよう暗い下地を張る。
+    m.oak(0, .682, -.0975, 1.827, 1.216, .006, '#8d7763')
     for (let i = -6; i <= 6; i++) m.oak(i * .145, .682, -.103, .087, 1.22, .026)
   })
 }

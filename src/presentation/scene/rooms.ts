@@ -49,7 +49,7 @@ function receptionDesk(m: Model) {
       for (let i = -23; i <= 23; i++) m.oak(i * .069, .555, .434, .047, .763, .028)
       m.soft(0, 1.062, 0, 3.67, .079, .895, white)
     })
-    m.label('受付', 0, .632, .453, 1.05, .466)
+    m.label('受付', 0, .632, .464, 1.05, .466)
   })
   counter(m)
   m.part(m.roof, () => {

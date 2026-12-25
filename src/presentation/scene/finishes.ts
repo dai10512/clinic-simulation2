@@ -122,6 +122,12 @@ function patterned(kind: string) {
   const material = new MeshStandardMaterial({
     map, roughness: floor ? .39 : kind === 'oak' ? .58 : .93, envMapIntensity: .16,
   })
+  // 斜めから見た壁の端が、手前の木枠や縦格子を突き抜けて白い点になるので、傾きに応じて奥へ送る。
+  if (kind === 'wall') {
+    material.polygonOffset = true
+    material.polygonOffsetFactor = 1.5
+    material.polygonOffsetUnits = 1
+  }
   material.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `
       #include <uv_vertex>
@@ -135,10 +141,20 @@ function patterned(kind: string) {
         vMapUv = (mapTransform * vec3(meters, 1.0)).xy;
       #endif
     `)
+    // 壁の小口は継ぎ目の中に隠れる面。となりの壁より奥に描き、縦の線に見えないようにする。
+    if (kind === 'wall') shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
+      #include <project_vertex>
+      if (abs(normal.x) > .5) {
+        vec4 deeper = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - .15, 1.);
+        gl_Position.z = deeper.z / deeper.w * gl_Position.w;
+      }
+    `)
   }
   if (kind === 'oak') material.defines = { ...material.defines, OAK: 1 }
   return detail(material, 'printed', { depth: depths[kind] ?? .0006 })
 }
+
+const lit = new Set(['診察中', '呼び出し番号', '０ １ ２'])
 
 export function finish(kind: string) {
   if (kind === 'light') return new MeshBasicMaterial({ toneMapped: false })
@@ -189,7 +205,10 @@ export function finish(kind: string) {
   })
   if (kind.startsWith('sign:')) {
     const text = kind.slice(5)
-    return new MeshBasicMaterial({ toneMapped: false, map: draw(144 * (text.length + 1), 192, ctx => sign(ctx, text)) })
+    const map = draw(144 * (text.length + 1), 192, ctx => sign(ctx, text))
+    // 「診察中」と番号の表示は自分で光る。壁の札は部屋の光を受け、暗い所でも読めるだけ底上げする。
+    if (lit.has(text)) return new MeshBasicMaterial({ toneMapped: false, map })
+    return new MeshStandardMaterial({ map, roughness: .92, envMapIntensity: .55, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: .22 })
   }
   if (kind === 'art') return new MeshStandardMaterial({ map: draw(768, 512, hills), roughness: .84 })
   if (kind === 'metal') return new MeshStandardMaterial({ roughness: .29, metalness: .28, envMapIntensity: .65 })
