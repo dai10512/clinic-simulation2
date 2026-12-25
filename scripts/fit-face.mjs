@@ -9,7 +9,10 @@ const joints = JSON.parse(readFileSync(new URL('mh/joints.json', dir), 'utf8'))
 // 口の高さの見当（上下の唇の合わせ目）。この近くで、いちばん奥まった高さを探す。
 const lips = { man: -.076, woman: -.064, older_man: -.076, older_woman: -.064, doctor: -.076 }
 // face.ts と同じ並び：眉の玉の横の位置（目の中心から）と高さ。
-export const browAt = [[-.012, -.0008], [-.004, 0], [.0055, -.0002], [.0135, -.002]]
+export const browAt = [
+  [-.0125, -.0016], [-.0095, -.001], [-.0065, -.0005], [-.0035, 0], [-.0005, .0004],
+  [.0025, .0006], [.0055, .0005], [.0085, 0], [.0115, -.0008], [.014, -.0017],
+]
 export const eyeX = .031
 export const browY = .021
 // 口の線の端（ここから外は口角の部品）と、口角の先。

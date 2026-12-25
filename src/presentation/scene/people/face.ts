@@ -33,7 +33,12 @@ const depth = { man: { eye: .068 }, woman: { eye: .0662 }, older: { eye: .0663 }
 // 眉・まつげ・口・額のしわは、頭の面を測った値（faceFit.ts）で面に沿わせる。
 // 面から浮くと、横や後ろから見たときに顔の外へはみ出して見える。
 // 眉の玉の横の位置（目の中心から）と高さ・傾き・太さ。scripts/fit-face.mjs の browAt と同じ並び。
-const browParts = [[-.012, -.0008, .05, .0036], [-.004, 0, .05, .0035], [.0055, -.0002, .12, .0031], [.0135, -.002, .3, .0024]]
+// 細かく重ねて1本の線に見せる。眉頭は少し低く、眉山から眉じりへ細くする。
+const browParts = [
+  [-.0125, -.0016, -.2, .0034], [-.0095, -.001, -.18, .0042], [-.0065, -.0005, -.15, .0045], [-.0035, 0, -.13, .0045],
+  [-.0005, .0004, -.1, .0043], [.0025, .0006, 0, .004], [.0055, .0005, .1, .0036], [.0085, 0, .22, .0031],
+  [.0115, -.0008, .32, .0025], [.014, -.0017, .38, .0019],
+]
 
 // glb の体を着せたら、顔の部品を、仮の頭に合わせた組から MakeHuman の頭に合わせた組へ切り替える。
 export function fitFace(root: Object3D) {
@@ -76,7 +81,7 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
   // 白目・虹彩・瞳・光。顔の丸みに合わせて目じりを奥へ向ける。
   const eyes = [1, -1].map(s => {
     const eye = feature(head, s * .031, 0, at.eye - .0015, () => {
-      m.ball(0, 0, 0, .025, .0104, .009, '#efe8e0', s * .3)
+      m.ball(0, 0, 0, .025, .0118, .009, '#efe8e0', s * .3)
       m.ball(-s * .0008, -.0003, .0036, .0098, .0098, .004, iris, s * .3)
       m.ball(-s * .0008, -.0003, .0052, .0046, .0046, .0026, '#17110f', s * .3)
       m.ball(-.0018, .0019, .0062, .0018, .0018, .0012, white)
@@ -84,6 +89,10 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
     eye.name = (s < 0 ? '右' : '左') + 'の目'
     return eye
   })
+  // 閉じた目のまぶた。目を縮めたあとの穴を肌の色でふさぐ。閉じるときだけ見せる。
+  const lids = [1, -1].map(s => feature(head, s * .031, 0, at.eye - .0015, () => {
+    m.ball(0, 0, 0, .0275, .0145, .0088, skin, s * .3)
+  }))
 
   // 面に乗せる部品（まつげ・眉・口・額のしわ）のひと組。仮の頭の組と MakeHuman の頭の組を両方作り、
   // 着せたときに見せる方を替える（fitFace）。
@@ -105,12 +114,12 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
         m.ball(s * .0112, .006, .0006, .0085, lashH * .9, .003, lashColor, s * .3, s * .42)
         if (woman) m.ball(s * .0068, .0066, .0024, .007, lashH * .8, .003, lashColor, s * .3, s * .25)
       })
-      // 眉：面が外へ向かって奥へ下がるので、4つの小さな玉を、測った奥行きと角で面に寝かせる。
+      // 眉：面が外へ向かって奥へ下がるので、小さな玉を、測った奥行きと角で面に寝かせる。
       // 斜めの所では面に沿って長くして、正面から見てつながった線にする。
       const brow = feature(set, s * .031, .021, 0, () => {
         browParts.forEach(([x, y, tilt, h], i) => {
           const [z, turn] = fit.brow[i]
-          m.ball(s * x, y, z, (i < 3 ? .013 : .0105) / Math.cos(turn), h, .0034, browColor, s * turn, -s * tilt)
+          m.ball(s * x, y, z, .0074 / Math.cos(turn), h, .0034, browColor, s * turn, -s * tilt)
         })
       })
       // 口角：口の線の端を支点にして、面に沿って外へ伸びる。支点で回すので、下がっても線とつながる。
@@ -155,6 +164,7 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
       const closed = Math.max(i ? .48 * close : close, shut)
       eye.scale.set(1 + .2 * closed, 1 - .87 * closed, 1)
       eye.position.y = -.002 * closed
+      lids[i].visible = closed > 0
     })
     for (const set of sets) set(lift, lift + close, speech)
   }

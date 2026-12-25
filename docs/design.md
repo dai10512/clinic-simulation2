@@ -131,6 +131,7 @@
   - 職員は制服の色を塗る。受付・看護師は女性の体。医師は専用の体（`doctor.glb`）で、背広（male_elegantsuit01）の上着を白く塗って白衣の代わりにする。上着とズボンが別の塊の服は、高さではなく塊で塗り分ける。左胸に名札（`dress.ts` の `nameTag`）を上体の関節の子として付ける
   - 上着と下の塗り分けは、面をまたぐ数が最も少ない高さ（±4cm）に寄せる。靴下つきの靴は、長いズボンの裾より上の面を消して突き抜けを防ぐ（`people_mh.py` の `split_top`・`hide_under`）
   - 髪から肌色がのぞくのを防ぐ（2026-12-26、`people_mh.py` の `lift`・`cap`）。肌にもぐった髪の頂点を肌の 2mm 外へ出し、髪の真下にある頭皮の面を髪の色（材質 hair）で塗る。髪の縁の外は塗らない。体の形は変えないので、`fit-face.mjs` は肌と塗った頭皮の両方を頭の面として読む
+  - 顔は、できた glb をもう一度 `scripts/blender/face_mh.py` で仕上げる（2026-12-26）。面を細かくし、目・鼻・あごの形を整え、唇と頬の色を頂点の色で付け、女性の前髪を横へ流して両目を見せる。続けて `node scripts/fit-face.mjs` を走らせる。閉じた目は、肌の色のまぶた（`face.ts` の `lids`）で穴をふさぐ
 - 残り：膝までの丈の白衣（今は腰までの上着）／女性のシャツの裾に残る小さな出っ張り／打鍵・ドア・診察の角度を短い腕に合わせ直す
 - 作り直し：`blender -b --factory-startup --python scripts/blender/people_mh.py -- <assets> src/presentation/scene/people/mh [見本.png]`
 
