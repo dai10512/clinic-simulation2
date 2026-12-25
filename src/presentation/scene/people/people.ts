@@ -22,6 +22,8 @@ function appearance({ age, sex }: CaseData['patient'], index: number): Appearanc
     shirt: shirts[index % shirts.length],
     pose: index % 3,
     build: builds[index % builds.length],
+    outfit: (index + 1) % 3,
+    hairStyle: Math.floor(index / 2) % 2,
   }
 }
 

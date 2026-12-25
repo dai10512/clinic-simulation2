@@ -41,24 +41,30 @@ function load() {
   return loading
 }
 
-function parts({ woman, older, staff }: Appearance) {
-  const list = ['body', 'collar']
+function parts({ woman, older, staff, outfit = 0, hairStyle = 0 }: Appearance) {
+  const list = ['body']
+  if (staff || outfit !== 1) list.push('collar')
   if (staff === '医師') list.push('coat', 'tag_coat')
   else if (staff) list.push('tag')
-  else list.push('buttons')
+  else if (outfit === 2) list.push('cardigan')
+  else if (outfit === 0) list.push('buttons')
   // 頭：高齢は目のくぼみ・しわのある頭、女性はあごの細い頭。名前は骨の head と重ならないようにする。
   list.push(older ? 'head_older' : woman ? 'head_woman' : 'head_man')
   if (older) list.push('glasses')
-  if (woman) list.push(staff ? 'hair_bun' : 'hair_long')
-  else list.push(older ? 'hair_older' : 'hair_short')
+  const other = hairStyle === 1
+  if (woman) list.push(staff ? 'hair_bun' : older && other ? 'hair_perm' : other ? 'hair_pony' : 'hair_long')
+  else list.push(older ? 'hair_older' : other ? 'hair_crop' : 'hair_short')
   return new Set(list)
 }
 
 function colors(look: Appearance): Record<string, string> {
-  const { staff, older, shirt, hair } = look
+  const { staff, older, hair } = look
   const short = staff === '看護師'
+  // カーディガンの下は明るいシャツにし、患者の服の色はカーディガンに使う。
+  const cardigan = !staff && look.outfit === 2
+  const shirt = cardigan ? '#eeeae2' : look.shirt
   return {
-    skin: people.skin, shirt, forearm: short ? people.skin : shirt, cuff: short ? people.skin : '#f3f1ed',
+    skin: people.skin, shirt, knit: look.shirt, forearm: short ? people.skin : shirt, cuff: short ? people.skin : '#f3f1ed',
     pants: staff ? '#314558' : older ? '#5c5149' : '#384e64', belt: staff ? ink : '#3a3330',
     shoe: staff ? '#eff4ee' : '#493d3c', sole: staff ? '#829397' : '#d8bc99',
     hair, hairlight: '#cfcecb', collar: staff === '医師' ? teal : staff ? ink : '#f1efeb',
@@ -113,7 +119,7 @@ export function wear(root: Object3D, look: Appearance, templates: Template[]) {
     const name = (mesh.material as { name: string }).name
     const tinted = mesh.geometry.hasAttribute('color')
     const clothed = new SkinnedMesh(mesh.geometry,
-      material(paint[name] ?? white, name.startsWith('hair'), name === 'coat' || name === 'lapel', tinted))
+      material(paint[name] ?? white, name.startsWith('hair'), name === 'coat' || name === 'lapel' || name === 'knit', tinted))
     clothed.castShadow = true
     clothed.receiveShadow = true
     clothed.frustumCulled = false

@@ -155,8 +155,8 @@ def arm_rotate(s, start, part):
 
 # ---- 体（肌・服・ズボン・靴） ----
 
-def torso(part, shell=0.0, skirt=False, mats=None):
-    """胴。shell を足すと白衣のように一回り大きくなる。"""
+def torso(part, shell=0.0, skirt=False, mats=None, hem=None):
+    """胴。shell を足すと白衣のように一回り大きくなる。hem を渡すと、その高さで裾を開けて切る（カーディガン）。"""
     rows = [
         # y, 横, 前, 後ろ, 前後のずれ
         (.865, .118, .085, .095, 0),
@@ -177,6 +177,8 @@ def torso(part, shell=0.0, skirt=False, mats=None):
     if skirt:
         rows = [(.70, .205, .150, .160, -.004), (.80, .196, .140, .152, -.006)] + rows[2:]
     rows = lerp_profile(rows, 2)
+    if hem:
+        rows = [r for r in rows if r[0] >= hem]
     rings, weights, materials = [], [], []
     for y, rx, zf, zb, cz in rows:
         k = shell * (1 if y < 1.44 else .75)
@@ -188,7 +190,7 @@ def torso(part, shell=0.0, skirt=False, mats=None):
         weights.append(w)
         materials.append(mats(y) if mats else 'shirt')
     start = len(part.verts)
-    part.loft(rings, weights, materials, cap_start=not skirt, cap_end=False)
+    part.loft(rings, weights, materials, cap_start=not (skirt or hem), cap_end=False)
     # 肩のまわりは腕にも少しついていく。骨盤の下は太ももにも少しついていく。
     for i in range(start, len(part.verts)):
         x, y, z = part.verts[i]
@@ -435,13 +437,17 @@ def body():
     return part
 
 
-def coat():
-    """医師の白衣。前が開き、腰の下まで。"""
-    part = Part('coat')
+def coat(name='coat', knit=False):
+    """医師の白衣。前が開き、腰の下まで。knit なら患者の前開きのカーディガン（腰まで、ボタンを留める）。"""
+    part = Part(name)
+    cloth = 'knit' if knit else 'coat'
 
     def mats(y):
-        return 'coat'
-    torso(part, shell=.016, skirt=True, mats=mats)
+        return cloth
+    if knit:
+        torso(part, shell=.009, mats=mats, hem=.93)
+    else:
+        torso(part, shell=.016, skirt=True, mats=mats)
     # 前の合わせ：正面の列を開きの縁（上は襟の V 字、胸は閉じ、裾は少し開く）にそろえ、縁の間の面を消す。
     # 面の単位で消すだけだと、縁がギザギザになって細い線が残る。
     n, mid = 40, 20
@@ -451,7 +457,11 @@ def coat():
         y, rx = ring[0][1], ring[n // 4][0]
         cz = ring[n // 4][2]
         zf = ring[mid][2] - cz
-        gap = min(.07 * smooth(1.24, 1.50, y) + .012 * smooth(.95, .85, y), .6 * rx)
+        if knit:
+            # カーディガンは胸の下まで V に開き、裾は閉じる。
+            gap = min(.055 * smooth(1.16, 1.46, y), .6 * rx)
+        else:
+            gap = min(.07 * smooth(1.24, 1.50, y) + .012 * smooth(.95, .85, y), .6 * rx)
         side = ring[mid - 7][0]
         # 襟元の細い段では縁が脇の列を追い越して面が折り返り、白衣の前に細い線が出る。脇より内側に収める。
         lapel = min(gap + .022, .75 * rx, .8 * side)
@@ -470,8 +480,18 @@ def coat():
             continue
         cy = sum(part.verts[i][1] for i in f) / len(f)
         keep_f.append(tuple(closed.get(i, i) for i in f))
-        keep_m.append(part.mat('lapel') if max(cols) <= 3 and cy > 1.2 else m)
+        keep_m.append(part.mat('lapel') if max(cols) <= 3 and cy > 1.2 and not knit else m)
     part.faces, part.mats = keep_f, keep_m
+    if knit:
+        for s in (-1, 1):
+            arm(part, s, sleeve='knit', extra=.007, cuff='knit')
+        # 裾のゴム編みと、前のボタン。
+        part.loft([hring(y, .171, .118, .125, cz=-.004, n=40) for y in (.93, .945, .96)],
+                  [{'hips': 1}] * 3, ['knit'] * 3, cap_start=False, cap_end=False)
+        for y in (1.11, 1.03, .96):
+            w = smooth(1.0, 1.13, y)
+            blob(part, (0, y, .122 + .004 * smooth(1.0, 1.15, y)), (.008, .008, .004), {'chest': w, 'hips': 1 - w}, 'button', n=12, m=6)
+        return part
     for s in (-1, 1):
         arm(part, s, sleeve='coat', extra=.012, cuff='coat')
         # 胸ポケット
@@ -647,7 +667,31 @@ def hair_styles():
     long_face = [(0, -.03, .105, .13, .16, .1, 0, 0)]
     # 女性の職員：後ろでまとめる。
     bun = cap + [(0, .072, -.01, .148, .065, .186, 0, 0), (0, .035, -.127, .068, .064, .058, 0, 0)]
+    # 男性の別の形：短く刈り込み、前を少しだけ立てる。
+    crop = [
+        (0, .034, -.018, .161, .176, .214, 0, 0),
+        (0, .026, -.074, .15, .128, .094, 0, 0),
+        (.004, .084, .04, .118, .03, .07, 0, 0),
+    ]
+    # 年配の女性：短めのパーマ。小さな房を頭のまわりに並べる。
+    perm = [(0, .036, -.018, .16, .17, .212, 0, 0), (0, .026, -.072, .152, .13, .1, 0, 0)]
+    for k in range(14):
+        t = 2 * math.pi * k / 14
+        if math.sin(t) > .55:
+            continue
+        perm.append((.084 * math.cos(t), .045 + .02 * (k % 2), .07 * math.sin(t) - .02, .062, .07, .062, 0, 0))
+    perm += [(-.03, .095, .02, .07, .05, .07, 0, 0), (.032, .098, -.02, .07, .05, .07, 0, 0), (0, .1, -.06, .07, .05, .07, 0, 0)]
+    # 女性の患者の別の形：後ろで一つに結ぶ。
+    pony = cap + [
+        (0, .072, -.018, .148, .066, .18, 0, 0),
+        (0, .005, -.128, .055, .055, .05, 0, 0),
+        (0, -.055, -.138, .046, .085, .045, 0, 0),
+        (0, -.115, -.128, .036, .07, .036, 0, 0),
+    ]
     return {
+        'hair_crop': (crop, [face] + ears + nape),
+        'hair_perm': (perm, [older_face] + ears),
+        'hair_pony': (pony, [face] + ears),
         'hair_short': (short, [face] + ears + nape),
         'hair_older': (older, [older_face] + ears + nape),
         'hair_long': (long, long_face),
@@ -712,7 +756,7 @@ def make_armature():
 MATERIAL_COLORS = {
     'skin': '#f4c3ab', 'shirt': '#627f98', 'forearm': '#627f98', 'cuff': '#f3f1ed', 'pants': '#5c5149',
     'shoe': '#493d3c', 'sole': '#2d2826', 'belt': '#3a3330', 'hair': '#9a9996', 'hairlight': '#cfcecb',
-    'coat': '#ffffff', 'lapel': '#f2f5f6', 'collar': '#f1efeb', 'tag': '#ffffff', 'tagband': '#326863',
+    'coat': '#ffffff', 'knit': '#7a6a5a', 'lapel': '#f2f5f6', 'collar': '#f1efeb', 'tag': '#ffffff', 'tagband': '#326863',
     'button': '#eadac8', 'pocket': '#f4f6f7', 'frame': '#303b44', 'eye': '#3a2c2b', 'lip': '#864f49',
     'eyewhite': '#efe8e0', 'brow': '#3d302c', 'mouth': '#7a4a44',
 }
@@ -788,7 +832,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     META_K = 1 / calibrate()
     rig = make_armature()
-    objs = [to_object(body(), rig), to_object(coat(), rig), to_object(tag(), rig), to_object(tag('tag_coat', .146), rig),
+    objs = [to_object(body(), rig), to_object(coat(), rig), to_object(coat('cardigan', knit=True), rig), to_object(tag(), rig), to_object(tag('tag_coat', .146), rig),
             to_object(buttons(), rig), to_object(glasses(), rig), to_object(collar('collar'), rig)]
     objs += [to_object(head_part(kind), rig) for kind in ('head_man', 'head_woman', 'head_older')]
     for name, (balls, cut) in hair_styles().items():
@@ -843,9 +887,9 @@ PREVIEW_LOOKS = [
     # 名前, x, 部品, 色の差し替え
     ('man', -1.05, ('body', 'collar', 'buttons', 'head_man', 'hair_short', 'face'),
      {'shirt': '#5e827a', 'forearm': '#5e827a', 'hair': '#393638', 'pants': '#384e64'}),
-    ('woman', -.35, ('body', 'collar', 'buttons', 'head_woman', 'hair_long', 'face'),
-     {'shirt': '#b57a71', 'forearm': '#b57a71', 'hair': '#5e4841', 'pants': '#384e64'}),
-    ('older', .35, ('body', 'collar', 'buttons', 'head_older', 'hair_older', 'glasses', 'face'),
+    ('woman', -.35, ('body', 'collar', 'cardigan', 'head_woman', 'hair_pony', 'face'),
+     {'shirt': '#f1efeb', 'forearm': '#f1efeb', 'knit': '#b57a71', 'hair': '#5e4841', 'pants': '#384e64'}),
+    ('older', .35, ('body', 'head_older', 'hair_perm', 'glasses', 'face'),
      {'hair': '#9a9996'}),
     ('doctor', 1.05, ('body', 'coat', 'tag_coat', 'head_man', 'hair_short', 'face'),
      {'shirt': '#ffffff', 'forearm': '#ffffff', 'hair': '#413532', 'pants': '#314558'}),

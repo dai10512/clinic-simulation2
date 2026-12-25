@@ -13,6 +13,9 @@ export type Appearance = {
   pose?: number
   // 体の横幅の倍率（1 が標準）。やせ型・がっしり型を混ぜる。
   build?: number
+  // 患者の服（0：ボタンのセーター、1：丸首のセーター、2：前開きのカーディガン）と髪の形（0 / 1）。
+  outfit?: number
+  hairStyle?: number
 }
 
 export const { skin } = people
