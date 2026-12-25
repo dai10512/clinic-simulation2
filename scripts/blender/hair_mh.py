@@ -62,7 +62,7 @@ def hug(body, hair, head, sides, crown):
         up = up * up * (3 - 2 * up)
         # 額の上は、ひさしのように浮かないよう、さらに寄せる。
         front = smooth(.035, .075, -(v.co.y - head.y)) * (1 - smooth(.085, .125, y))
-        keep = (sides + (crown - sides) * up) * (1 - .65 * front)
+        keep = (sides + (crown - sides) * up) * (1 - .35 * front)
         v.co -= normal * (gap - .0018) * (1 - keep)
         moved += 1
     print('HUG', hair.name, moved, 'of', len(hair.data.vertices))

@@ -58,14 +58,24 @@ def burn(body, head, rng, ribbon, flow, n=3400):
         if k > .08:
             spots.append((f, k * f.area))
     total = sum(k for _, k in spots)
-    for i in rng.choice(len(spots), n, p=[k / total for _, k in spots]):
+    made = 0
+    for i in rng.choice(len(spots), n * 3, p=[k / total for _, k in spots]):
+        if made >= n:
+            break
         f = spots[i][0]
         corners = [me.vertices[v].co for v in f.vertices[:3]]
         mix = rng.dirichlet((1, 1, 1))
         p = sum((c * float(m) for c, m in zip(corners, mix)), Vector())
         n1 = f.normal
-        _, y, _ = place(p, head)
+        x, y, z = place(p, head)
+        # 根元は、頭皮が髪の色に塗られた所だけ。塗りは頂点ごとで粗いので、塗りの濃さも見る。
+        painted = sum(grows(*place(c, head)) * float(m) for c, m in zip(corners, mix))
+        thick = min(painted, grows(x, y, z))
+        if thick < .6:
+            continue
         length = rng.uniform(.005, .008) + .013 * smooth(-.012, .04, y)
+        # 端の毛ほど短くして、離れた毛に見せない。
+        length *= .5 + .5 * smooth(.6, 1, thick)
         lean = rng.normal(0, .14)
         line = []
         for _ in range(4):
@@ -88,7 +98,8 @@ def burn(body, head, rng, ribbon, flow, n=3400):
         if any(off_ear(*place(at, head)[1:])[0] < .0003 for at, _, _ in line):
             continue
         ribbon(line, rng.uniform(.0006, .0012), .0005, int(rng.integers(64)), 3, .1)
-    return n
+        made += 1
+    return made
 
 
 def beard(body, head, mouth):

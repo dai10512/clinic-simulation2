@@ -12,8 +12,8 @@ from side_mh import around, burn, off_ear, place
 
 # 毛束の数・長さ・幅・持ち上がり（頭の上と、横・後ろの組。m）、髪の端から先へ伸びる長さの上限。
 LOCKS = {
-    'man': (2600, (.040, .017), (.0036, .0026), (.0026, .0010), .007),
-    'doctor': (2600, (.036, .016), (.0034, .0026), (.0024, .0010), .006),
+    'man': (2600, (.040, .017), (.0036, .0026), (.0034, .0010), .007),
+    'doctor': (2600, (.036, .016), (.0034, .0026), (.0031, .0010), .006),
     'older_man': (2200, (.040, .024), (.0030, .0024), (.0022, .0010), .004),
     'woman': (2000, (.085, .085), (.0042, .0042), (.0036, .0030), .010),
     'older_woman': (2000, (.075, .070), (.0040, .0040), (.0046, .0036), .008),
@@ -99,7 +99,7 @@ def path(flow, skin, root, out, length, over, tight):
         base, normal, _, _ = skin.find_nearest(q, .03)
         # 板から出た先は、頭のほうへ戻して、輪郭から離れさせない。
         if free and base is not None and tight:
-            d = (d - normal * .22).normalized()
+            d = (d - normal * .1).normalized()
         if base is not None and (q - base).dot(normal) < .0012:
             q = base + normal * .0012
             n = (n + normal * .5).normalized()
