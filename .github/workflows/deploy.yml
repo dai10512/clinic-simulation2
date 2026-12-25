@@ -34,7 +34,7 @@ jobs:
       - name: Type check and build
         run: npm run build
       # 公開の段には、ここで作った dist だけを渡す（AWS の権限がある所で npm のコードを動かさない）。
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           name: dist
@@ -56,7 +56,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: dist
           path: dist
