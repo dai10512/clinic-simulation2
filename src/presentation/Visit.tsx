@@ -12,8 +12,11 @@ import { Disclaimer, DockHead, Masthead } from './DockHead'
 // 3D の番号と同じ並びの一覧。3D が出ないときも、ここから呼べる。
 function WaitingList() {
   const { cases, bestScores, startCase } = useGame()
+  // 全員が監修前なら、1行ごとに繰り返さず、一覧の上に一度だけ書く。
+  const allDraft = cases.every(item => item.reviewedBy === null)
   return <div className="controls">
     <p>あなたは脳神経内科クリニック（架空）の医師です。<wbr/>選んだ患者さんが診察室に来ます。</p>
+    {allDraft && <p className="draft-note">どの症例も、医師の監修前の内容です。</p>}
     <div className="options waiting-list">
       {cases.map((data, i) => {
         const { patient, reviewedBy } = data
@@ -23,7 +26,7 @@ function WaitingList() {
           <div>
             <strong>{patient.name}</strong>
             <div>{patient.age}歳 {patient.sex}・「{patient.chiefComplaint}」</div>
-            <small>{best ? `最高 ${best.score}/${best.max} 点` : '未挑戦'}{reviewedBy === null && '・医師の監修前'}</small>
+            <small>{best ? `最高 ${best.score}/${best.max} 点` : '未挑戦'}{reviewedBy === null && !allDraft && '・医師の監修前'}</small>
           </div>
         </button>
       })}
