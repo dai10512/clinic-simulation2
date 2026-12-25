@@ -171,6 +171,10 @@ export function figure(m: Model, look: Appearance) {
   head.name = '頭'
   looks.set(root, look)
   chest.scale.setScalar(look.woman ? .934 : look.older ? .971 : 1)
+  chest.scale.x *= look.build ?? 1
+  hips.scale.x *= look.build ?? 1
+  // 頭は上体の子なので、横幅の倍率を打ち消して顔をゆがめない。
+  head.scale.x = 1 / (look.build ?? 1)
   m.part(root, () => m.face(0, .012, .035, .86, .69, 'shade', 0, -half))
   m.part(hips, () => m.ball(0, -.008, 0, .352, .198, .24, '#384653'))
   m.part(chest, () => clothes(m, look))

@@ -10,6 +10,7 @@ import type { Appearance } from './face.ts'
 import { figure, type Figure } from './figure.ts'
 
 // 同じ年代・性別の人が並んでも見分けられるよう、何人目かで服の色を変える。
+const builds = [1, .93, 1.08, .97, 1.04, .95]
 const shirts = [people.blue, people.ochre, people.green, people.rose]
 function appearance({ age, sex }: CaseData['patient'], index: number): Appearance {
   const older = age >= 60
@@ -20,6 +21,7 @@ function appearance({ age, sex }: CaseData['patient'], index: number): Appearanc
     hair: older ? (index % 2 ? people.ashen : people.grey) : woman ? people.brown : people.dark,
     shirt: shirts[index % shirts.length],
     pose: index % 3,
+    build: builds[index % builds.length],
   }
 }
 
