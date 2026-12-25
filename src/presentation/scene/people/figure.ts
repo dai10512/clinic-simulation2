@@ -227,7 +227,7 @@ export function figure(m: Model, look: Appearance) {
   m.part(root, () => m.face(0, .012, .035, .86, .69, 'shade', 0, -half))
   m.part(hips, () => m.ball(0, -.008, 0, .352, .198, .24, '#384653'))
   m.part(chest, () => clothes(m, look))
-  const expression = m.part(head, () => face(m, head, look))
+  const expression = m.part(head, () => face(m, head, look, skeletonOf(look) ?? 'man'))
   const left = limbs(m, hips, chest, 1, look)
   const right = limbs(m, hips, chest, -1, look)
 

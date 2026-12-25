@@ -2,6 +2,8 @@ import { people } from '../palette.ts'
 import { Group } from 'three'
 import type { Animation } from '../../../domain/case.ts'
 import { type Model, white } from '../model.ts'
+import { faceFit } from './faceFit.ts'
+import type { Skeleton } from './mh/skeletons.ts'
 
 export type Appearance = {
   woman: boolean
@@ -26,15 +28,16 @@ const mouthLine = '#7a4a44'
 
 // 顔の面・鼻・耳・髪は Blender の頭（scripts/blender/head.py）。ここでは動かす部品（目・眉・口）だけを、
 // その面の上に乗せる。頭の関節（目の高さ）が原点で、正面は +z、本人の右は -x。
-// 面の奥行きは頭の種類で少し違う（女性は顔が小さく、高齢は目がくぼむ）。値は head.py の面を測ったもの。
-const depth = {
-  man: { eye: .068, brow: .0812, mouth: .096, corner: .0875, fore: .0707 },
-  woman: { eye: .0662, brow: .0757, mouth: .0943, corner: .0851, fore: .0683 },
-  older: { eye: .0663, brow: .0794, mouth: .0945, corner: .0881, fore: .0694 },
-}
+// 目の奥行きは頭の種類で少し違う（女性は顔が小さく、高齢は目がくぼむ）。
+const depth = { man: { eye: .068 }, woman: { eye: .0662 }, older: { eye: .0663 } }
+// 眉・口・額のしわは、体ごとに頭の面を測った値（faceFit.ts）で面に沿わせる。
+// 面から浮くと、横や後ろから見たときに顔の外へはみ出して見える。
+// 眉の玉の横の位置（目の中心から）と高さ・傾き・太さ。scripts/fit-face.mjs の browAt と同じ並び。
+const browParts = [[-.012, -.0008, .05, .0036], [-.004, 0, .05, .0035], [.0055, -.0002, .12, .0031], [.0135, -.002, .3, .0024]]
 
-export function face(m: Model, head: Group, { hair, woman, older }: Appearance) {
+export function face(m: Model, head: Group, { hair, woman, older }: Appearance, body: Skeleton) {
   const at = depth[older ? 'older' : woman ? 'woman' : 'man']
+  const fit = faceFit[body]
   // glb を読めないとき（Node のスクリプトなど）の頭。目が埋もれないよう、前を平たくする。
   m.contour([
     [0, -.118], [.03, -.113], [.055, -.095], [.07, -.06], [.077, -.01],
@@ -70,15 +73,16 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance) 
       m.ball(s * .0112, .006, .0006, .0085, lashH * .9, .003, lashColor, s * .3, s * .42)
       if (woman) m.ball(s * .0068, .0066, .0024, .007, lashH * .8, .003, lashColor, s * .3, s * .25)
     })
-    // 眉：面が外へ向かって奥へ下がるので、4つの小さな玉を面に沿わせる。
-    const brow = feature(s * .031, .021, at.brow - .0004, () => {
-      m.ball(-s * .012, -.0008, .0035, .011, .0036, .004, browColor, s * .45, -s * .05)
-      m.ball(-s * .004, 0, .0012, .011, .0035, .004, browColor, s * .5, -s * .05)
-      m.ball(s * .0055, -.0002, -.0038, .011, .0031, .004, browColor, s * .6, -s * .12)
-      m.ball(s * .0135, -.002, -.0098, .009, .0024, .004, browColor, s * .75, -s * .3)
+    // 眉：面が外へ向かって奥へ下がるので、4つの小さな玉を、測った奥行きと角で面に寝かせる。
+    // 玉は面に半分うめ、斜めの所では面に沿って長くして、正面から見てつながった線にする。
+    const brow = feature(s * .031, .021, 0, () => {
+      browParts.forEach(([x, y, tilt, h], i) => {
+        const [z, turn] = fit.brow[i]
+        m.ball(s * x, y, z, (i < 3 ? .013 : .0105) / Math.cos(turn), h, .0034, browColor, s * turn, -s * tilt)
+      })
     })
-    const corner = feature(s * .019, -.064, at.corner, () => {
-      m.ball(s * .002, 0, -.0005, .008, .0015, .004, mouthLine, s * .6)
+    const corner = feature(s * .019, fit.mouthY, fit.corner[0], () => {
+      m.ball(s * .002, 0, -.0005, .008 / Math.cos(fit.corner[1]), .0015, .003, mouthLine, s * fit.corner[1])
     })
     eye.name = (s < 0 ? '右' : '左') + 'の目'
     brow.name = (s < 0 ? '右' : '左') + 'の眉'
@@ -88,19 +92,20 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance) 
       eye.scale.set(1 + .2 * close, 1 - .87 * close, 1)
       eye.position.y = -.002 * close
       corner.rotation.z = s * (.15 - .8 * drop)
-      corner.position.y = -.064 - drop * .0018
+      corner.position.y = fit.mouthY - drop * .0018
     }
   }
   const left = side(1)
   const right = side(-1)
-  // 口の線：真ん中と左右。左右は面に沿って奥へ回す。
-  const mouth = feature(0, -.0635, at.mouth - .0004, () => {
-    m.ball(0, 0, 0, .022, .0017, .004, mouthLine)
-    for (const s of [-1, 1]) m.ball(s * .011, -.0002, -.0026, .012, .0015, .004, mouthLine, s * .45)
+  // 口の線：唇の合わせ目に、真ん中と左右。左右は面に沿って奥へ回す。
+  const [middle, edge, edgeTurn] = fit.mouth
+  const mouth = feature(0, fit.mouthY, middle, () => {
+    m.ball(0, 0, 0, .022, .0017, .003, mouthLine)
+    for (const s of [-1, 1]) m.ball(s * .011, -.0002, edge - middle, .012 / Math.cos(edgeTurn), .0015, .003, mouthLine, s * edgeTurn)
   })
-  const lines = feature(.03, .036, at.fore + .002, () => {
-    m.ball(0, 0, 0, .032, .0016, .003, '#b97c68', .36, -.04)
-    m.ball(0, .0065, -.0012, .026, .0015, .003, '#bf8470', .36, -.04)
+  const lines = feature(.03, .036, 0, () => {
+    m.ball(0, 0, fit.fore[0][0], .032, .0016, .003, '#b97c68', fit.fore[0][1], -.04)
+    m.ball(0, .0065, fit.fore[1][0], .026, .0015, .003, '#bf8470', fit.fore[1][1], -.04)
   })
   lines.visible = false
   return (action: Animation, amount: number, speech: number) => {
