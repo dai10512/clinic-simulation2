@@ -45,7 +45,7 @@ const standing = .968
 const upper = .31
 const lower = .245
 // 座ったときの腕：上腕を前へ倒す角・内へ向ける角・肘の曲げ・手首の返し。手のひらが太ももに触れる高さにする。
-const rest = [[.36, .4, .95, .75], [.3, .62, 1.0, .1], [.6, .32, .7, .95]] as const
+const rest = [[.36, .4, .95, .75], [.3, .62, 1.0, .1], [.85, .28, .45, 1.1]] as const
 
 function limbs(m: Model, hips: Group, chest: Group, s: number, look: Appearance) {
   const pants = look.staff ? '#314558' : look.older ? '#5c5149' : '#384e64'
@@ -190,6 +190,8 @@ export function figure(m: Model, look: Appearance) {
     chest.rotation.z = 0
     chest.rotation.x = sit * .035 + .33 * Math.sin(Math.PI * sit)
     chest.rotation.x += .18 * lean
+    // 年配の患者は座ると背を少し丸め、若い人より前かがみにする（歩き方は症例ごとの動きに任せる）（頭は下の行で前を向き直す）。
+    chest.rotation.x += look.older && !look.staff ? .1 * sit : 0
     chest.rotation.y = (shuffle ? .018 : .066) * walk * Math.sin(2 * Math.PI * phase)
     head.rotation.x = -.75 * chest.rotation.x
     left.step(height, sit, phase, walk, shuffle, cycleLength)
