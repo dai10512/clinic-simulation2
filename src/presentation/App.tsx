@@ -4,8 +4,18 @@ import { useGame } from '../application/gameStore'
 import { useShortcuts } from './game'
 import { Visit } from './Visit'
 import { Modal } from './Modal'
+import { useRole } from '../application/role'
+import { RolePicker } from './RolePicker'
+import { StaffShift } from './Shift'
 
 export function App() {
+  const role = useRole(s => s.role)
+  if (!role) return <RolePicker />
+  if (role === '医師') return <DoctorApp />
+  return <StaffShift role={role} />
+}
+
+function DoctorApp() {
   const game = useGame()
   const { phase } = game
   const [help, setHelp] = useState(false)

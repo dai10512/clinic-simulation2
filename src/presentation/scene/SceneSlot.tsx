@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useEffect } from 'react'
 import type { CaseData } from '../../domain/case'
 import type { MonitorProps } from './monitorView'
+import type { View } from './motion'
 import { Portrait } from '../Portrait'
 
 const ClinicScene = lazy(() => import('./ClinicScene'))
@@ -10,7 +11,7 @@ function SkipExit({ finish }: { finish: () => void }) {
   return null
 }
 
-type SceneSlotProps = MonitorProps & { data: CaseData | null; visits: number; failed: () => void; locked: boolean; finish?: () => void }
+type SceneSlotProps = MonitorProps & { data: CaseData | null; visits: number; failed: () => void; locked: boolean; finish?: () => void; view?: View }
 type SceneSlotState = { failed: boolean; visits: number }
 
 export class SceneSlot extends Component<SceneSlotProps, SceneSlotState> {
@@ -36,9 +37,9 @@ export class SceneSlot extends Component<SceneSlotProps, SceneSlotState> {
       {this.state.failed && <p className="scene-error" role="alert">3Dを表示できません。メニューから患者を選び、診察を続けられます。</p>}
     </div>
     if (this.state.failed) return placeholder
-    const { locked, finish, chart, project, onView, openChart } = this.props
+    const { locked, finish, view, chart, project, onView, openChart } = this.props
     return <Suspense fallback={placeholder}>
-      <ClinicScene locked={locked} finish={finish} chart={chart} project={project} onView={onView} openChart={openChart} />
+      <ClinicScene locked={locked} finish={finish} view={view} chart={chart} project={project} onView={onView} openChart={openChart} />
     </Suspense>
   }
 }

@@ -1,15 +1,18 @@
 import type { Ref } from 'react'
 import { useGame } from '../application/gameStore'
+import { useRole } from '../application/role'
 import { DEV_BADGE, DISCLAIMER } from '../application/notices'
 import { getGuide } from './game'
 import { Icon } from './Icon'
 import { Steps } from './Steps'
 
-// 院名と札、操作ガイド。PC は作業の欄の頭、スマートフォンは画面の上の1行。
+// 院名と札、役割の切り替え、操作ガイド。PC は作業の欄の頭、スマートフォンは画面の上の1行。
 export function Masthead({ help }: { help: () => void }) {
+  const { role, leave } = useRole()
   return <header className="masthead">
     <div className="brand"><img src="./favicon.svg" width="26" height="26" alt="" /><span>脳神経内科クリニック</span></div>
     <span className="dev-badge">{DEV_BADGE}</span>
+    {role && <button className="quiet role-switch" onClick={leave} title="役割を選び直す">{role}</button>}
     <button className="help" onClick={help} aria-label="操作ガイド">
       <Icon name="help" /><span>操作ガイド</span>
     </button>

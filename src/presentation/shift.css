@@ -1,0 +1,61 @@
+/* 役割を選ぶ画面と、看護師・医療事務の勤務の画面。 */
+.masthead .role-switch { margin-left: auto; min-height: 38px; padding: 4px 10px; font-size: 13px; }
+.masthead .role-switch + .help { margin-left: 0; }
+
+.role-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  padding: 0 0 var(--s4);
+  background: linear-gradient(180deg, #e8f3f1, var(--base) 60%);
+}
+.role-picker .masthead { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--gutter); background: transparent; }
+.role-picker .brand { display: flex; align-items: center; gap: var(--s2); font-weight: 700; }
+.role-picker .dev-badge { color: var(--muted); font-size: 12px; }
+.role-body { width: min(980px, 100% - 2 * var(--gutter)); margin: auto; display: grid; gap: var(--s3); }
+.role-body > p { color: var(--muted); }
+.role-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s4); margin-top: var(--s3); }
+.role-card {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--s2);
+  padding: var(--s5);
+  text-align: left;
+  font-weight: 400;
+  border-radius: var(--panel);
+  box-shadow: var(--shadow);
+}
+.role-card strong { font-size: var(--heading); }
+.role-card small { color: var(--muted); }
+.role-card .role-record { color: var(--primary); font-weight: 600; }
+.role-card[data-last="true"] { border-color: var(--primary); }
+.role-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--primary); background: var(--soft); }
+.role-picker > .disclaimer { width: min(980px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+
+.shift .dock-head { grid-template-areas: "title title title" "patient patient patient" "guide guide guide"; }
+.shift-task, .shift-result { overflow: auto; }
+.shift-prompt { line-height: 1.6; }
+.papers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); }
+.paper { padding: var(--s2) var(--s3); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.paper h3 { margin: 0 0 4px; font-size: var(--small); color: var(--primary); }
+.paper dl > div { display: flex; justify-content: space-between; gap: var(--s2); font-size: 14px; }
+.paper dt { color: var(--muted); }
+.paper dd { font-weight: 600; text-align: right; }
+.shift .options button[data-mark="right"] { border-color: var(--primary); }
+.shift .options button[data-mark="wrong"] { color: #9b2c2c; border-color: #c46060; background: #fbeeee; }
+.shift .options button[data-mark="wrong"] span { color: #9b2c2c; }
+.shift .speech { margin-top: var(--s2); }
+.shift-feedback { margin-top: var(--s2); padding: var(--s2) var(--s3); border-radius: var(--radius); background: #fdf3e6; line-height: 1.6; }
+.shift-feedback[data-good="true"] { background: var(--soft); }
+.shift-feedback b { display: block; color: #8a5a12; }
+.shift-feedback[data-good="true"] b { color: var(--primary); }
+.shift-result .score { font-size: var(--heading); }
+.shift-result .score strong { font-size: 40px; color: var(--primary); }
+.shift-result .best { margin-left: var(--s2); padding: 2px 8px; border-radius: 99px; font-size: var(--small); color: white; background: var(--primary); }
+.shift-result .score small { margin-left: var(--s2); color: var(--muted); }
+.misses { display: grid; gap: var(--s3); padding-left: 1.1em; }
+.misses small { color: var(--muted); }
+.shift-actions { display: flex; gap: var(--s2); justify-content: flex-end; flex-wrap: wrap; margin-top: auto; }
+.paper dt, .masthead .role-switch { white-space: nowrap; }
+@media (max-width: 520px) { .papers { grid-template-columns: 1fr; } }
