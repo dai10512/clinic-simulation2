@@ -40,6 +40,9 @@ export const strands = /* glsl */`
   // 面の継ぎ目では変化の量が跳ね上がるので、上限を付けて、詰まった所に穴を開けない。
   float edge = clamp(fwidth(hairs) * .8, .08, .3);
   float dense = mix(vColor.a, 1., smoothstep(.36, .66, vColor.a)) * 1.5 - .12;
+  // 輪郭の近くでは毛が重なって見えるので、毛先のほかは、すき間を閉じる。
+  float graze = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+  dense += smoothstep(.55, .9, graze) * smoothstep(.12, .4, vColor.a) * .8;
   diffuseColor = vec4(diffuse, smoothstep(-edge, edge, dense - .06 - mix(.5, hairs, .9)));
   tone = vec3((.45 + lock * .4 + strand * .36 + fine * .42) * mix(1., vColor.r * 2., .55));
   hairShift = (hairs - .5) * .12 + (lock - .5) * .14;

@@ -81,12 +81,14 @@ export function garden(m: Model) {
   for (const z of [-10.4, 20.35]) m.block(.5, z, 28.1, .5, false)
   for (let i = 0; i < 40; i++) {
     const a = i * Math.PI / 20
+    // 刈り込んだ高さと向きを、株ごとに少しずつ変える。
+    const grown = 1 + .09 * Math.sin(i * 2.4) + .05 * Math.sin(i * 5.3 + 1)
     m.grove(Math.sin(a) * 48, -.05, Math.cos(a) * 48, 39, 12 + 7 * Math.sin(3 * i), 26, outdoor.distant, a)
     for (const x of [-13.6, 14.6]) {
-      m.bush(x, .343, i * .79 - 10.4, 1.04, 1.362, 1.455, outdoor.hedge[i % 2], i)
+      m.bush(x, .343, i * .79 - 10.4, 1.04, 1.362 * grown, 1.455, outdoor.hedge[i % 2], i * 2.4)
     }
     for (const z of [-10.58, 20.53]) {
-      m.bush(i * .723 - 13.6, .337, z, 1.36, 1.391, .974, outdoor.hedge[(i + 1) % 2], i)
+      m.bush(i * .723 - 13.6, .337, z, 1.36, 1.391 * grown, .974, outdoor.hedge[(i + 1) % 2], i * 2.4)
     }
   }
 }
