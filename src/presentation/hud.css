@@ -95,6 +95,9 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 1.45;
+  /* 日本語を文節で折り返し、語の途中で切れないようにする（対応しないブラウザは今までどおり）。 */
+  word-break: auto-phrase;
+  text-wrap: pretty;
 }
 .disclaimer {
   flex: none;
