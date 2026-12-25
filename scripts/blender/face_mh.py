@@ -81,7 +81,7 @@ def sculpt(obj, head, woman):
         # 小鼻とあごを細くする。
         nose = bump(0, y, 0, -.038, 1, .016) * (1 - step(.018, .03, a)) * step(.06, .075, z)
         jaw = step(-.03, -.075, y) * (1 - step(-.115, -.138, y) if y < -.115 else 1) * front
-        a *= 1 - .12 * nose - (.05 if woman else .065) * jaw
+        a *= 1 - .12 * nose - (.07 if woman else .1) * jaw
         v.co.x = head.x + s * a
         v.co.z += dy
 
@@ -123,6 +123,8 @@ def tint(obj, head, woman, older, strength, scalp, tone):
             mix((1, .80, .76), .2 * bump(a, y, 0, -.036, .013, .010) * step(.06, .08, z))
             mix((.86, .70, .64), (.3 if older else .22) * bump(a, y, EYE_X, .007, .018, .006) * step(.03, .05, z))
             mix((.86, .74, .70), (.3 if older else .08) * bump(a, y, EYE_X, -.012, .015, .005) * step(.03, .05, z))
+            # 目頭の粘膜は、肌より赤く暗い。
+            mix((.78, .50, .46), .8 * bump(a, y, .0212, .0005, .0026, .0028) * step(.03, .05, z))
             # 唇：合わせ目から上下へ。口角で細くなり、上唇の真ん中は少しくぼむ。
             t = min(1, a / MOUTH_X)
             d = y - mouth - .0018 * step(.4, 1, t)

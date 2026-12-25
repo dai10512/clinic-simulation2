@@ -1,5 +1,5 @@
 import { people } from '../palette.ts'
-import { Group, type Object3D } from 'three'
+import { Color, Group, type Object3D } from 'three'
 import type { Animation } from '../../../domain/case.ts'
 import { type Model, white } from '../model.ts'
 import { type Fit, faceFit } from './faceFit.ts'
@@ -23,6 +23,8 @@ export type Appearance = {
 export const { skin } = people
 const line = '#2e2322'
 const lid = '#c99886'
+// 閉じたまぶた。まわりのくぼみの陰になじむよう、肌より少し暗くする。
+const closedLid = '#' + new Color(skin).lerp(new Color(lid), .55).getHexString()
 const mouthLine = '#7a4a44'
 
 // 顔の面・鼻・耳・髪は MakeHuman の頭（mh/*.glb）。ここでは動かす部品（目・眉・口）だけを、
@@ -74,7 +76,8 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
   function strip(s: number, [x, y, z, turn, tilt, length, scale = 1]: number[], h: number, d: number, tint: string) {
     m.ball(s * x, y, z, length, h * scale, d, tint, s * turn, s * tilt)
   }
-  const browColor = older ? '#8a8079' : hair
+  // 眉は、毛のすき間から肌が透けるぶん、髪より少し明るく見える。
+  const browColor = older ? '#8a8079' : '#' + new Color(hair).lerp(new Color(skin), .16).getHexString()
   const lashColor = '#1d1615'
   const lashH = woman ? .0019 : .0014
   // 目玉と、窓の光の映り込み。顔の丸みに合わせて目じりを奥へ向ける。
@@ -88,8 +91,10 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
   })
   // 閉じた目のまぶた。目を縮めたあとの穴を肌の色でふさぐ。閉じるときだけ見せる。
   const lids = [1, -1].map(s => feature(head, s * .031, 0, at.eye - .0015, () => {
-    m.ball(0, 0, 0, .0275, .0145, .0088, skin, s * .3)
+    m.ball(0, 0, 0, .0275, .0145, .0088, closedLid, s * .3)
   }))
+
+  lids.forEach(part => { part.visible = false })
 
   // 面に乗せる部品（まつげ・眉・口・額のしわ）のひと組。仮の頭の組と MakeHuman の頭の組を両方作り、
   // 着せたときに見せる方を替える（fitFace）。
@@ -134,7 +139,7 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
           return
         }
         // 肌に落ちる淡い下地の上に、細い毛を1本ずつ寝かせる。眉頭は立ち、眉じりへ向かって寝る。
-        for (let i = 0; i < 96; i++) {
+        for (let i = 0; i < 130; i++) {
           const k = (i * .618034) % 1 * (browParts.length - 1.001)
           const n = Math.floor(k)
           const f = k - n
@@ -142,7 +147,7 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
           const [z, turn] = fit.brow[n].map((v, j) => v + (fit.brow[n + 1][j] - v) * f)
           const spread = ((i * .754878) % 1 - .5) * h * 1.15
           const lean = .95 - k * .15 + .35 * ((i * .569840) % 1 - .5) - (spread > 0 ? .35 : 0)
-          m.stroke(s * x, y + spread, z + .0009, .0062 / Math.cos(turn), .00062, .0009, browColor, s * turn, s * (lean - tilt * .4))
+          m.stroke(s * x, y + spread, z + .0009, (.0044 + .002 * ((i * .381966) % 1)) / Math.cos(turn), .00042, .0007, browColor, s * turn, s * (lean - tilt * .4))
         }
       })
       // 口角：口の線の端を支点にして、面に沿って外へ伸びる。支点で回すので、下がっても線とつながる。
@@ -151,8 +156,11 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
       brow.name = (s < 0 ? '右' : '左') + 'の眉'
       return (lift: number, drop: number) => {
         const eye = eyes[s > 0 ? 0 : 1]
-        lash.scale.copy(eye.scale)
-        lash.position.y = eye.position.y
+        // 閉じきるときは、上まぶたの弧を裏返し、下まぶたに沿って毛先を下へ向ける。
+        const fold = plain ? 0 : Math.max(0, .39 - eye.scale.y) / .26
+        lash.scale.set(eye.scale.x - .2 * fold, eye.scale.y - .78 * fold, 1)
+        lash.position.y = eye.position.y - .0004 * fold
+        if (!plain) lash.position.z = .0024 * fold
         brow.position.y = .021 + .01 * lift
         brow.rotation.z = s * .15 * lift
         corner.rotation.set(0, s * turn, s * (tilt - .7 * drop))
@@ -187,6 +195,8 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
       const closed = Math.max(i ? .48 * close : close, shut)
       eye.scale.set(1 + .2 * closed, 1 - .87 * closed, 1)
       eye.position.y = -.002 * closed
+      // 閉じきったら、つぶした目玉の端がまぶたの外へ線になって出るので隠す。
+      eye.visible = closed < .95
       lids[i].visible = closed > 0
     })
     for (const set of sets) set(lift, lift + close, speech)

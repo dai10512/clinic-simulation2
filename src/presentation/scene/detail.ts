@@ -53,9 +53,11 @@ const surfaces: Record<Detail, string> = {
     #ifdef USE_COLOR_ALPHA
       // face_mh.py の BRIGHT。
       tone *= 1.25;
-      float stubble = noise3(rest * vec3(900., 260., 900.)) * visibleAt(.0016) + noise3(rest * 330.) * .5;
-      float covered = smoothstep(.3, .8, vColor.a + (stubble - .6) * .5);
-      diffuseColor.rgb = mix(diffuseColor.rgb, scalp * vec3(1.05, 1., .92) * mix(.6, .92, smoothstep(.04, .3, scalp.g)) * (.62 + .7 * noise3(rest * vec3(900., 150., 500.)) * visibleAt(.0016) + .35 * (1. - visibleAt(.0016))), covered);
+      float stubble = noise3(rest * vec3(1500., 190., 1500.)) * visibleAt(.001) + .5 * (1. - visibleAt(.001)) + noise3(rest * vec3(420., 120., 420.)) * .5;
+      float covered = smoothstep(.22, .92, vColor.a + (stubble - .7) * .6) * smoothstep(.02, .2, vColor.a);
+      // 白髪は、すき間から肌が透ける。
+      vec3 root = mix(scalp * vec3(1.05, 1., .92), diffuseColor.rgb * .8, .5 * smoothstep(.04, .3, scalp.g));
+      diffuseColor.rgb = mix(diffuseColor.rgb, root * mix(.6, .92, smoothstep(.04, .3, scalp.g)) * (.62 + .7 * noise3(rest * vec3(900., 150., 500.)) * visibleAt(.0016) + .35 * (1. - visibleAt(.0016))), covered);
       tone = mix(tone, vec3(1.), covered);
       rough += covered * .3;
     #endif
