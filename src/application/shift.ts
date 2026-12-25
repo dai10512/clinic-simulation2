@@ -119,7 +119,7 @@ export const useShift = create<ShiftState>((set, get) => ({
     const { tasks, index, picks, role, best } = get()
     const task = tasks[index]
     // 複数選ぶ場面は、選び切らなくても先へ進める。1つ選ぶ場面は、選ぶまで進めない。
-    if (!task || (task.pick === 1 && !answered(task, picks[index] ?? []))) return
+    if (!task || (!answered(task, picks[index] ?? []))) return
     const nextIndex = index + 1
     if (nextIndex < tasks.length || !role) return set({ index: nextIndex })
     const { score, max } = reviewShift(tasks, picks)

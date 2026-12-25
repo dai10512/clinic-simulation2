@@ -51,6 +51,7 @@ function Task({ task, picks }: { task: ShiftTask; picks: string[] }) {
       })}
     </div>
     <div aria-live="polite">
+      {!done && picks.length > 0 && <p className="shift-left">あと{task.pick - picks.length}つ選んでください</p>}
       {replies.map(option => <div key={option!.id} className="speech"><b>{task.patient}さん</b>{option!.reply}</div>)}
       {done && <div className="shift-feedback" data-good={got === full}>
         <b>{got === full ? 'よくできました' : task.pick > 1 ? `${got} / ${full}` : 'ちがいます'}</b>
@@ -139,7 +140,7 @@ export function StaffShift({ role }: { role: StaffRole }) {
           <div id="visit-panel" key={`${role}-${index}`}>
             {task && <Task task={task} picks={current} />}
             {task && <button className="primary main-action" onClick={next}
-              disabled={task.pick === 1 ? !answered(task, current) : !current.length}>
+              disabled={!answered(task, current)}>
               {index + 1 < tasks.length ? '次へ' : '勤務を終える'}<Icon name="next" />
             </button>}
             {finished && <Result role={role} restart={restart} />}

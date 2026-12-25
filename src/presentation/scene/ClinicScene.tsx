@@ -188,7 +188,7 @@ export default function ClinicScene({ locked, finish, view, ...monitor }: Monito
         <Stage {...monitor} view={view} finish={finish} nav={nav} fail={fail} phase={phase} rect={rect} numbers={numbers} />
       </Canvas>}
     </div>
-    {phase === 'reception' && nav.people && <PatientNumbers ref={numbers} count={nav.people.waiting.length} />}
+    {phase === 'reception' && !view && nav.people && <PatientNumbers ref={numbers} count={nav.people.waiting.length} />}
     {!locked && display && <ViewControls nav={nav} display={display} />}
   </div>
 }

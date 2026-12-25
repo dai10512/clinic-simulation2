@@ -59,3 +59,4 @@
 .shift-actions { display: flex; gap: var(--s2); justify-content: flex-end; flex-wrap: wrap; margin-top: auto; }
 .paper dt, .masthead .role-switch { white-space: nowrap; }
 @media (max-width: 520px) { .papers { grid-template-columns: 1fr; } }
+.shift-left { color: var(--primary); font-size: var(--small); font-weight: 600; }
