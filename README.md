@@ -4,7 +4,7 @@
 
 > 学習用の簡略化で、医療行為の判断には使わないでください。症例は架空で、医師の監修前の内容です。
 
-**▶ 遊ぶ：<https://k555owzp0m--clinic-simulation2.amplify.app/>**（ログインなし。パソコン・スマホ対応。main にマージすると自動で更新）
+**▶ 遊ぶ：<https://clinic-simulation2.amplify.app/>**（ログインなし。パソコン・スマホ対応。main にマージすると自動で更新）
 
 ## 遊び方
 
