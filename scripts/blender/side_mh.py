@@ -27,9 +27,9 @@ def grows(x, y, z):
     """耳のまわりの、毛の生える濃さ（0〜1）。"""
     far = off_ear(y, z)[0]
     # 前の端：こめかみから、もみあげへ向けて後ろへ下がる。
-    front = .006 + .0295 * smooth(-.042, .045, y)
+    front = .012 + .0270 * smooth(-.040, .038, y)
     # 下の端：もみあげは耳の中ほどまで。耳の後ろは、襟足へ続く。
-    low = smooth(-.032, -.010, y) if z > EAR[1] else smooth(-.056, -.040, y)
+    low = smooth(-.043, -.018, y) if z > EAR[1] else smooth(-.056, -.040, y)
     return smooth(.0005, .0035, far) * smooth(front + .003, front - .005, z) * low
 
 
@@ -48,7 +48,7 @@ def trim(amount, body, head):
     return out
 
 
-def burn(body, head, rng, ribbon, flow, n=3400):
+def burn(body, head, rng, ribbon, flow, n=4200):
     """耳のまわりの短い毛。肌に寝かせて下と後ろへ流し、耳のそばでは輪郭に、上では板の毛の流れに沿わせる。"""
     me = body.data
     spots = []
@@ -71,12 +71,14 @@ def burn(body, head, rng, ribbon, flow, n=3400):
         # 根元は、頭皮が髪の色に塗られた所だけ。塗りは頂点ごとで粗いので、塗りの濃さも見る。
         painted = sum(grows(*place(c, head)) * float(m) for c, m in zip(corners, mix))
         thick = min(painted, grows(x, y, z))
-        if thick < .6:
+        # もみあげの下の端は、まばらに終わらせ、切りそろえた線に見せない。
+        if thick < (rng.uniform(.3, 1) if y < -.018 and z > EAR[1] else .6):
             continue
         length = rng.uniform(.005, .008) + .013 * smooth(-.012, .04, y)
         # 端の毛ほど短くして、離れた毛に見せない。
         length *= .5 + .5 * smooth(.6, 1, thick)
         lean = rng.normal(0, .14)
+        y0 = y
         line = []
         for _ in range(4):
             line.append((p + n1 * .0003, n1.copy(), None))
@@ -97,7 +99,7 @@ def burn(body, head, rng, ribbon, flow, n=3400):
         # 耳にかかる毛は植えない。
         if any(off_ear(*place(at, head)[1:])[0] < .0003 for at, _, _ in line):
             continue
-        ribbon(line, rng.uniform(.0006, .0012), .0005, int(rng.integers(64)), 3, .1)
+        ribbon(line, rng.uniform(.0006, .0012), .0005 + .0036 * smooth(-.034, .016, y0) * rng.uniform(.2, 1), int(rng.integers(64)), 3, .1)
         made += 1
     return made
 

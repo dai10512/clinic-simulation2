@@ -153,10 +153,12 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
           const [x, y, tilt, h] = browParts[n].map((v, j) => v + (browParts[n + 1][j] - v) * f)
           const [z, turn] = fit.brow[n].map((v, j) => v + (fit.brow[n + 1][j] - v) * f)
           const spread = (pick(.754878) + pick(.438579) - 1) * h * .64
-          const lean = 1.0 - k * .12 + .45 * (pick(.56984) - .5) - spread / h * .9
-          const long = (.0048 + .0042 * pick(.381966)) * (1 - .035 * k)
+          const lean = 1.0 - k * .12 + .45 * (pick(.56984) - .5) - spread / h * (.9 - .06 * k) * (spread > 0 ? Math.min(1, .25 + k / 2.5) : 1)
+          // 眉頭の下へ垂れる毛と、眉じりで重なる毛は短くして、角ばった形に見せない。
+          const low = Math.max(0, 1 - k / 2.2) * Math.max(0, -spread / h)
+          const long = (.0048 + .0042 * pick(.381966)) * (1 - .035 * k) * (1 - .9 * low) * (1 - .3 * Math.max(0, k - 6.5) / 2.5)
           const tone = browTones[i % browTones.length]
-          m.stroke(s * x, y + spread, z + .0008 + .0005 * pick(.28), s * long / Math.cos(turn), .00028 + .00022 * pick(.853), 1, tone, s * turn, s * (lean - tilt * .4))
+          m.stroke(s * x, y + spread, z + .0008 + .0005 * pick(.28), s * long / Math.cos(turn), .00026 + .0002 * pick(.853), 1, tone, s * turn, s * (lean - tilt * .4))
         }
       })
       // 口角：口の線の端を支点にして、面に沿って外へ伸びる。支点で回すので、下がっても線とつながる。
