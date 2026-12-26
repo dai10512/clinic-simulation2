@@ -7,6 +7,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from hair_mh import grain, skull, smooth
+from fringe_mh import FRINGE, fringe, front
 from side_mh import around, burn, off_ear, place
 
 # 毛束の数・長さ・幅・持ち上がり（頭の上と、横・後ろの組。m）、髪の端から先へ伸びる長さの上限。
@@ -176,7 +177,8 @@ def plant(body, hair, head, name, picture, seed=7):
         mix = lambda pair: pair[1] + (pair[0] - pair[1]) * up
         # 短い髪の横と後ろ、長い髪の額の上では、板の端からあまり先へ出さない。
         near = (y < 0 or z < .055) if short else (y > 0 and z > .045)
-        line = path(flow, skin, root, out, mix(lengths) * rng.uniform(.65, 1.25), over * rng.uniform(.15, 1) * (.35 if near else 1), short)
+        ahead = .15 if name in FRINGE and front(x, y, z) else .35 if near else 1
+        line = path(flow, skin, root, out, mix(lengths) * rng.uniform(.65, 1.25), over * rng.uniform(.15, 1) * ahead, short)
         # 耳にかぶさる毛は、途中で切れて見えるので植えない。
         if len(line) < 4 or short and any(over_ear(p, head) for p, _, _ in line):
             continue
@@ -184,6 +186,7 @@ def plant(body, hair, head, name, picture, seed=7):
             continue
         ribbon(line, mix(widths) * rng.uniform(.7, 1.25), mix(rises) * rng.uniform(.2, 1.15), int(rng.integers(64)))
         made += 1
+    edge = fringe(body, head, name, rng, ribbon, flow, skin)
     burns = burn(body, head, rng, ribbon, flow) if short else 0
 
     colors = me.color_attributes['Color'].data
@@ -193,7 +196,7 @@ def plant(body, hair, head, name, picture, seed=7):
         colors[loop.index].color = (c[0], c[1], c[2], 1 - around(x, y, z) if short and y > -.07 else 1)
     normals = [v.normal.copy() for v in me.vertices]
     join(hair, verts, faces, uvs, tones, normals + outs)
-    print('LOCKS', name, made, 'burns', burns, 'verts', len(verts), 'of', len(me.vertices))
+    print('LOCKS', name, made, 'fringe', edge, 'burns', burns, 'verts', len(verts), 'of', len(me.vertices))
 
 
 def join(hair, verts, faces, uvs, tones, normals):

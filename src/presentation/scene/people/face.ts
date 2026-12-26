@@ -148,13 +148,16 @@ export function face(m: Model, head: Group, { hair, woman, older }: Appearance, 
         for (let i = 0; i < 340; i++) {
           const pick = (n: number) => (i * n) % 1
           const k = pick(.618034) ** .9 * (browParts.length - 1.001)
+          // 眉頭は、急に濃く始まらないように、毛を間引いて短くする。
+          const full = Math.min(1, k / 1.3)
+          if (pick(.3247) > .3 + .7 * full) continue
           const n = Math.floor(k)
           const f = k - n
           const [x, y, tilt, h] = browParts[n].map((v, j) => v + (browParts[n + 1][j] - v) * f)
           const [z, turn] = fit.brow[n].map((v, j) => v + (fit.brow[n + 1][j] - v) * f)
-          const spread = (pick(.754878) + pick(.438579) - 1) * h * .64
-          const lean = 1.0 - k * .12 + .45 * (pick(.56984) - .5) - spread / h * .9
-          const long = (.0048 + .0042 * pick(.381966)) * (1 - .035 * k)
+          const spread = (pick(.754878) + pick(.438579) - 1) * h * (.46 + .18 * full)
+          const lean = 1.0 - k * .12 + .45 * (pick(.56984) - .5) - spread / h * (.3 + .6 * full)
+          const long = (.0048 + .0042 * pick(.381966)) * (1 - .035 * k) * (.72 + .28 * full)
           const tone = browTones[i % browTones.length]
           m.stroke(s * x, y + spread, z + .0008 + .0005 * pick(.28), s * long / Math.cos(turn), .00028 + .00022 * pick(.853), 1, tone, s * turn, s * (lean - tilt * .4))
         }

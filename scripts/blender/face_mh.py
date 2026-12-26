@@ -21,7 +21,8 @@ from hair_mh import cap, ears, feather, hug, lift, outer_ear, photo, slim, tuck
 from eyes_mh import blink, lashes, opening
 from skin_mh import comb, wrap
 from locks_mh import plant
-from side_mh import beard, trim
+from fringe_mh import FRINGE, brow
+from side_mh import beard, place, trim
 
 SRC, OUT, ASSETS, *ONLY = sys.argv[sys.argv.index('--') + 1:]
 JOINTS = json.load(open(os.path.join(SRC, 'joints.json')))
@@ -240,6 +241,9 @@ def finish(name):
     scalp = [0 if not woman and outer_ear(v, head) else s for v, s in zip(body.data.vertices, cap(body, hair))]
     if not woman:
         scalp = trim(scalp, body, head)
+    if name in FRINGE:
+        # 前髪の下の額に頭皮の色がはみ出すと、にじんだ染みに見える。前髪に隠れた所だけに塗る。こめかみは生え際のまま残す。
+        scalp = [s * (1 - (1 - step(.72, 1, s)) * brow(*place(v.co, head))) for v, s in zip(body.data.vertices, scalp)]
     # 塗った頭皮を少し沈め、髪を突き抜けないようにする。
     tuck(body, objects['suit'], head)
     normals = [v.normal.copy() for v in body.data.vertices]

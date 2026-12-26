@@ -121,10 +121,10 @@ def lashes(body, rig, head, rims, woman):
         start = len(points)
         for i in range(n + 1):
             t = i / n
-            x = xs[0] + .002 + (xs[-1] - xs[0] - .0016) * t
+            x = xs[0] + .0003 + (xs[-1] - xs[0]) * t
             top, low, z = (np.interp(x, xs, a) for a in (tops, lows, ups))
             # 目頭と目じりへ細くする。
-            half = (.00042 if woman else .00032) * math.sin(math.pi * min(1, .12 + .8 * t)) ** .6
+            half = (.00042 if woman else .00032) * math.sin(math.pi * min(1, .06 + .86 * t)) ** .6
             out = max(0, bulge(center(xs), x, low) - bulge(center(xs), x, top))
             for side in (-1, 1):
                 closed[s][len(points)] = (s * x, low - .0002 + side * half, z + out + .0010)
@@ -133,19 +133,19 @@ def lashes(body, rig, head, rims, woman):
             a = start + i * 2
             quad = (a, a + 2, a + 3, a + 1)
             faces.append(quad if s > 0 else quad[::-1])
-    long = 1.35 if woman else .95
+    long = 1.3 if woman else .8
     for s in (1, -1):
         root(s)
         xs = rims[s][0]
-        first, last = xs[0] + .0025, xs[-1] - .0002
-        for n, upper in ((96, True), (40, False)):
+        first, last = xs[0] + .0004, xs[-1] + .0002
+        for n, upper in ((112, True), (46, False)):
             for i in range(n):
                 t = min(1, max(0, (i + .5 + .8 * ((i * .618) % 1 - .5)) / n))
                 r = (i * .7549) % 1
                 # 目頭は短く、目じりへ長く、外へ開く。
-                length = long * (.0030 + .0022 * t) * (.7 + .6 * r) if upper else (.0014 + .0012 * t) * (.7 + .6 * r)
+                length = long * (.0014 + .0038 * smooth(-.05, .75, t)) * (.5 + .75 * r) if upper else (.0014 + .0012 * t) * (.7 + .6 * r)
                 hair(s, first + (last - first) * t, upper, i, length, .0003 if upper else .00016,
-                     -.25 + .85 * t + .3 * (r - .5), .1 + .2 * ((i * .569) % 1))
+                     -.25 + .85 * t + .6 * ((i * .3247) % 1 - .5), .02 + .36 * ((i * .569) % 1))
     me = bpy.data.meshes.new('lash')
     me.from_pydata([(head.x + x, head.y - z, head.z + y) for x, y, z in points], [], faces)
     obj = bpy.data.objects.new('lash', me)
